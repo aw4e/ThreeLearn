@@ -509,26 +509,26 @@ def fx_arrow():
 
 
 def icon_slash():
-    steel, edge, gold, white = C('#e4eaf0', 0.2), C('#9aa8b8', 0.3), C('#d4a93a', 0.35), C('#ffffff', 0.3, 8)
-    # One big, bold blade swung down across the frame, with a single thick arc of light behind it
+    steel, edge, gold, trail = C('#e4eaf0', 0.2), C('#9aa8b8', 0.3), C('#d4a93a', 0.35), C('#ffd98a', 0.3, 5)
     blade = [prim('cube', (0, 0, 0.8), (0.4, 0.08, 1.6), m=edge), prim('cube', (0.04, -0.03, 0.8), (0.2, 0.08, 1.56), m=steel),
              prim('cone', (0, 0, 1.78), (0.4, 0.08, 0.5), m=steel, verts=4),
              prim('cube', (0, 0, 0.0), (0.9, 0.18, 0.16), m=gold), prim('cyl', (0, 0, -0.3), (0.16, 0.16, 0.5), m=C('#6a4426'), verts=8),
              prim('sphere', (0, 0, -0.6), (0.24, 0.24, 0.24), m=gold, verts=8)]
-    o = [group(blade, rot=(0, 42, 0), loc=(-0.6, 0, -0.2))]
-    o.append(crescent(-0.45, 0.45, 1.45, -45, 55, 0.5, white, thick=0.06, y=0.12))
+    o = [group(blade, rot=(0, 20, 0), loc=(-0.5, 0, -0.3))]
+    # The blade swung up from the left: a golden trail follows the tip round the grip
+    o.append(crescent(-0.19, 0.6, 1.5, 195, 345, 0.42, trail, thick=0.05, y=0.1))
     return o
 
 
 def icon_throw():
-    steel, edge, gold, ice = C('#e4eaf0', 0.2), C('#9aa8b8', 0.3), C('#d4a93a', 0.35), C('#7fd0ff', 0.4, 6)
+    steel, edge, gold, ice = C('#e4eaf0', 0.2), C('#9aa8b8', 0.3), C('#d4a93a', 0.35), C('#9fe0ff', 0.4, 5)
     blade = [prim('cube', (0.2, 0, 0), (1.5, 0.08, 0.36), m=edge), prim('cube', (0.2, -0.03, 0.03), (1.44, 0.08, 0.18), m=steel),
              prim('cone', (1.18, 0, 0), (0.36, 0.08, 0.5), (0, 90, 0), m=steel, verts=4),
              prim('cube', (-0.6, 0, 0), (0.16, 0.18, 0.9), m=gold), prim('cyl', (-0.9, 0, 0), (0.15, 0.15, 0.5), (0, 90, 0), m=C('#6a4426'), verts=8)]
-    o = [group(blade, rot=(0, -20, 0), loc=(0.1, 0, 0.55))]
-    # Two bold arcs chase each other round the blade: it is spinning as it flies
-    o.append(crescent(0.1, 0.55, 1.15, 20, 130, 0.38, ice, thick=0.06, y=0.12))
-    o.append(crescent(0.1, 0.55, 1.15, 200, 310, 0.38, ice, thick=0.06, y=0.12))
+    o = [group(blade, rot=(0, -12, 0), loc=(0.35, 0, 0.55))]
+    # Three tapering streaks of speed behind the blade
+    for dz, length, x in ((0.55, 1.1, -0.95), (0.0, 1.5, -1.2), (-0.55, 1.0, -0.9)):
+        o.append(group([prim('cone', (0, 0, 0), (0.16, 0.06, length), m=ice, verts=4)], rot=(0, -90, 0), loc=(x - length / 2 + 0.3, 0.02, 0.55 + dz)))
     return o
 
 
@@ -629,13 +629,19 @@ def icon_trap():
 
 
 def icon_ricochet():
-    wood, steel, red, white = C('#8a5a2a'), C('#d0d8e0', 0.25), C('#b3262e', 0.9), C('#9fd0ff', 0.4, 3)
-    parts = [prim('cyl', (0, 0, 0.5), (0.07, 0.07, 1.1), (0, 90, 0), m=wood, verts=6),
-             prim('cone', (0.65, 0, 0.5), (0.2, 0.18, 0.36), (0, 90, 0), m=steel, verts=4),
-             prim('cube', (-0.5, 0, 0.5), (0.26, 0.22, 0.03), m=red)]
-    o = [group(parts, rot=(0, -50, 0), loc=(0.3, 0, 0.6))]
-    for dx, dz in ((-0.35, 0.1), (-0.15, -0.05)):
-        o.append(prim('ico', (dx, 0, dz), (0.12, 0.12, 0.12), m=white, verts=6))   # spark where it bounced
+    steel, ice, white, wood = C('#e4eaf0', 0.2), C('#8fd8ff', 0.4, 4), C('#ffffff', 0.3, 8), C('#c8924a')
+    path = [(-0.95, 0.15), (-0.35, 0.95), (0.25, 0.15), (0.9, 0.95)]
+    o = []
+    for (x0, z0), (x1, z1) in zip(path, path[1:]):
+        length = math.hypot(x1 - x0, z1 - z0)
+        ang = -math.degrees(math.atan2(z1 - z0, x1 - x0))
+        o.append(prim('cube', ((x0 + x1) / 2, 0, (z0 + z1) / 2), (length, 0.1, 0.14), (0, ang, 0), m=ice))
+    for x, z in path[1:3]:
+        o.append(prim('ico', (x, -0.1, z), (0.3, 0.2, 0.3), m=white))   # a spark where it bounces
+    # The arrow head at the end of the path, pointing the way it flies
+    dx, dz = path[3][0] - path[2][0], path[3][1] - path[2][1]
+    head = [prim('cone', (0, 0, 0), (0.46, 0.2, 0.7), m=steel, verts=4), prim('cube', (0, 0, -0.42), (0.1, 0.1, 0.34), m=wood)]
+    o.append(group(head, rot=(0, math.degrees(math.atan2(dx, dz)), 0), loc=(path[3][0], -0.05, path[3][1])))
     return o
 
 
