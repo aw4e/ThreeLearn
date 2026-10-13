@@ -1,5 +1,5 @@
 import type { Look } from './EntityLayer'
-import type { Zone } from '../game/world'
+import type { Corpse, Zone } from '../game/world'
 
 // What a look needs to know about the thing it animates, so zones and hazards can share them
 export type Timed = Pick<Zone, 'x' | 'z' | 'age' | 'wait' | 'span' | 'life'> & { angle?: number }
@@ -25,6 +25,12 @@ export const arrowFall = (zone: Timed): Look => {
   if (zone.age >= zone.wait) return { scale: 0 }
   const p = zone.age / zone.wait
   return { scale: 0.6, lift: (1 - p) ** 1.4 * 11 }
+}
+
+// A defeated enemy is drawn up and away, faster and faster, and shrinks to nothing as it goes
+export const corpseLook = (corpse: Corpse): Look => {
+  const t = Math.min(1, corpse.age / corpse.span)
+  return { scale: Math.max(0.01, (1 - t) ** 0.8), lift: corpse.radius * 9 * t * t }
 }
 
 // A banner or trap: fades in, stays steady and fades out, turning slowly

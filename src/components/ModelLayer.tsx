@@ -259,7 +259,7 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker, shadow 
         const facing = fly.scatter ? ((Math.sin(b.x * 12.9898 + b.z * 78.233) * 43758.5453) % 1) * TAU : -((b.angle ?? 0) + (fly.turn ?? 0))
         dummy.rotation.order = 'YXZ'
         dummy.rotation.set((fly.pitch ?? 0) + (fly.roll ? b.walk : 0), facing + (fly.spin ? b.walk : 0), fly.tilt ?? 0)
-        const rest = fly.grounded ? fly.height - model.floor * flown : fly.height + (l?.lift ?? 0) - model.mid * flown
+        const rest = fly.grounded ? fly.height - model.floor * flown + (l?.lift ?? 0) : fly.height + (l?.lift ?? 0) - model.mid * flown
         dummy.position.set(x + (l?.dx ?? 0), rest, z)
         dummy.scale.setScalar(flown)
         dummy.updateMatrix()

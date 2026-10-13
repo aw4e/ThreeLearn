@@ -15,7 +15,7 @@ import { EntityLayer, SpriteLayer } from './EntityLayer'
 import type { Look } from './EntityLayer'
 import { CLASSES } from '../data/classes'
 import { BeamLayer } from './BeamLayer'
-import { arrowFall, bannerLook, blastLook, markLook, poolLook, slashLook, steadyLook, waveLook } from './effects'
+import { arrowFall, bannerLook, corpseLook, blastLook, markLook, poolLook, slashLook, steadyLook, waveLook } from './effects'
 import { meteorPose } from '../game/meteor'
 import { Ground } from './Ground'
 import { HealthBars } from './HealthBars'
@@ -241,6 +241,16 @@ export function Scene() {
           attacker
           source={() => world.enemies.filter((e) => e.def.sprite === name)}
           max={ENEMY.maxCount + 1}
+        />
+      ))}
+      {SPRITE_ENEMIES.map((name) => (
+        <ModelLayer
+          key={`gone-${name}`}
+          name={name}
+          size={1.3}
+          fly={{ height: 0, grounded: true, spin: 7, look: corpseLook }}
+          source={() => world.corpses.filter((c) => c.sprite === name)}
+          max={80}
         />
       ))}
       <EntityLayer

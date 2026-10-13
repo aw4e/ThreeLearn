@@ -44,6 +44,13 @@ import { resetWorld, world } from './world'
 import type { Bullet, Enemy, Gem, Mortal } from './world'
 
 function updateParticles(dt: number) {
+  for (const corpse of world.corpses) {
+    corpse.age += dt
+    // It is white for a moment, like any enemy that is hit
+    corpse.color = corpse.age < 0.12 ? FEEL.flashColor : undefined
+  }
+  world.corpses = world.corpses.filter((corpse) => corpse.age < corpse.span)
+
   for (const p of world.particles) {
     p.x += p.vx * dt
     p.z += p.vz * dt
@@ -532,7 +539,10 @@ function drawnUp(x: number, z: number, radius: number, color: string, count: num
   }
 }
 
-function onEnemyDeath({ x, z, def, radius }: Enemy) {
+function onEnemyDeath({ x, z, def, radius, angle }: Enemy) {
+  if (def.sprite && !def.chest && world.corpses.length < 80) {
+    world.corpses.push({ x, z, radius, angle, sprite: def.sprite, age: 0, span: def.boss ? 1.6 : 0.9 })
+  }
   burst(x, z, def.color, def.boss ? 40 : def.chest ? 14 : 6)
   drawnUp(x, z, radius, def.color, def.boss ? 36 : def.chest ? 14 : 9)
   if (def.boss) world.shake = FEEL.bossShake

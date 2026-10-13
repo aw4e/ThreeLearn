@@ -25,6 +25,13 @@ export interface Enemy extends Mortal {
   stride?: number
 }
 
+// What is left of a defeated enemy: its model, drawn rising and shrinking until its time runs out
+export interface Corpse extends Body {
+  sprite: string
+  age: number
+  span: number
+}
+
 export interface Bullet extends Body {
   // Id of the weapon that fired it, picks the sprite
   kind: string
@@ -145,6 +152,8 @@ const createWorld = () => ({
   beams: [] as Beam[],
   later: [] as Later[],
   particles: [] as Particle[],
+  // Defeated enemies that are still being drawn up and away
+  corpses: [] as Corpse[],
   // How far the clock is into the next step, from 0 to 1, for drawing between steps
   alpha: 1,
   // Counts drawn frames, so work shared by several layers is done once per frame
