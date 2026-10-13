@@ -20,6 +20,7 @@ import { meteorPose } from '../game/meteor'
 import { Ground } from './Ground'
 import { HealthBars } from './HealthBars'
 import { ModelLayer } from './ModelLayer'
+import { PerfProbe } from './PerfProbe'
 import { Shadows } from './Shadows'
 
 const MAX_TERRAIN = 400
@@ -171,6 +172,7 @@ export function Scene() {
       <ambientLight intensity={1.7} />
       <directionalLight position={[-6, 10, 5]} intensity={2.2} />
       <GameLoop />
+      <PerfProbe />
       <CameraRig />
       <Ground />
       {ALL_PROPS.map((name) => (

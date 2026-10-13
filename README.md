@@ -1,3 +1,15 @@
+# ThreeLearn Survivors
+
+A medieval 2.5D survivor game in the browser: three heroes (knight, wizard, archer), 18 weapons with
+perks and awakenings, three stages with bosses. Built with React, react-three-fiber and three.js.
+
+- `npm run dev` runs the game, `npm test` runs the unit tests and the weapon balance simulation.
+- Move with WASD or the arrow keys, Esc pauses, M mutes, F3 shows the performance overlay
+  (fps, slowest frame, draw calls, triangles) for measuring on a real device.
+- Art is made in Blender: `blender -b -P tools/blender/sprites.py -- --glb public/models` exports the
+  3D models, `--out public/sprites` renders icons, and `tools/blender/tiles.py` makes the ground
+  and effect textures.
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.

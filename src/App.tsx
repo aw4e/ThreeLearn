@@ -4,6 +4,7 @@ import { BossArrow } from './components/BossArrow'
 import { Hints } from './components/Hints'
 import { Hud } from './components/Hud'
 import { Joystick } from './components/Joystick'
+import { PerfOverlay } from './components/PerfOverlay'
 import { Scene } from './components/Scene'
 import { StageBanner } from './components/StageBanner'
 import { Screens } from './components/Screens'
@@ -46,6 +47,7 @@ export default function App() {
       <StageBanner />
       <BossArrow />
       <Cards />
+      <PerfOverlay />
       <Screens />
     </>
   )

@@ -413,3 +413,16 @@ button:disabled {
   color: #bfb4ff;
   opacity: 1;
 }
+
+.perf {
+  position: fixed;
+  right: 8px;
+  bottom: 8px;
+  padding: 6px 10px;
+  font: 12px/1.4 ui-monospace, monospace;
+  color: #9fffa8;
+  background: #000a;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 50;
+}
