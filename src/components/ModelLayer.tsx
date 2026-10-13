@@ -181,7 +181,7 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
             '  }',
             '  transformed = turnX(transformed, aSwing.y, swung);',
             // A leg is picked up while it swings forward and put down again, so a step reads from the front too
-            `  if (aSwing.y < 0.8) transformed.y += max(0.0, -aSwing.x * cos(aGait.x)) * aGait.y * ${LIFT.toFixed(2)};`,
+            `  if (aSwing.y < 0.5) transformed.y += max(0.0, -aSwing.x * cos(aGait.x)) * aGait.y * ${LIFT.toFixed(2)};`,
             '}',
             outline ? `transformed += normalize(normal) * ${OUTLINE.toFixed(3)};` : 'vGlow = aGlow;',
           ].join('\n'),

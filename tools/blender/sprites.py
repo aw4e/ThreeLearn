@@ -833,7 +833,8 @@ def _wolf(fur, dark, eye, belly):
     for sx in (-1, 1):
         o.append(prim('cone', (sx * 0.18, -0.74, 1.15), (0.14, 0.1, 0.3), m=dark, verts=4))
         for y in (-0.4, 0.6):
-            o.append(swing(prim('cyl', (sx * 0.26, y, 0.3), (0.17, 0.17, 0.6), m=fur, verts=7), sx if y < 0 else -sx, 0.6))
+            o.append(swing(prim('cyl', (sx * 0.27, y, 0.3), (0.27, 0.27, 0.6), m=fur, verts=8), sx if y < 0 else -sx, 0.6))
+            o.append(swing(prim('sphere', (sx * 0.27, y - 0.04, 0.05), (0.32, 0.4, 0.14), m=dark, verts=7), sx if y < 0 else -sx, 0.6))   # paw
     o += [prim('sphere', (sx * 0.15, -1.0, 0.95), (0.08, 0.06, 0.08), m=eye, verts=5) for sx in (-1, 1)]
     return o
 
@@ -961,7 +962,8 @@ def whelp():
         ids = list(range(len(pts)))
         o.append(poly(pts, [ids if sx > 0 else ids[::-1]], wing, 0.05))
         for y in (-0.35, 0.6):
-            o.append(swing(prim('cyl', (sx * 0.4, y, 0.28), (0.18, 0.18, 0.56), m=scale, verts=7), sx if y < 0 else -sx, 0.56))
+            o.append(swing(prim('cyl', (sx * 0.4, y, 0.28), (0.25, 0.25, 0.56), m=scale, verts=8), sx if y < 0 else -sx, 0.56))
+            o.append(swing(prim('sphere', (sx * 0.4, y - 0.05, 0.05), (0.3, 0.4, 0.12), m=horn, verts=7), sx if y < 0 else -sx, 0.56))
     o += [prim('sphere', (sx * 0.2, -1.12, 1.28), (0.1, 0.08, 0.1), m=glow, verts=5) for sx in (-1, 1)]
     return o
 
