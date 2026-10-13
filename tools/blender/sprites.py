@@ -127,6 +127,13 @@ def hold(o, sign, pivot):
     return o
 
 
+def slanted(parts, sign, loc, out=28, pivot=0.87):
+    """Held blade: parts are modelled upright around the fist, then the whole weapon leans forward and out to its own side."""
+    for part in parts:
+        hold(part, sign, pivot)
+    return group(parts, rot=(38, -sign * out, 0), loc=loc)
+
+
 def carry(o, sign, pivot):
     """Tag something carried in a fist that must stay upright, like a bow: it barely sways and ignores casting."""
     o.name = o.data.name = _limb_name('aim', sign, pivot, 0)
@@ -285,9 +292,11 @@ def player():
         o.append(prim('sphere', (sx * 0.32, 0, 0.9), (0.26, 0.24, 0.2), m=steel))   # pauldrons
         o.append(knee(prim('cube', (sx * 0.14, -0.04, 0.06), (0.2, 0.3, 0.1), m=leather), sx, 0.44, 0.22))  # boots
     # The sword is in the left fist, held up and forward; the shield sits on the other arm
-    o.append(hold(prim('cube', (-0.38, -0.26, 0.76), (0.07, 0.05, 0.66), (38, 0, 0), m=C('#d8e0e8', 0.25)), 1, 0.87))   # blade
-    o.append(hold(prim('cube', (-0.38, -0.1, 0.5), (0.26, 0.06, 0.06), (38, 0, 0), m=gold), 1, 0.87))                    # guard
-    o.append(hold(prim('cube', (-0.38, -0.04, 0.42), (0.06, 0.06, 0.16), (38, 0, 0), m=leather), 1, 0.87))               # grip
+    o.append(slanted([
+        prim('cube', (0, 0, 0.4), (0.07, 0.05, 0.66), m=C('#d8e0e8', 0.25)),   # blade
+        prim('cube', (0, 0, 0.09), (0.26, 0.06, 0.06), m=gold),                # guard
+        prim('cube', (0, 0, 0), (0.06, 0.06, 0.16), m=leather),                # grip
+    ], 1, (-0.38, -0.04, 0.42)))
     o.append(swing(prim('cyl', (0.46, -0.16, 0.62), (0.44, 0.44, 0.07), (90, 0, 0), m=dark, verts=20), -1, 0.87))
     o.append(swing(prim('cyl', (0.46, -0.2, 0.62), (0.34, 0.34, 0.05), (90, 0, 0), m=red, verts=20), -1, 0.87))
     o.append(swing(prim('sphere', (0.46, -0.24, 0.62), (0.1, 0.06, 0.1), m=gold, verts=8), -1, 0.87))
@@ -304,9 +313,11 @@ def grunt():
         o.append(prim('cube', (0, -0.18, z), (0.44, 0.05, 0.05), m=C('#9c957c')))     # ribs
     # The sword is held in the left fist, so it swings with the arm
     # Held out in front with the tip up and forward, like someone ready to swing it
-    o.append(hold(prim('cube', (-0.38, -0.24, 0.74), (0.06, 0.05, 0.62), (38, 0, 0), m=iron), 1, 0.87))   # blade
-    o.append(hold(prim('cube', (-0.38, -0.1, 0.5), (0.24, 0.06, 0.05), (38, 0, 0), m=rust), 1, 0.87))    # guard
-    o.append(hold(prim('cube', (-0.38, -0.04, 0.42), (0.05, 0.05, 0.14), (38, 0, 0), m=rust), 1, 0.87))   # grip
+    o.append(slanted([
+        prim('cube', (0, 0, 0.38), (0.06, 0.05, 0.62), m=iron),    # blade
+        prim('cube', (0, 0, 0.09), (0.24, 0.06, 0.05), m=rust),    # guard
+        prim('cube', (0, 0, 0), (0.05, 0.05, 0.14), m=rust),       # grip
+    ], 1, (-0.38, -0.04, 0.42)))
     o += eyes(1.03, -0.22, 0.11, 0.1, '#ff3a6a', 8)
     o.append(prim('cube', (0, -0.24, 0.9), (0.2, 0.04, 0.05), m=C('#2a2420')))        # grin
     for sx in (-1, 1):
@@ -321,8 +332,10 @@ def runner():
     for sx in (-1, 1):
         o.append(prim('cone', (sx * 0.38, 0.0, 1.0), (0.2, 0.08, 0.5), (0, sx * -100, 0), m=green))  # ears
     o.append(prim('cube', (0, -0.12, 0.82), (0.5, 0.2, 0.1), m=orange))                # scarf
-    o.append(hold(prim('cube', (0.3, -0.18, 0.62), (0.04, 0.04, 0.36), (38, 0, 0), m=C('#cfd6dd', 0.3)), -1, 0.87))   # dagger in the right fist
-    o.append(hold(prim('cube', (0.3, -0.08, 0.47), (0.16, 0.05, 0.04), (38, 0, 0), m=hood), -1, 0.87))
+    o.append(slanted([
+        prim('cube', (0, 0, 0.24), (0.04, 0.04, 0.36), m=C('#cfd6dd', 0.3)),   # dagger in the right fist
+        prim('cube', (0, 0, 0.05), (0.16, 0.05, 0.04), m=hood),
+    ], -1, (0.3, -0.1, 0.42)))
     o += eyes(1.02, -0.22, 0.1, 0.09, '#ffb020', 5)
     for sx in (-1, 1):
         o.append(prim('cone', (sx * 0.06, -0.25, 0.9), (0.04, 0.04, 0.08), (180, 0, 0), m=C('#fff'), verts=6))
@@ -416,9 +429,11 @@ def elite():
         o.append(prim('cone', (sx * 0.3, 0, 1.36), (0.12, 0.12, 0.44), (0, sx * 30, 0), m=gold, verts=8))
         o.append(prim('sphere', (sx * 0.4, 0, 0.9), (0.3, 0.3, 0.22), m=steel))        # pauldrons
     o.append(prim('cube', (0, -0.18, 0.7), (0.2, 0.05, 0.3), m=gold))                  # breastplate trim
-    o.append(hold(prim('cube', (-0.42, -0.28, 0.82), (0.07, 0.05, 0.72), (38, 0, 0), m=steel), 1, 0.87))   # sword in the left fist
-    o.append(hold(prim('cube', (-0.42, -0.1, 0.5), (0.28, 0.06, 0.06), (38, 0, 0), m=gold), 1, 0.87))
-    o.append(hold(prim('cube', (-0.42, -0.04, 0.42), (0.06, 0.06, 0.16), (38, 0, 0), m=C('#3a2a1c')), 1, 0.87))
+    o.append(slanted([
+        prim('cube', (0, 0, 0.44), (0.07, 0.05, 0.72), m=steel),   # sword in the left fist
+        prim('cube', (0, 0, 0.09), (0.28, 0.06, 0.06), m=gold),
+        prim('cube', (0, 0, 0), (0.06, 0.06, 0.16), m=C('#3a2a1c')),
+    ], 1, (-0.42, -0.04, 0.42)))
     # The shield is strapped to the right arm, not hung on the chest
     o.append(swing(prim('cyl', (0.5, -0.2, 0.64), (0.62, 0.62, 0.07), (90, 0, 0), m=steel, verts=8), -1, 0.87))   # shield
     o.append(swing(prim('cyl', (0.5, -0.24, 0.64), (0.52, 0.52, 0.05), (90, 0, 0), m=black, verts=8), -1, 0.87))
@@ -962,8 +977,10 @@ def cultist():
     o.append(prim('cone', (0, 0.2, 1.1), (0.34, 0.34, 0.5), (-65, 0, 0), m=hood, verts=7))
     o.append(prim('sphere', (0, -0.2, 1.0), (0.4, 0.2, 0.36), m=C('#0a0508', 0.9)))
     o += eyes(1.02, -0.28, 0.1, 0.07, '#ff5a2a', 8)
-    o.append(hold(prim('cube', (0.4, -0.2, 0.62), (0.05, 0.04, 0.4), (38, 0, 0), m=C('#d0d0d8', 0.3)), -1, 0.87))
-    o.append(hold(prim('ico', (0.4, -0.35, 0.82), (0.16, 0.16, 0.16), m=C('#ff3a5a', 0.3, 8)), -1, 0.87))
+    o.append(slanted([
+        prim('cube', (0, 0, 0.26), (0.05, 0.04, 0.4), m=C('#d0d0d8', 0.3)),
+        prim('ico', (0, 0, 0.5), (0.16, 0.16, 0.16), m=C('#ff3a5a', 0.3, 8)),
+    ], -1, (0.4, -0.1, 0.42)))
     return o
 
 
