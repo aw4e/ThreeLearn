@@ -4,6 +4,7 @@ import { BackSide, BufferAttribute, BufferGeometry, Color, Float32BufferAttribut
 import type { InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { sfx } from '../game/audio'
 import { CAMERA_TILT, FEEL } from '../game/config'
 import { drawX, drawZ, world } from '../game/world'
 import type { Body } from '../game/utils'
@@ -234,6 +235,7 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
       gaitAttribute.current.array[i * 3 + 1] = b.gait
       gaitAttribute.current.array[i * 3 + 2] = -1
       if (attacker && !b.cast && Math.hypot(b.x - world.player.x, b.z - world.player.z) < b.radius + world.player.radius + 0.4) {
+        sfx('swing')
         b.cast = { kind: 'attack', angle: Math.atan2(world.player.z - b.z, world.player.x - b.x), age: 0 }
       }
 

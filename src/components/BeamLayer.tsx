@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, Color, Object3D } from 'three'
 import type { InstancedMesh } from 'three'
+import { useGame } from '../game/store'
 import { world } from '../game/world'
 
 const MAX_SEGMENTS = 400
@@ -17,6 +18,8 @@ export function BeamLayer() {
   const mesh = useRef<InstancedMesh>(null!)
 
   useFrame(() => {
+    // Reduced effects: a steady line instead of a crackling one
+    const calm = useGame.getState().reduceEffects
     let count = 0
     for (const beam of world.beams) {
       const fade = Math.max(0, beam.life / beam.maxLife)
@@ -28,7 +31,7 @@ export function BeamLayer() {
         for (let k = 1; k <= BENDS; k++) {
           const t = k / BENDS
           // The last bend sits exactly on the target, the others wander
-          const wander = k === BENDS ? 0 : JITTER
+          const wander = k === BENDS || calm ? 0 : JITTER
           const nx = a.x + (b.x - a.x) * t + (Math.random() - 0.5) * wander * 2
           const nz = a.z + (b.z - a.z) * t + (Math.random() - 0.5) * wander * 2
           if (count >= MAX_SEGMENTS) break

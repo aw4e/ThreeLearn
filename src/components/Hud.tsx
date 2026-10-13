@@ -20,8 +20,16 @@ function Bar({
   variant: 'hp' | 'xp' | 'boss'
   shield?: number
 }) {
+  const label = { hp: 'Health', xp: 'Experience', boss: 'Boss health' }[variant]
   return (
-    <div className="bar">
+    <div
+      className="bar"
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(Math.max(0, Math.min(1, value)) * 100)}
+    >
       <motion.div
         className={`bar-fill ${variant}`}
         style={FROM_LEFT}

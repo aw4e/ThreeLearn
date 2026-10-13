@@ -38,6 +38,8 @@ function Heroes() {
         <motion.button
           key={id}
           className={id === classId ? 'hero picked' : 'hero'}
+          aria-pressed={id === classId}
+          aria-label={`${hero.name}: ${hero.traitText}`}
           onClick={() => setClass(id)}
           {...PRESS}
         >

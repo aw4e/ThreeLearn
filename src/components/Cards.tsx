@@ -22,6 +22,7 @@ export function Cards() {
               <motion.button
                 key={card.id}
                 className="card"
+                aria-label={`${card.name}, level ${card.level}. ${card.description}`}
                 initial={{ y: 60, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: i * 0.1 }}
