@@ -593,22 +593,21 @@ def icon_throw():
     return o
 
 
+def big_arrow(length=1.8):
+    """A bold arrow standing up along +z from the origin: thick shaft, a wide steel head and two red feathers."""
+    steel, wood, red = C('#e4eaf0', 0.2), C('#c8924a'), C('#d83a2a', 0.9)
+    return [prim('cube', (0, 0, length / 2), (0.14, 0.12, length), m=wood), prim('cone', (0, 0, length + 0.12), (0.5, 0.2, 0.7), m=steel, verts=4),
+            prim('cube', (0, 0, 0.16), (0.46, 0.06, 0.34), m=red), prim('cube', (0, 0, 0.44), (0.46, 0.06, 0.26), m=red)]
+
+
 def icon_arrow():
-    wood, steel, red = C('#8a5a2a'), C('#d0d8e0', 0.25), C('#b3262e', 0.9)
-    parts = [prim('cyl', (0, 0, 0.5), (0.07, 0.07, 1.5), (0, 90, 0), m=wood, verts=6),
-             prim('cone', (0.9, 0, 0.5), (0.22, 0.2, 0.4), (0, 90, 0), m=steel, verts=4),
-             prim('cube', (-0.7, 0, 0.5), (0.3, 0.26, 0.03), m=red), prim('cube', (-0.7, 0, 0.5), (0.3, 0.03, 0.26), m=red)]
-    return [group(parts, rot=(0, -35, 0), loc=(0, 0, 0.1))]
+    return [group(big_arrow(1.9), rot=(0, 48, 0), loc=(-0.8, 0, -0.55))]
 
 
 def icon_barrage():
-    wood, steel, red = C('#8a5a2a'), C('#d0d8e0', 0.25), C('#b3262e', 0.9)
     o = []
-    for ang in (-35, 0, 35):
-        parts = [prim('cyl', (0, 0, 0.5), (0.06, 0.06, 1.3), (0, 90, 0), m=wood, verts=6),
-                 prim('cone', (0.78, 0, 0.5), (0.18, 0.16, 0.34), (0, 90, 0), m=steel, verts=4),
-                 prim('cube', (-0.6, 0, 0.5), (0.24, 0.2, 0.03), m=red)]
-        o.append(group(parts, rot=(0, -ang, 0), loc=(-0.1, 0, 0.1)))
+    for ang in (-52, -26, 0, 26, 52):
+        o.append(group(big_arrow(1.5), rot=(0, ang, 0), loc=(0, 0.05 * abs(ang) / 26, -0.2)))
     return o
 
 
@@ -636,12 +635,14 @@ def icon_rain():
 
 # ---------------------------------------------------------------- more weapon icons
 def icon_bash():
-    steel, gold, red, white = C('#aab3bd', 0.35), C('#d4a93a', 0.4), C('#b3262e', 0.9), C('#ffffff', 0.3, 6)
-    o = [prim('cyl', (0, 0, 0.6), (1.1, 1.1, 0.14), (90, 0, 0), m=steel, verts=10),
-         prim('cyl', (0, -0.1, 0.6), (0.9, 0.9, 0.08), (90, 0, 0), m=red, verts=10),
-         prim('cube', (0, -0.16, 0.6), (0.14, 0.06, 0.8), m=gold), prim('cube', (0, -0.16, 0.6), (0.8, 0.06, 0.14), m=gold)]
-    for a in (-50, 0, 50):
-        o.append(group([prim('cone', (0, 0, 1.1), (0.14, 0.1, 0.4), m=white, verts=4)], rot=(0, a, 0), loc=(0, 0, 0.0)))
+    steel, gold, red, burst = C('#aab3bd', 0.35), C('#d4a93a', 0.4), C('#b3262e', 0.9), C('#ffb03a', 0.3, 6)
+    o = []
+    # A burst of force behind the shield
+    for ang in (0, 45, 90, 135):
+        o.append(streak(0, 0.6, 2.4, 0.26, ang, burst, y=0.3))
+    o += [prim('cyl', (0, 0, 0.6), (1.2, 1.2, 0.16), (90, 0, 0), m=steel, verts=10),
+          prim('cyl', (0, -0.1, 0.6), (0.98, 0.98, 0.09), (90, 0, 0), m=red, verts=10),
+          prim('cube', (0, -0.18, 0.6), (0.16, 0.06, 0.86), m=gold), prim('cube', (0, -0.18, 0.6), (0.86, 0.06, 0.16), m=gold)]
     return o
 
 
@@ -1358,10 +1359,7 @@ def icon_pulse():
 
 
 def icon_orb():
-    stone, dark, band = C('#7d8084', 0.95), C('#5a5d62', 0.95), C('#4a4f56', 0.45)
-    o = [prim('ico', (0, 0, 0.5), (1.0, 1.0, 1.0), m=stone), prim('ico', (0.2, -0.3, 0.7), (0.4, 0.3, 0.3), m=dark)]
-    o.append(prim('torus', (0, 0, 0.5), (1.04, 1.04, 0.9), (90, 0, 20), m=band, verts=20))
-    return o
+    return fx_boulder()
 
 
 def fx_boulder():
@@ -1401,11 +1399,15 @@ def icon_pool():
 
 
 def icon_meteor():
-    rock, flame, core = C('#4a3a34', 0.95), C('#ff7a1e', 0.5, 8), C('#ffe27a', 0.4, 9)
-    parts = [prim('ico', (0, 0, 0), (0.8, 0.8, 0.8), m=rock), prim('ico', (0.05, -0.2, 0.05), (0.5, 0.4, 0.4), m=core),
-             prim('cone', (0, 0.1, 0.8), (0.9, 0.5, 1.4), m=flame, verts=10),
-             prim('cone', (0, 0.1, 0.65), (0.5, 0.3, 1.0), m=core, verts=8)]
-    return [group(parts, rot=(0, -35, 0), loc=(0, 0, 0.6))]
+    rock, crack = C('#4a3a34', 0.95), C('#ff6a1a', 0.4, 5)
+    deep, mid, core = C('#d8401a', 0.5, 2.5), C('#ff8a2a', 0.5, 3), C('#ffd25a', 0.4, 4)
+    o = [prim('ico', (0.5, 0, 0.3), (1.5, 1.4, 1.3), m=rock), prim('cube', (0.45, -0.7, 0.45), (0.6, 0.05, 0.1), (0, 0, 25), m=crack),
+         prim('cube', (0.8, -0.7, 0.12), (0.4, 0.05, 0.09), (0, 0, -30), m=crack)]
+    # A tail of flame streams back up and to the left, hottest at the middle
+    for ang, ln, w, m in ((-24, 2.3, 0.9, deep), (-52, 2.0, 0.8, deep), (-38, 2.0, 0.6, mid), (-38, 1.3, 0.34, core)):
+        a = math.radians(ang)
+        o.append(prim('cone', (0.5 + math.sin(a) * ln * 0.55, 0.15, 0.3 + math.cos(a) * ln * 0.55), (w, w * 0.6, ln), (0, ang, 0), m=m, verts=8))
+    return o
 
 
 def icon_might():
@@ -1449,28 +1451,39 @@ def icon_boots():
 
 
 def icon_magnet():
-    stone, band, glow = C('#5a5d68', 0.7), C('#8a8f96', 0.4), C('#5ad8ff', 0.3, 8)
-    o = [prim('ico', (0, 0, 0.5), (1.0, 0.8, 0.9), m=stone), prim('torus', (0, 0, 0.5), (1.04, 0.84, 0.74), (90, 0, 0), m=band, verts=18)]
-    for loc, s in (((0.55, -0.35, 0.95), 0.2), ((-0.5, -0.3, 0.3), 0.14), ((0.2, -0.5, 0.22), 0.12)):
-        o.append(prim('ico', loc, (s, s, s), m=glow))
+    red, steel, spark = C('#d8323c', 0.35), C('#dfe5ec', 0.2), C('#8fe8ff', 0.3, 8)
+    o = [prim('cube', (-0.55, 0, 1.0), (0.36, 0.32, 0.9), m=red), prim('cube', (0.55, 0, 1.0), (0.36, 0.32, 0.9), m=red),
+         prim('cube', (-0.55, -0.02, 1.52), (0.4, 0.36, 0.34), m=steel), prim('cube', (0.55, -0.02, 1.52), (0.4, 0.36, 0.34), m=steel)]
+    # The bend of the horseshoe is a row of blocks round half a circle
+    for k in range(9):
+        a = math.pi + math.pi * k / 8
+        o.append(prim('cube', (0.55 * math.cos(a), 0, 0.55 + 0.55 * math.sin(a)), (0.36, 0.32, 0.36), (0, -math.degrees(a) - 90, 0), m=red))
+    for x, z, sz in ((-0.55, 1.95, 0.2), (0.55, 1.95, 0.2), (0.0, 1.8, 0.14)):
+        o.append(prim('ico', (x, -0.1, z), (sz, sz, sz), m=spark))
     return o
 
 
 def icon_heart():
     red = C('#d8323c', 0.35)
-    return [prim('sphere', (-0.27, 0, 0.82), (0.76, 0.56, 0.76), m=red), prim('sphere', (0.27, 0, 0.82), (0.76, 0.56, 0.76), m=red),
-            prim('cone', (0, 0, 0.45), (1.2, 0.56, 1.0), (180, 0, 0), m=red, verts=16),
-            prim('ico', (-0.34, -0.26, 1.0), (0.2, 0.1, 0.13), m=C('#ffc8c8', 0.2))]
+    # One solid heart cut from the classic heart curve, so there is no seam where two lobes meet
+    pts = []
+    for i in range(48):
+        t = 2 * math.pi * i / 48
+        x = 16 * math.sin(t) ** 3
+        z = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        pts.append((x * 0.07, 0, 0.62 + z * 0.07))
+    o = [poly(pts, [list(range(48))[::-1]], red, 0.5)]
+    o.append(prim('ico', (-0.34, -0.3, 1.0), (0.22, 0.08, 0.13), m=C('#ffd0d0', 0.2)))
+    return o
 
 
 def icon_armor():
-    steel, dark, gold = C('#aab3bd', 0.35), C('#4a525c'), C('#d4a93a', 0.4)
-    o = [prim('sphere', (0, 0, 0.55), (1.0, 0.55, 1.0), m=steel), prim('sphere', (0, 0, 1.0), (0.4, 0.4, 0.2), m=dark)]
+    steel, dark, gold = C('#aab3bd', 0.35), C('#3a424c'), C('#d4a93a', 0.4)
+    o = [prim('sphere', (0, 0, 0.6), (1.05, 0.5, 1.2), m=steel), prim('sphere', (0, -0.1, 1.12), (0.46, 0.3, 0.2), m=dark),
+         prim('cube', (0, -0.26, 0.6), (0.12, 0.05, 0.9), m=gold), prim('cube', (0, -0.26, 0.28), (0.9, 0.05, 0.1), m=gold)]
     for sx in (-1, 1):
-        o.append(prim('sphere', (sx * 0.58, 0, 0.88), (0.5, 0.42, 0.4), m=steel))
-    o.append(prim('cube', (0, -0.28, 0.5), (0.1, 0.04, 0.7), m=gold))
-    for x in (-0.3, 0.3):
-        o.append(prim('sphere', (x, -0.3, 0.42), (0.08, 0.06, 0.08), m=gold, verts=6))
+        o.append(prim('sphere', (sx * 0.56, 0, 0.98), (0.6, 0.5, 0.46), m=steel))
+        o.append(prim('cyl', (sx * 0.56, -0.2, 0.98), (0.4, 0.2, 0.05), (90, 0, 0), m=gold, verts=8))
     return o
 
 
