@@ -341,6 +341,8 @@ def frame(cam, res, bust=False):
     # A portrait is a bust: only the head, shoulders and what is held up count, so the face fills the picture
     keep = (lambda o: 0.78 < o.matrix_world.translation.z < 1.8 and abs(o.matrix_world.translation.x) < 0.7 and max(o.dimensions) < 1.2) if bust else None
     lo, hi = measure(cam, keep)
+    if bust:
+        lo.y -= 0.22 * (hi.y - lo.y)   # room for the chest, which the card fades out
     aim(cam, lo, hi, res)
 
 
