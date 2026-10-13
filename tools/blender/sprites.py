@@ -174,6 +174,16 @@ def crescent(cx, cz, radius, a0, a1, width, m, thick=0.05, y=0.0):
     return poly(pts, [list(range(len(pts)))], m, thick)
 
 
+def streak(cx, cz, length, width, angle, m, thick=0.05, y=0.0):
+    """A sharp lens-shaped stroke in the camera plane, like a cut mark: pointed at both ends and widest in the middle."""
+    a = math.radians(angle)
+    ca, sa = math.cos(a), math.sin(a)
+    pts = []
+    for u, v in ((-length / 2, 0), (-length / 6, width / 2), (length / 6, width / 2), (length / 2, 0), (length / 6, -width / 2), (-length / 6, -width / 2)):
+        pts.append((cx + u * ca - v * sa, y, cz + u * sa + v * ca))
+    return poly(pts, [list(range(len(pts)))], m, thick)
+
+
 def group(objs, rot=(0, 0, 0), loc=(0, 0, 0), scale=1.0):
     e = bpy.data.objects.new('group', None)
     scene.collection.objects.link(e)
@@ -509,14 +519,16 @@ def fx_arrow():
 
 
 def icon_slash():
-    steel, edge, gold, trail = C('#e4eaf0', 0.2), C('#9aa8b8', 0.3), C('#d4a93a', 0.35), C('#ffd98a', 0.3, 5)
-    blade = [prim('cube', (0, 0, 0.8), (0.4, 0.08, 1.6), m=edge), prim('cube', (0.04, -0.03, 0.8), (0.2, 0.08, 1.56), m=steel),
-             prim('cone', (0, 0, 1.78), (0.4, 0.08, 0.5), m=steel, verts=4),
-             prim('cube', (0, 0, 0.0), (0.9, 0.18, 0.16), m=gold), prim('cyl', (0, 0, -0.3), (0.16, 0.16, 0.5), m=C('#6a4426'), verts=8),
+    steel, edge, gold, red, hot = C('#e4eaf0', 0.2), C('#9aa8b8', 0.3), C('#d4a93a', 0.35), C('#ff5a3a', 0.3, 5), C('#fff0c0', 0.3, 8)
+    blade = [prim('cube', (0, 0, 0.8), (0.4, 0.1, 1.6), m=edge), prim('cube', (0.04, -0.04, 0.8), (0.2, 0.1, 1.56), m=steel),
+             prim('cone', (0, 0, 1.78), (0.4, 0.1, 0.5), m=steel, verts=4),
+             prim('cube', (0, 0, 0.0), (0.9, 0.2, 0.18), m=gold), prim('cyl', (0, 0, -0.3), (0.16, 0.16, 0.5), m=C('#6a4426'), verts=8),
              prim('sphere', (0, 0, -0.6), (0.24, 0.24, 0.24), m=gold, verts=8)]
-    o = [group(blade, rot=(0, 20, 0), loc=(-0.5, 0, -0.3))]
-    # The blade swung up from the left: a golden trail follows the tip round the grip
-    o.append(crescent(-0.19, 0.6, 1.5, 195, 345, 0.42, trail, thick=0.05, y=0.1))
+    o = [group(blade, rot=(0, 38, 0), loc=(-0.85, -0.3, -0.15))]
+    # Three cut marks slash down behind the blade, from the top left to the bottom right
+    for dx, dz, length in ((-0.5, -0.62, 1.9), (0.0, 0.0, 2.6), (0.5, 0.62, 1.9)):
+        o.append(streak(dx, 0.8 + dz, length, 0.3, -38, red, y=0.5))
+        o.append(streak(dx, 0.8 + dz, length * 0.8, 0.1, -38, hot, y=0.44))
     return o
 
 
