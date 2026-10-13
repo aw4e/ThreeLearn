@@ -308,7 +308,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
     description: 'Looses a fast arrow at the nearest enemy. The farther it flies, the harder it hits.',
     behavior: 'projectile',
     evolve: 'boots',
-    base: { damage: 2.2, cooldown: 0.55, count: 1, size: 0.2, speed: 22, pierce: 1 },
+    base: { damage: 2.2, cooldown: 0.55, count: 1, size: 0.2, speed: 22, pierce: 0 },
     upgrades: [
       { count: 1 },
       { damage: 1 },

@@ -495,7 +495,11 @@ function resolveHits() {
       bullet.vx = Math.cos(bullet.angle) * speed
       bullet.vz = Math.sin(bullet.angle) * speed
       bullet.life = Math.max(bullet.life, 0.8)
-    } else if (bullet.pierce-- <= 0) bullet.life = 0
+    } else if (bullet.pierce-- <= 0) {
+      // A shot that cannot pierce any more breaks on the enemy it hit
+      bullet.life = 0
+      burst(bullet.x, bullet.z, COLORS.shard, 7)
+    }
   }
 
   world.enemies.filter((enemy) => enemy.hp <= 0).forEach(onEnemyDeath)
