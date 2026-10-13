@@ -825,6 +825,147 @@ def portrait_knight():
     return player()
 
 
+# ---------------------------------------------------------------- more enemies
+def _wolf(fur, dark, eye, belly):
+    o = [prim('sphere', (0, 0.15, 0.62), (0.7, 1.35, 0.7), m=fur), prim('sphere', (0, 0.0, 0.5), (0.55, 1.0, 0.5), m=belly),
+         prim('sphere', (0, -0.78, 0.86), (0.52, 0.56, 0.46), m=fur), prim('cone', (0, -1.12, 0.78), (0.26, 0.4, 0.22), (90, 0, 0), m=dark, verts=6),
+         prim('cone', (0, 0.95, 0.7), (0.2, 0.2, 0.7), (-65, 0, 0), m=fur, verts=6)]
+    for sx in (-1, 1):
+        o.append(prim('cone', (sx * 0.18, -0.74, 1.15), (0.14, 0.1, 0.3), m=dark, verts=4))
+        for y in (-0.4, 0.6):
+            o.append(swing(prim('cyl', (sx * 0.26, y, 0.3), (0.17, 0.17, 0.6), m=fur, verts=7), sx if y < 0 else -sx, 0.6))
+    o += [prim('sphere', (sx * 0.15, -1.0, 0.95), (0.08, 0.06, 0.08), m=eye, verts=5) for sx in (-1, 1)]
+    return o
+
+
+def wolf():
+    return _wolf(C('#6a625a', 0.95), C('#2a2622', 0.9), C('#ffd23a', 0.4, 7), C('#9a9086', 0.95))
+
+
+def frostwolf():
+    return _wolf(C('#d8e4ee', 0.95), C('#7a90a8', 0.9), C('#7ae8ff', 0.4, 8), C('#f4f8fc', 0.95))
+
+
+def gargoyle():
+    stone, dark, eye = C('#7a7a84', 0.95), C('#4a4a54', 0.95), C('#ff3a2a', 0.4, 8)
+    o = [prim('sphere', (0, 0, 0.75), (0.9, 0.7, 1.0), m=stone), prim('sphere', (0, -0.05, 1.45), (0.62, 0.56, 0.56), m=stone)]
+    for sx in (-1, 1):
+        o.append(prim('cone', (sx * 0.24, -0.02, 1.85), (0.14, 0.14, 0.4), (0, sx * 20, 0), m=dark, verts=5))
+        o.append(swing(prim('cyl', (sx * 0.24, 0, 0.25), (0.22, 0.22, 0.5), m=stone, verts=8), sx, 0.5))
+        o.append(swing(prim('cyl', (sx * 0.55, -0.05, 0.8), (0.17, 0.17, 0.7), (0, sx * 10, 0), m=stone, verts=8), -sx, 1.1))
+        o.append(swing(prim('cone', (sx * 0.58, -0.2, 0.42), (0.16, 0.1, 0.3), (180, 0, 0), m=dark, verts=4), -sx, 1.1))
+    for sx in (-1, 1):
+        pts = [(sx * 0.4, 0.3, 1.15), (sx * 1.5, 0.45, 1.75), (sx * 1.35, 0.5, 1.2), (sx * 1.0, 0.55, 0.9), (sx * 0.4, 0.4, 0.7)]
+        ids = list(range(len(pts)))
+        o.append(poly(pts, [ids if sx > 0 else ids[::-1]], dark, 0.05))
+    o += eyes(1.5, -0.31, 0.15, 0.09, '#ff3a2a', 8)
+    o.append(prim('cube', (0, -0.3, 1.28), (0.28, 0.05, 0.07), m=C('#1a1a1e')))
+    return o
+
+
+def ghoul():
+    skin, rag, eye = C('#8a9a78', 0.95), C('#4a4034', 0.95), C('#d8ff6a', 0.4, 7)
+    o = figure(skin, skin, rag, skin, head=0.46, hunch=34, limb=0.12, bulk=0.9)
+    o.append(prim('cube', (0, -0.2, 0.55), (0.6, 0.06, 0.34), (0, 0, 6), m=rag))
+    o.append(prim('cube', (0, 0.0, 0.34), (0.58, 0.4, 0.26), m=rag))
+    for sx in (-1, 1):
+        for k in range(3):
+            o.append(prim('cone', (sx * 0.4 + (k - 1) * 0.05, -0.12, 0.28), (0.04, 0.04, 0.2), (180, 0, 0), m=C('#e8e0c0'), verts=4))
+    o += eyes(1.02, -0.22, 0.1, 0.09, '#d8ff6a', 8)
+    o.append(prim('cube', (0, -0.24, 0.88), (0.22, 0.04, 0.07), m=C('#2a1a1a')))
+    return o
+
+
+def wraith():
+    robe, dark, eye = C('#4a5a8a', 0.9, 0.6), C('#1a1e3a', 0.9), C('#9fe8ff', 0.4, 9)
+    o = [prim('cone', (0, 0, 0.8), (1.1, 0.9, 1.5), (180, 0, 0), m=robe, verts=12), prim('sphere', (0, 0, 1.55), (0.8, 0.7, 0.8), m=dark),
+         prim('sphere', (0, -0.18, 1.5), (0.52, 0.34, 0.5), m=C('#0a0a14', 0.9))]
+    for k, x in enumerate((-0.35, 0, 0.35)):
+        o.append(prim('cone', (x, 0.05, 0.1), (0.2, 0.2, 0.5 + 0.1 * k), (180, 0, 0), m=robe, verts=5))
+    for sx in (-1, 1):
+        o.append(prim('cyl', (sx * 0.62, -0.1, 1.0), (0.14, 0.14, 0.7), (0, sx * 28, 0), m=robe, verts=7))
+        o.append(prim('sphere', (sx * 0.8, -0.2, 0.62), (0.2, 0.2, 0.2), m=C('#cfd8ff', 0.6, 2), verts=6))
+    o += eyes(1.52, -0.32, 0.14, 0.1, '#9fe8ff', 10)
+    return o
+
+
+def imp():
+    skin, dark, eye = C('#c83a2a', 0.8), C('#6a1a14', 0.8), C('#ffe23a', 0.4, 8)
+    o = figure(skin, skin, dark, skin, head=0.54, bulk=0.75, limb=0.14)
+    for sx in (-1, 1):
+        o.append(prim('cone', (sx * 0.2, -0.02, 1.34), (0.14, 0.14, 0.4), (0, sx * 18, 0), m=C('#2a1410'), verts=5))
+        pts = [(sx * 0.3, 0.22, 0.95), (sx * 0.95, 0.3, 1.25), (sx * 0.8, 0.3, 0.8), (sx * 0.3, 0.25, 0.6)]
+        ids = list(range(len(pts)))
+        o.append(poly(pts, [ids if sx > 0 else ids[::-1]], dark, 0.04))
+    o.append(prim('cone', (0, 0.4, 0.45), (0.12, 0.12, 0.8), (-60, 0, 0), m=skin, verts=5))
+    o.append(prim('cone', (0, 0.78, 0.18), (0.18, 0.18, 0.22), (-100, 0, 0), m=dark, verts=4))
+    o += eyes(1.02, -0.24, 0.12, 0.11, '#ffe23a', 9)
+    o.append(prim('cube', (0, -0.26, 0.9), (0.26, 0.04, 0.08), m=C('#2a0e0a')))
+    return o
+
+
+def slime():
+    gel, deep, eye = C('#5ad26a', 0.2, 1.6), C('#2a8a3a', 0.3, 1.0), C('#10281a', 0.5)
+    o = [prim('sphere', (0, 0, 0.5), (1.3, 1.2, 1.0), m=gel), prim('sphere', (0, 0.05, 0.38), (0.8, 0.7, 0.5), m=deep)]
+    o += eyes(0.62, -0.5, 0.2, 0.14, '#10281a', 0)
+    o.append(prim('sphere', (0.35, -0.1, 0.55), (0.14, 0.14, 0.14), m=C('#eaffea', 0.2, 3), verts=6))
+    o.append(prim('cube', (0, -0.57, 0.42), (0.3, 0.05, 0.06), m=eye))
+    return o
+
+
+def frog():
+    skin, belly, eye = C('#4f9a3a', 0.8), C('#d8e8a0', 0.8), C('#ffe23a', 0.4, 3)
+    o = [prim('sphere', (0, 0, 0.5), (1.0, 1.2, 0.8), m=skin), prim('sphere', (0, -0.1, 0.35), (0.8, 0.9, 0.5), m=belly),
+         prim('sphere', (0, -0.55, 0.62), (0.8, 0.6, 0.5), m=skin)]
+    for sx in (-1, 1):
+        o.append(prim('sphere', (sx * 0.28, -0.62, 0.98), (0.3, 0.3, 0.3), m=skin, verts=8))
+        o.append(prim('sphere', (sx * 0.28, -0.76, 1.0), (0.14, 0.1, 0.18), m=C('#1a1a10', 0.5), verts=6))
+        o.append(swing(prim('cyl', (sx * 0.55, 0.3, 0.3), (0.3, 0.3, 0.6), m=skin, verts=8), sx, 0.6))
+        o.append(swing(prim('cyl', (sx * 0.42, -0.5, 0.2), (0.14, 0.14, 0.4), m=skin, verts=6), -sx, 0.4))
+    o.append(prim('cube', (0, -0.84, 0.5), (0.55, 0.05, 0.08), m=C('#2a3a1a')))
+    return o
+
+
+def wisp():
+    glow, core, trail = C('#7ae8c0', 0.3, 5), C('#ffffff', 0.3, 10), C('#2a8a70', 0.4, 2)
+    o = [prim('ico', (0, 0, 0.9), (0.9, 0.9, 0.9), m=glow), prim('ico', (0, -0.1, 0.92), (0.45, 0.45, 0.45), m=core)]
+    for k, (x, y, z, s) in enumerate(((0, 0.5, 0.75, 0.5), (0.1, 0.9, 0.6, 0.36), (-0.1, 1.2, 0.5, 0.24))):
+        o.append(prim('ico', (x, y, z), (s, s * 1.3, s), m=trail))
+    o += eyes(0.98, -0.4, 0.16, 0.1, '#103a30', 0)
+    return o
+
+
+def cultist():
+    robe, trim, hood, skin = C('#7a1a2a', 0.9), C('#2a0a12', 0.9), C('#4a0e1a', 0.9), C('#d8b898')
+    o = figure(skin, robe, trim, robe, head=0.4, bulk=1.0, limb=0.15, holds=1)
+    o.append(prim('cone', (0, 0, 0.5), (1.0, 0.85, 0.85), m=robe, verts=12))
+    o.append(prim('cyl', (0, 0, 0.12), (0.96, 0.84, 0.06), m=trim, verts=12))
+    o.append(prim('sphere', (0, 0.05, 1.02), (0.62, 0.58, 0.58), m=hood))
+    o.append(prim('cone', (0, 0.2, 1.1), (0.34, 0.34, 0.5), (-65, 0, 0), m=hood, verts=7))
+    o.append(prim('sphere', (0, -0.2, 1.0), (0.4, 0.2, 0.36), m=C('#0a0508', 0.9)))
+    o += eyes(1.02, -0.28, 0.1, 0.07, '#ff5a2a', 8)
+    o.append(hold(prim('cube', (0.4, -0.2, 0.62), (0.05, 0.04, 0.4), (38, 0, 0), m=C('#d0d0d8', 0.3)), -1, 0.87))
+    o.append(hold(prim('ico', (0.4, -0.35, 0.82), (0.16, 0.16, 0.16), m=C('#ff3a5a', 0.3, 8)), -1, 0.87))
+    return o
+
+
+def whelp():
+    scale, belly, horn, glow, wing = C('#8a3a1e', 0.5), C('#e0b060', 0.7), C('#d8cfa8', 0.6), C('#ffb02a', 0.4, 8), C('#5a2010', 0.7)
+    o = [prim('sphere', (0, 0.1, 0.7), (0.9, 1.4, 0.8), m=scale), prim('sphere', (0, 0.0, 0.5), (0.6, 1.1, 0.5), m=belly),
+         prim('sphere', (0, -0.65, 1.0), (0.46, 0.6, 0.5), m=scale), prim('sphere', (0, -0.95, 1.12), (0.5, 0.6, 0.44), m=scale),
+         prim('cone', (0, -1.28, 1.08), (0.3, 0.4, 0.26), (90, 0, 0), m=scale, verts=6),
+         prim('cone', (0, 1.1, 0.55), (0.3, 0.3, 0.9), (-80, 0, 0), m=scale, verts=6)]
+    for sx in (-1, 1):
+        o.append(prim('cone', (sx * 0.18, -0.9, 1.5), (0.1, 0.1, 0.34), (-25, sx * 20, 0), m=horn, verts=5))
+        pts = [(sx * 0.4, 0.0, 1.0), (sx * 1.7, 0.3, 1.8), (sx * 1.5, 0.45, 1.2), (sx * 1.0, 0.5, 0.85), (sx * 0.4, 0.4, 0.7)]
+        ids = list(range(len(pts)))
+        o.append(poly(pts, [ids if sx > 0 else ids[::-1]], wing, 0.05))
+        for y in (-0.35, 0.6):
+            o.append(swing(prim('cyl', (sx * 0.4, y, 0.28), (0.18, 0.18, 0.56), m=scale, verts=7), sx if y < 0 else -sx, 0.56))
+    o += [prim('sphere', (sx * 0.2, -1.12, 1.28), (0.1, 0.08, 0.1), m=glow, verts=5) for sx in (-1, 1)]
+    return o
+
+
 # ---------------------------------------------------------------- bosses
 def boss_ogre():
     skin, belly, fur = C('#8f8a54'), C('#aaa56a'), C('#5c4a3a', 0.95)
@@ -1270,6 +1411,7 @@ ICONS = {
 # ---------------------------------------------------------------- registry
 ASSETS = {
     'knight': (player, 256), 'wizard': (wizard, 256), 'archer': (archer, 256),
+    'wolf': (wolf, 256), 'frostwolf': (frostwolf, 256), 'gargoyle': (gargoyle, 256), 'ghoul': (ghoul, 256), 'wraith': (wraith, 256), 'imp': (imp, 256), 'slime': (slime, 256), 'frog': (frog, 256), 'wisp': (wisp, 256), 'cultist': (cultist, 256), 'whelp': (whelp, 256),
     'grunt': (grunt, 256), 'runner': (runner, 256), 'swarmer': (swarmer, 256),
     'bat': (bat, 256), 'brute': (brute, 256), 'bull': (bull, 256), 'elite': (elite, 256),
     'boss-ogre': (boss_ogre, 512), 'boss-lich': (boss_lich, 512), 'boss-demon': (boss_demon, 512),
@@ -1292,7 +1434,7 @@ ASSETS.update({'fx-pulse': (fx_pulse, 128), 'fx-sword': (fx_sword, 128), 'fx-orb
                'fx-arrow': (fx_arrow, 128)})
 
 # Characters are 3D models, exported with --glb, and are not rendered to pictures
-DIRECTIONAL = {'knight', 'wizard', 'archer', 'boss-yeti', 'boss-golem', 'boss-troll', 'boss-dragon', 'grunt', 'runner', 'swarmer', 'bat', 'brute', 'bull', 'elite',
+DIRECTIONAL = {'wolf', 'frostwolf', 'gargoyle', 'ghoul', 'wraith', 'imp', 'slime', 'frog', 'wisp', 'cultist', 'whelp', 'knight', 'wizard', 'archer', 'boss-yeti', 'boss-golem', 'boss-troll', 'boss-dragon', 'grunt', 'runner', 'swarmer', 'bat', 'brute', 'bull', 'elite',
                'boss-ogre', 'boss-lich', 'boss-demon'}
 # Weapon effects, pickups and props are 3D models too. Weapons lie along +x so the game can point them anywhere
 FLYERS = {'fx-pulse', 'fx-orb', 'fx-sword', 'fx-arrow', 'icon-meteor', 'crate', 'chest',

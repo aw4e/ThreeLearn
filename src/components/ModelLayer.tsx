@@ -77,7 +77,10 @@ const CASTS: Record<string, { duration: number; face: boolean; arms: number; lun
 }
 // Creatures without arms attack with the whole body: how far they pitch forward at the peak of a
 // swing, negative to rear back instead
-const ATTACK_PITCH: Record<string, number> = { bull: 0.7, bat: 0.6, swarmer: 0.5, 'boss-lich': -0.35 }
+const ATTACK_PITCH: Record<string, number> = {
+  bull: 0.7, bat: 0.6, swarmer: 0.5, 'boss-lich': -0.35, wolf: 0.6, frostwolf: 0.6, slime: 0.5, frog: 0.6,
+  wisp: 0.4, wraith: -0.3, whelp: 0.5, 'boss-dragon': 0.4,
+}
 const FLASH = new Color(2.5, 2.5, 2.5)
 const dummy = new Object3D()
 const tint = new Color()
