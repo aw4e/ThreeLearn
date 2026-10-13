@@ -74,7 +74,7 @@ def C(hex_color, rough=0.8, glow=0.0):
     return m
 
 
-def prim(kind, loc=(0, 0, 0), size=(1, 1, 1), rot=(0, 0, 0), m=None, smooth=None, verts=12):
+def prim(kind, loc=(0, 0, 0), size=(1, 1, 1), rot=(0, 0, 0), m=None, smooth=None, verts=12, top=1.0):
     ops = bpy.ops.mesh
     if kind == 'cube':
         ops.primitive_cube_add(size=1)
@@ -82,6 +82,9 @@ def prim(kind, loc=(0, 0, 0), size=(1, 1, 1), rot=(0, 0, 0), m=None, smooth=None
         ops.primitive_uv_sphere_add(segments=verts, ring_count=max(5, verts // 2), radius=0.5)
     elif kind == 'cyl':
         ops.primitive_cylinder_add(vertices=verts, radius=0.5, depth=1)
+    elif kind == 'taper':
+        # A frustum: size is the width at the bottom, and top is how wide the top is next to it
+        ops.primitive_cone_add(vertices=verts, radius1=0.5, radius2=0.5 * top, depth=1)
     elif kind == 'cone':
         ops.primitive_cone_add(vertices=verts, radius1=0.5, radius2=0, depth=1)
     elif kind == 'ico':
@@ -232,13 +235,28 @@ def eyes(z, y, spread, size, color, glow=6.0):
     return [prim('sphere', (sx * spread, y, z), (size, size * 0.8, size), m=m, verts=8) for sx in (-1, 1)]
 
 
+def hand(parts, arm, hx, z, limb, skin, sx):
+    """A hand with a shape: a flat palm that is wider at the knuckles than at the wrist, four tapered fingers each in two
+    bent segments, and a thumb that leaves the side of the palm at an angle. arm tags every piece so it moves with the arm."""
+    limb *= 1.3   # a hand is drawn a little big, so its fingers still read from a distance
+    w = limb * 1.15
+    parts.append(arm(prim('taper', (hx, -0.005, z), (w * 0.8, limb * 0.55, limb * 0.8), m=skin, verts=6, top=1.3)))    # palm
+    for k in range(4):
+        fx = hx + (k - 1.5) * w * 0.3
+        fl = 1.0 - 0.12 * abs(k - 1.5)      # the middle fingers are the longest
+        parts.append(arm(prim('taper', (fx, -limb * 0.22, z - limb * 0.62), (limb * 0.4, limb * 0.4, limb * 0.5 * fl), (14, 0, 0), m=skin, verts=5, top=0.85)))
+        parts.append(arm(prim('taper', (fx, -limb * 0.38, z - limb * 1.0), (limb * 0.34, limb * 0.34, limb * 0.38 * fl), (42, 0, 0), m=skin, verts=5, top=0.8)))
+    parts.append(arm(prim('taper', (hx - sx * w * 0.5, -limb * 0.2, z - limb * 0.2), (limb * 0.42, limb * 0.42, limb * 0.55), (28, sx * 38, 0), m=skin, verts=5, top=0.8)))   # thumb
+
+
 def figure(skin, body, legs, arms, head=0.46, bulk=1.0, hunch=0, limb=0.17, holds=0):
-    """Chunky humanoid: legs, torso, arms with an elbow, a wrist and a hand with fingers, and a big head, standing on z = 0."""
+    """Humanoid built from tapered forms and not from balls: legs and arms narrow towards the ankle and the wrist, the chest
+    narrows to a waist, hands have a palm, four fingers and a thumb, and the joints are small plates and not spheres."""
     parts = []
     for sx in (-1, 1):
-        parts.append(swing(prim('cyl', (sx * 0.14 * bulk, 0, 0.34), (limb + 0.01, limb + 0.01, 0.24), m=legs, verts=10), sx, 0.44))   # thigh
-        parts.append(swing(prim('sphere', (sx * 0.14 * bulk, 0, 0.22), (limb + 0.01, limb + 0.01, limb + 0.01), m=legs, verts=8), sx, 0.44))   # knee
-        parts.append(knee(prim('cyl', (sx * 0.14 * bulk, 0, 0.1), (limb - 0.01, limb - 0.01, 0.22), m=legs, verts=10), sx, 0.44, 0.22))   # shin, a little slimmer
+        parts.append(swing(prim('taper', (sx * 0.14 * bulk, 0, 0.345), (limb * 0.95, limb * 0.95, 0.25), m=legs, verts=8, top=1.3), sx, 0.44))      # thigh
+        parts.append(knee(prim('taper', (sx * 0.14 * bulk, 0, 0.105), (limb * 0.74, limb * 0.74, 0.23), m=legs, verts=8, top=1.28), sx, 0.44, 0.22))   # shin
+        parts.append(swing(prim('ico', (sx * 0.14 * bulk, -limb * 0.15, 0.22), (limb * 0.95, limb * 0.7, limb * 0.5), m=legs), sx, 0.44))           # knee cap
         grip = hold if sx == holds else swing   # the arm that carries a weapon stays steadier
 
         def arm(part, grip=grip, sx=sx):
@@ -249,24 +267,20 @@ def figure(skin, body, legs, arms, head=0.46, bulk=1.0, hunch=0, limb=0.17, hold
             return sx * (0.34 + (0.66 - z) * 0.176) * bulk
 
         lean = (0, sx * 10, 0)
-        parts.append(arm(prim('cyl', (at(0.76), 0, 0.76), (limb - 0.01, limb - 0.01, 0.24), lean, m=arms, verts=10)))             # upper arm
-        parts.append(arm(prim('sphere', (at(0.66), 0, 0.66), (limb - 0.01, limb - 0.01, limb - 0.01), m=arms, verts=8)))           # elbow
-        parts.append(arm(prim('cyl', (at(0.555), 0, 0.555), (limb - 0.035, limb - 0.035, 0.22), lean, m=arms, verts=10)))          # forearm, slimmer
-        parts.append(arm(prim('cyl', (at(0.45), 0, 0.45), (limb - 0.02, limb - 0.02, 0.05), lean, m=skin, verts=8)))               # wrist
-        # The hand: a flat palm, three short fingers curled round whatever it holds, and a thumb on the inside
-        hx = at(0.4)
-        parts.append(arm(prim('sphere', (hx, -0.01, 0.4), (limb * 1.35, limb * 0.9, limb * 1.25), m=skin, verts=8)))               # palm
-        for k in (-1, 0, 1):
-            parts.append(arm(prim('cyl', (hx + k * limb * 0.46, -limb * 0.35, 0.3), (limb * 0.38, limb * 0.38, limb * 0.8), (28, 0, 0), m=skin, verts=6)))   # finger
-        parts.append(arm(prim('cyl', (hx - sx * limb * 0.78, -limb * 0.4, 0.38), (limb * 0.3, limb * 0.3, limb * 0.7), (35, sx * 30, 0), m=skin, verts=6)))   # thumb
-    # Chest and a narrower waist, so the body has a shape and not just one egg
-    parts.append(prim('sphere', (0, 0, 0.7), (0.52 * bulk, 0.36, 0.36), (hunch, 0, 0), m=body))
-    parts.append(prim('sphere', (0, 0, 0.5), (0.42 * bulk, 0.3, 0.32), (hunch * 0.5, 0, 0), m=body))
+        parts.append(arm(prim('taper', (at(0.755), 0, 0.755), (limb * 0.9, limb * 0.9, 0.26), lean, m=arms, verts=8, top=1.25)))          # upper arm, wider at the shoulder
+        parts.append(arm(prim('ico', (at(0.63), limb * 0.1, 0.63), (limb * 0.8, limb * 0.7, limb * 0.55), m=arms)))                    # elbow plate
+        parts.append(arm(prim('taper', (at(0.54), 0, 0.54), (limb * 0.66, limb * 0.66, 0.2), lean, m=arms, verts=8, top=1.4)))          # forearm, narrow at the wrist
+        parts.append(arm(prim('taper', (at(0.44), 0, 0.44), (limb * 0.5, limb * 0.45, 0.06), lean, m=skin, verts=6, top=0.9)))          # wrist
+        hand(parts, arm, at(0.4), 0.4, limb, skin, sx)
+    # Chest and waist: one tapered torso, wide across the shoulders and narrow at the belt, and a small pelvis block
+    parts.append(prim('taper', (0, 0, 0.665), (0.44 * bulk, 0.32, 0.44), (hunch, 0, 0), m=body, verts=12, top=1.22))
+    parts.append(prim('taper', (0, 0, 0.45), (0.4 * bulk, 0.28, 0.12), (hunch * 0.5, 0, 0), m=legs, verts=10, top=0.92))
     for sx in (-1, 1):
-        parts.append(prim('sphere', (sx * 0.28 * bulk, 0, 0.84), (limb * 1.7, limb * 1.6, limb * 1.4), m=arms, verts=8))   # shoulder joins arm to body
+        parts.append(prim('ico', (sx * 0.28 * bulk, 0, 0.84), (limb * 1.5, limb * 1.4, limb * 1.0), m=arms))   # shoulder cap
     parts.append(prim('sphere', (0, -0.02, 1.0 - hunch * 0.004), (head, head * 0.95, head), m=skin))
+    parts.append(prim('cyl', (0, 0, 0.9), (head * 0.45, head * 0.4, 0.08), m=skin, verts=8))   # neck
     for sx in (-1, 1):
-        parts.append(prim('sphere', (sx * head * 0.5, 0.02, 1.0 - hunch * 0.004), (0.07, 0.05, 0.1), m=skin, verts=6))   # ears
+        parts.append(prim('ico', (sx * head * 0.5, 0.02, 1.0 - hunch * 0.004), (0.07, 0.05, 0.11), m=skin))   # ears
     return parts
 
 
