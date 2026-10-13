@@ -57,11 +57,11 @@ const OUTLINE = 0.035
 // arms is how the arms move: 0 raised and slammed down, 1 thrust forward, 2 lifted high to cast
 const CASTS: Record<string, { duration: number; face: boolean; arms: number; lunge?: number; hop?: number; squash?: number }> = {
   pulse: { duration: 0.35, face: true, arms: 1, lunge: -0.15 },
-  orb: { duration: 0.5, face: true, arms: 0, lunge: 0.2, squash: 0.15 },
+  orb: { duration: 0.5, face: true, arms: 1, lunge: 0.2, squash: 0.15 },
   slash: { duration: 0.4, face: true, arms: 0, lunge: 0.5 },
   bash: { duration: 0.45, face: true, arms: 0, lunge: 0.7, squash: 0.1 },
   chain: { duration: 0.4, face: true, arms: 1, lunge: -0.1 },
-  frost: { duration: 0.55, face: false, arms: 2, hop: 0.5, squash: 0.2 },
+  frost: { duration: 0.55, face: false, arms: 1, hop: 0.5, squash: 0.2 },
   banner: { duration: 0.55, face: false, arms: 0, hop: 0.3, squash: 0.25 },
   trap: { duration: 0.4, face: false, arms: 0, hop: 0.15 },
   ricochet: { duration: 0.35, face: true, arms: 1, lunge: -0.1 },
@@ -71,8 +71,8 @@ const CASTS: Record<string, { duration: number; face: boolean; arms: number; lun
   poison: { duration: 0.5, face: true, arms: 2, hop: 0.3, squash: 0.1 },
   rain: { duration: 0.6, face: true, arms: 2, hop: 0.4, squash: 0.12 },
   wave: { duration: 0.55, face: false, arms: 2, hop: 0.6, squash: 0.3 },
-  pool: { duration: 0.5, face: true, arms: 2, hop: 0.3, squash: 0.1 },
-  meteor: { duration: 0.7, face: true, arms: 2, hop: 0.5, squash: 0.15 },
+  pool: { duration: 0.5, face: true, arms: 1, hop: 0.3, squash: 0.1 },
+  meteor: { duration: 0.7, face: true, arms: 1, hop: 0.5, squash: 0.15 },
   // A swing at the player: the arms go up, come down hard and the whole body lunges
   attack: { duration: 0.85, face: true, arms: 0, lunge: 0.45 },
 }
@@ -90,7 +90,7 @@ const modelUrl = (name: string) => `${import.meta.env.BASE_URL}models/${name}.gl
 
 // Limbs are exported with names like knee|p|44|22|7: which way they swing, the height they turn
 // about and the height they bend at, if they bend, in hundredths
-const SWING_NAME = /^(swing|knee|hold|aim)\|([pm])\|(\d+)\|(\d+)\|(-?\d+)\|/
+const SWING_NAME = /^(swing|knee|hold|aim|wield)\|([pm])\|(\d+)\|(\d+)\|(-?\d+)\|/
 
 // Folds every part of a model into one mesh. Each vertex keeps its color, how much it glows
 // and the limb swing it belongs to, so a whole crowd draws in a single call.
@@ -111,7 +111,7 @@ function build(root: Object3D) {
     if (limb) {
       for (let i = 0; i < n; i++) {
         // A held weapon keeps its arm mostly steady, so it only swings a third as far
-        swing[i * 4] = (limb[2] === 'p' ? 1 : -1) * (limb[1] === 'hold' ? 0.3 : limb[1] === 'aim' ? 0.05 : 1)
+        swing[i * 4] = (limb[2] === 'p' ? 1 : -1) * (limb[1] === 'hold' ? 0.3 : limb[1] === 'aim' ? 0.05 : limb[1] === 'wield' ? 0.07 : 1)
         swing[i * 4 + 1] = Number(limb[3]) / 100
         swing[i * 4 + 2] = Number(limb[4]) / 100
         // Blender's y runs opposite to the model's depth
@@ -176,7 +176,7 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
             '  float t = aGait.z - mode;',
             '  if (mode < 0.5) swung = -2.5 * smoothstep(0.0, 0.45, t) + 2.2 * smoothstep(0.45, 0.6, t) + 0.3 * smoothstep(0.6, 1.0, t);',
             // A thrust straight ahead
-            '  else if (mode < 1.5) swung = -1.6 * smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.6, 1.0, t));',
+            '  else if (mode < 1.5) swung = -1.1 * smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.6, 1.0, t));',
             // Both arms lifted high and let down
             '  else swung = -2.7 * sin(3.14159 * t);',
             '}',
@@ -189,10 +189,17 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
             '  if (carried) {',
             // The hand sits about half a unit below the shoulder; the bow goes where the hand goes
             '    vec3 hand = vec3(0.0, aSwing.y - 0.45, aSwing.w);',
+            // A staff keeps its lean at rest and is pointed forward, towards the target, while casting
+            '    if (abs(aSwing.x) > 0.06) {',
+            '      float aimed = aGait.z >= 0.0 ? clamp(-swung * 0.9, 0.0, 1.1) : 0.0;',
+            '      transformed = turnX(transformed, hand.y, hand.z, aimed);',
+            '      transformed += turnX(hand, aSwing.y, aSwing.w, swung) - hand;',
+            '    } else {',
             // At rest the bow hangs down from the hand; casting lifts it upright as the arm reaches out
             '    float raised = aGait.z >= 0.0 ? sin(3.14159 * (aGait.z - floor(aGait.z))) : 0.0;',
             '    transformed = turnX(transformed, hand.y, hand.z, 1.25 * (1.0 - raised));',
             '    transformed += turnX(hand, aSwing.y, aSwing.w, swung) - hand;',
+            '    }',
             '  } else {',
             '    transformed = turnX(transformed, aSwing.y, aSwing.w, swung);',
             '  }',

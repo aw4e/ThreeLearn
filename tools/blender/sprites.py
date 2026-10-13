@@ -132,11 +132,17 @@ def hold(o, sign, pivot):
     return o
 
 
-def slanted(parts, sign, loc, out=28, pivot=0.87, lean=38):
+def slanted(parts, sign, loc, out=28, pivot=0.87, lean=38, tag=None):
     """Held blade: parts are modelled upright around the fist, then the whole weapon leans forward and out to its own side."""
     for part in parts:
-        hold(part, sign, pivot)
+        (tag or hold)(part, sign, pivot)
     return group(parts, rot=(lean, -sign * out, 0), loc=loc)
+
+
+def wield(o, sign, pivot):
+    """Tag a staff: it turns about the hand, not the shoulder, to point at the target while casting."""
+    o.name = o.data.name = _limb_name('wield', sign, pivot, 0)
+    return o
 
 
 def carry(o, sign, pivot):
@@ -548,7 +554,7 @@ def wizard():
         prim('cyl', (0, 0, 0.45), (0.07, 0.07, 1.7), m=wood, verts=8),
         prim('ico', (0, 0, 1.38), (0.3, 0.3, 0.3), m=blue),
         prim('torus', (0, 0, 1.38), (0.5, 0.5, 0.5), (90, 0, 0), m=gold, verts=12),
-    ], 1, (-0.38, -0.06, 0.42), out=22, lean=20))
+    ], 1, (-0.38, -0.06, 0.42), out=22, lean=20, tag=wield))
     return o
 
 
