@@ -569,23 +569,29 @@ def elite():
 
 # ---------------------------------------------------------------- more heroes
 def wizard():
-    robe, trim, gold = C('#5a3aa0', 0.9), C('#2f1f60', 0.9), C('#e0b83a', 0.4)
-    skin, white, wood = C('#e0b48c'), C('#e8e8f0', 0.95), C('#6a4a2a')
-    blue = C('#4cc8ff', 0.3, 8)
-    o = figure(skin, robe, trim, robe, head=0.44, limb=0.17, holds=-1)
-    o.append(prim('cone', (0, 0, 0.5), (0.98, 0.84, 0.78), m=robe, verts=14))                    # long robe
-    o.append(prim('cyl', (0, 0, 0.18), (0.94, 0.82, 0.06), m=trim, verts=14))                    # hem
-    o.append(prim('cube', (0, -0.2, 0.62), (0.34, 0.04, 0.08), m=gold))                          # sash
-    o.append(prim('cyl', (0, 0.02, 1.25), (0.84, 0.84, 0.05), (-6, 0, 0), m=trim, verts=14))         # hat brim
-    o.append(prim('cone', (0.03, 0.04, 1.63), (0.6, 0.6, 0.8), (-8, 0, 6), m=robe, verts=12))  # hat
-    o.append(prim('cyl', (0, 0.0, 1.29), (0.6, 0.6, 0.07), m=gold, verts=12))                  # hat band
-    o.append(prim('cone', (0, -0.22, 0.8), (0.3, 0.2, 0.46), (180, 0, 0), m=white, verts=8))     # beard
-    o += eyes(1.02, -0.2, 0.09, 0.05, '#20161a', 0)
-    # A staff in the left fist with a glowing stone on top, leaning out and forward and turning with the arm
+    # A cookie wizard: navy robe, a wide waffle brim under a starry hat, a big pale beard with two drips and a candy on the staff
+    robe, trim, gold = C('#14143a', 0.9), C('#0c0c28', 0.9), C('#f0b52a', 0.4)
+    skin, white, wood = C('#d98f2a'), C('#dcdde6', 0.95), C('#7a4a22')
+    blue, yellow, face = C('#2fc8ff', 0.3, 4), C('#ffd21a', 0.4), C('#0c0a18', 0.9)
+    o = figure(skin, robe, trim, robe, head=0.46, limb=0.17, holds=-1)
+    o.append(prim('cone', (0, 0, 0.5), (0.98, 0.84, 0.78), m=robe, verts=16))                    # long robe
+    o.append(prim('cyl', (0, 0, 0.18), (0.94, 0.82, 0.06), m=trim, verts=16))                    # hem
+    o.append(prim('taper', (0, 0.02, 1.27), (0.98, 0.9, 0.12), (-6, 0, 0), m=gold, verts=18, top=0.7))   # waffle brim
+    o.append(prim('cone', (0.03, 0.04, 1.65), (0.6, 0.6, 0.8), (-8, 0, 6), m=robe, verts=14))    # hat
+    o.append(prim('cyl', (0, 0.0, 1.33), (0.62, 0.62, 0.05), m=gold, verts=14))                  # hat band
+    for x, z, r in ((-0.1, 1.55, 0.1), (0.07, 1.4, 0.13)):
+        o.append(prim('ico', (x, -0.25, z), (r, 0.02, r), m=gold))                               # stars
+    o.append(prim('sphere', (0, -0.3, 1.05), (0.3, 0.06, 0.15), m=face))                          # dark face under the brim
+    o.append(prim('sphere', (0, -0.2, 0.86), (0.46, 0.32, 0.34), m=white))                          # beard
+    for x, h in ((-0.1, 0.34), (0.1, 0.22)):
+        o.append(prim('cone', (x, -0.3, 0.68 - h / 4), (0.07, 0.05, h), (180, 0, 0), m=white, verts=8))   # drips
+    # A staff in the left fist with a striped candy on top, leaning out and forward and turning with the arm
     o.append(slanted([
         prim('cyl', (0, 0, 0.45), (0.07, 0.07, 1.7), m=wood, verts=8),
-        prim('ico', (0, 0, 1.38), (0.3, 0.3, 0.3), m=blue),
-        prim('torus', (0, 0, 1.38), (0.5, 0.5, 0.5), (90, 0, 0), m=gold, verts=12),
+        prim('sphere', (0, 0, 1.4), (0.26, 0.26, 0.26), m=blue),
+        prim('torus', (0, 0, 1.4), (0.5, 0.5, 0.5), (90, 0, 0), m=yellow, verts=12),
+        prim('cone', (-0.3, 0, 1.4), (0.14, 0.14, 0.2), (0, -90, 0), m=blue, verts=6),
+        prim('cone', (0.3, 0, 1.4), (0.14, 0.14, 0.2), (0, 90, 0), m=blue, verts=6),
     ], 1, (-0.38, -0.06, 0.42), out=22, lean=20, tag=wield))
     return o
 
