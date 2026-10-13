@@ -481,7 +481,9 @@ def bull():
         o.append(prim('cone', (sx * 0.34, -0.3, 0.86), (0.18, 0.1, 0.24), (0, sx * 36, 0), m=dark, verts=6))
         for y in (-0.3, 0.55):   # four legs, the diagonal pairs swing together
             sign = sx if y < 0 else -sx
-            o.append(swing(prim('cyl', (sx * 0.32, y, 0.24), (0.27, 0.27, 0.48), m=hide, verts=8), sign, 0.47))
+            o.append(swing(prim('cyl', (sx * 0.32, y, 0.36), (0.32, 0.32, 0.26), m=hide, verts=8), sign, 0.47))      # upper leg
+            o.append(swing(prim('sphere', (sx * 0.32, y, 0.24), (0.24, 0.24, 0.24), m=hide, verts=8), sign, 0.47))   # joint
+            o.append(swing(prim('cyl', (sx * 0.32, y, 0.14), (0.2, 0.2, 0.26), m=hide, verts=8), sign, 0.47))        # lower leg
             o.append(swing(prim('cyl', (sx * 0.32, y - 0.02, 0.05), (0.3, 0.3, 0.12), m=dark, verts=8), sign, 0.47))   # hoof
         o.append(prim('cube', (sx * 0.2, -0.64, 0.64), (0.16, 0.04, 0.05), (0, 0, sx * -14), m=dark))   # brows
     o += eyes(0.58, -0.66, 0.2, 0.09, '#ff8a1e', 8)
@@ -764,12 +766,31 @@ def prop_ember_spike():
     return o
 
 
+def flames(z, scale, deep, mid, core):
+    """A fire: a ring of tall tongues, a hot middle tongue and a glow in the bowl."""
+    o = [prim('sphere', (0, 0, z + 0.05 * scale), (0.7 * scale, 0.7 * scale, 0.3 * scale), m=mid, verts=10)]
+    for k, (x, y, h) in enumerate(((-0.22, 0.0, 0.8), (0.22, 0.05, 0.7), (0.0, -0.2, 0.62), (0.05, 0.2, 0.74))):
+        o.append(prim('cone', (x * scale, y * scale, z + h * scale / 2), (0.34 * scale, 0.34 * scale, h * scale), (0, (k - 1.5) * 8, 0), m=deep, verts=7))
+    o.append(prim('cone', (0, 0, z + 0.45 * scale), (0.38 * scale, 0.38 * scale, 1.0 * scale), m=mid, verts=7))
+    o.append(prim('cone', (0, -0.03, z + 0.3 * scale), (0.2 * scale, 0.2 * scale, 0.62 * scale), m=core, verts=6))
+    return o
+
+
+def tripod(iron, top, spread=0.4, tilt=16):
+    """Three legs that start under a bowl and splay out to the ground."""
+    o = []
+    for a in (90, 210, 330):
+        inner = group([prim('cyl', (0, 0, 0.0), (0.09, 0.09, top), m=iron, verts=6)], rot=(0, tilt, 0), loc=(spread * 0.5, 0, top / 2))
+        o.append(group([inner], rot=(0, 0, a), loc=(0, 0, 0)))
+    return o
+
+
 def prop_ember_brazier():
-    iron, fire, core = C('#2e2c30', 0.45), C('#ff7a1e', 0.4, 8), C('#ffe27a', 0.4, 10)
-    o = [prim('cone', (0, 0, 0.45), (0.4, 0.4, 0.9), (180, 0, 0), m=iron, verts=8), prim('cyl', (0, 0, 0.95), (0.8, 0.8, 0.22), m=iron, verts=12),
-         prim('cone', (0, 0, 1.3), (0.55, 0.55, 0.8), m=fire, verts=8), prim('cone', (0, 0, 1.2), (0.3, 0.3, 0.5), m=core, verts=6)]
-    for a in (0, 120, 240):
-        o.append(group([prim('cube', (0.3, 0, 0.0), (0.06, 0.06, 0.5), (0, 20, 0), m=iron)], rot=(0, 0, a), loc=(0, 0, 0.25)))
+    iron, deep, mid, core = C('#2e2c30', 0.45), C('#e0501a', 0.5, 3), C('#ff8a2a', 0.5, 4), C('#ffe27a', 0.4, 5)
+    o = [prim('cyl', (0, 0, 0.95), (0.84, 0.84, 0.2), m=iron, verts=12), prim('cone', (0, 0, 0.78), (0.7, 0.7, 0.3), (180, 0, 0), m=iron, verts=12),
+         prim('cyl', (0, 0, 1.06), (0.9, 0.9, 0.05), m=C('#4a4650', 0.4), verts=12)]
+    o += tripod(iron, 0.8)
+    o += flames(1.06, 1.15, deep, mid, core)
     return o
 
 
@@ -832,10 +853,10 @@ def prop_keep_skulls():
 
 
 def prop_keep_brazier():
-    iron, fire, core = C('#2a2432', 0.4), C('#b04dff', 0.4, 8), C('#f0d0ff', 0.4, 10)
-    o = [prim('cyl', (0, 0, 0.7), (0.2, 0.2, 1.4), m=iron, verts=8), prim('cyl', (0, 0, 1.45), (0.9, 0.9, 0.2), m=iron, verts=12),
-         prim('cone', (0, 0, 1.9), (0.6, 0.6, 0.9), m=fire, verts=8), prim('cone', (0, 0, 1.75), (0.32, 0.32, 0.55), m=core, verts=6),
-         prim('cyl', (0, 0, 0.06), (0.8, 0.8, 0.12), m=iron, verts=10)]
+    iron, deep, mid, core = C('#2a2630', 0.4), C('#c83ad0', 0.5, 3), C('#ff7ae8', 0.5, 4), C('#fff0ff', 0.4, 6)
+    o = [prim('cyl', (0, 0, 0.06), (0.8, 0.8, 0.12), m=iron, verts=14), prim('cyl', (0, 0, 0.55), (0.22, 0.22, 0.95), m=iron, verts=8),
+         prim('cyl', (0, 0, 1.05), (0.82, 0.82, 0.16), m=iron, verts=14), prim('cone', (0, 0, 0.9), (0.6, 0.6, 0.24), (180, 0, 0), m=iron, verts=12)]
+    o += flames(1.14, 1.0, deep, mid, core)
     return o
 
 
@@ -955,7 +976,10 @@ def _wolf(fur, dark, eye, belly):
         o.append(prim('cone', (sx * 0.18, -0.74, 1.15), (0.14, 0.1, 0.3), m=dark, verts=4))
         for y in (-0.4, 0.6):
             o.append(prim('sphere', (sx * 0.25, y, 0.52), (0.34, 0.4, 0.34), m=fur, verts=8))   # hip, fixed so the leg turns inside it
-            o.append(swing(prim('cyl', (sx * 0.26, y, 0.28), (0.2, 0.2, 0.56), m=fur, verts=8), sx if y < 0 else -sx, 0.52))
+            leg = sx if y < 0 else -sx
+            o.append(swing(prim('cyl', (sx * 0.26, y, 0.41), (0.25, 0.25, 0.3), m=fur, verts=8), leg, 0.52))        # upper leg
+            o.append(swing(prim('sphere', (sx * 0.26, y, 0.27), (0.2, 0.2, 0.2), m=fur, verts=8), leg, 0.52))        # joint
+            o.append(swing(prim('cyl', (sx * 0.26, y, 0.15), (0.15, 0.15, 0.28), m=fur, verts=8), leg, 0.52))        # lower leg
             o.append(swing(prim('sphere', (sx * 0.26, y - 0.04, 0.04), (0.26, 0.34, 0.12), m=dark, verts=7), sx if y < 0 else -sx, 0.52))   # paw
     o += [prim('sphere', (sx * 0.15, -1.0, 0.95), (0.08, 0.06, 0.08), m=eye, verts=5) for sx in (-1, 1)]
     return o
@@ -1382,10 +1406,17 @@ def icon_blades():
 
 
 def icon_wave():
-    red, orange, yellow = C('#d83a2a', 0.5, 3), C('#ff8a2a', 0.5, 4), C('#ffe27a', 0.4, 6)
-    o = [prim('ico', (0, 0, 0.7), (0.4, 0.4, 0.4), m=yellow)]
-    for s, m in ((0.8, orange), (1.2, red), (1.6, red)):
-        o.append(prim('torus', (0, 0, 0.7), (s, s, s * 0.9), (90, 0, 0), m=m, verts=24))
+    steel, edge, gold = C('#e4eaf0', 0.2), C('#9aa8b8', 0.3), C('#d4a93a', 0.35)
+    ring, ring2, rock = C('#ff6a2a', 0.4, 4), C('#ffd25a', 0.4, 5), C('#6a5a50', 0.95)
+    o = [prim('torus', (0, 0, 0.06), (2.4, 2.4, 0.5), m=ring, verts=32), prim('torus', (0, 0, 0.1), (1.5, 1.5, 0.5), m=ring2, verts=28)]
+    blade = [prim('cube', (0, 0, 0.8), (0.4, 0.1, 1.6), m=edge), prim('cube', (0.04, -0.04, 0.8), (0.2, 0.1, 1.56), m=steel),
+             prim('cone', (0, 0, 1.78), (0.4, 0.1, 0.5), m=steel, verts=4),
+             prim('cube', (0, 0, 0.0), (0.9, 0.2, 0.18), m=gold), prim('cyl', (0, 0, -0.3), (0.16, 0.16, 0.5), m=C('#6a4426'), verts=8),
+             prim('sphere', (0, 0, -0.6), (0.24, 0.24, 0.24), m=gold, verts=8)]
+    # Driven in point first: the hilt stays above the ground
+    o.append(group(blade, rot=(180, 0, 0), loc=(0, -0.1, 2.15)))
+    for x, y, z, sz in ((-0.9, -0.5, 0.5, 0.26), (0.95, -0.4, 0.7, 0.2), (0.5, -0.8, 0.3, 0.18), (-0.5, -0.9, 0.95, 0.14)):
+        o.append(prim('ico', (x, y, z), (sz, sz, sz), m=rock))
     return o
 
 
