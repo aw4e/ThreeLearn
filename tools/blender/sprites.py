@@ -643,19 +643,23 @@ def icon_trap():
 
 
 def icon_ricochet():
-    steel, ice, white, wood = C('#e4eaf0', 0.2), C('#8fd8ff', 0.4, 4), C('#ffffff', 0.3, 8), C('#c8924a')
-    path = [(-0.95, 0.15), (-0.35, 0.95), (0.25, 0.15), (0.9, 0.95)]
+    steel, edge, wood, red = C('#e4eaf0', 0.2), C('#9aa8b8', 0.3), C('#c8924a'), C('#d83a2a', 0.9)
+    ice, spark, hot = C('#8fd8ff', 0.3, 7), C('#ffd23a', 0.3, 6), C('#ffffff', 0.3, 9)
+    start, bounce = (-1.15, 1.25), (-0.15, 0.05)
     o = []
-    for (x0, z0), (x1, z1) in zip(path, path[1:]):
-        length = math.hypot(x1 - x0, z1 - z0)
-        ang = -math.degrees(math.atan2(z1 - z0, x1 - x0))
-        o.append(prim('cube', ((x0 + x1) / 2, 0, (z0 + z1) / 2), (length, 0.1, 0.14), (0, ang, 0), m=ice))
-    for x, z in path[1:3]:
-        o.append(prim('ico', (x, -0.1, z), (0.3, 0.2, 0.3), m=white))   # a spark where it bounces
-    # The arrow head at the end of the path, pointing the way it flies
-    dx, dz = path[3][0] - path[2][0], path[3][1] - path[2][1]
-    head = [prim('cone', (0, 0, 0), (0.46, 0.2, 0.7), m=steel, verts=4), prim('cube', (0, 0, -0.42), (0.1, 0.1, 0.34), m=wood)]
-    o.append(group(head, rot=(0, math.degrees(math.atan2(dx, dz)), 0), loc=(path[3][0], -0.05, path[3][1])))
+    # In from the top left as three dashes, then off the target and away as a big arrow
+    dx, dz = bounce[0] - start[0], bounce[1] - start[1]
+    length = math.hypot(dx, dz)
+    ang = -math.degrees(math.atan2(dz, dx))
+    for t in (0.1, 0.42, 0.74):
+        o.append(prim('cube', (start[0] + dx * t, 0.1, start[1] + dz * t), (length * 0.2, 0.1, 0.2), (0, ang, 0), m=ice))
+    arrow = [prim('cube', (0, 0, 0.9), (0.14, 0.12, 1.8), m=wood), prim('cone', (0, 0, 2.0), (0.5, 0.2, 0.7), m=steel, verts=4),
+             prim('cube', (0, 0, 0.22), (0.44, 0.06, 0.4), m=red), prim('cube', (0, 0, 0.5), (0.44, 0.06, 0.3), m=red)]
+    o.append(group(arrow, rot=(0, 38, 0), loc=(bounce[0], -0.1, bounce[1])))
+    # A spark where it hit
+    for a_ in (40, 130):
+        o.append(streak(bounce[0], bounce[1], 1.5, 0.3, a_, spark, y=0.2))
+    o.append(prim('sphere', (bounce[0], 0.1, bounce[1]), (0.42, 0.42, 0.42), m=hot, verts=10))
     return o
 
 
