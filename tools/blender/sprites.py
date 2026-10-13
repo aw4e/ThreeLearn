@@ -69,12 +69,12 @@ def C(hex_color, rough=0.8, glow=0.0):
     return m
 
 
-def prim(kind, loc=(0, 0, 0), size=(1, 1, 1), rot=(0, 0, 0), m=None, smooth=None, verts=16):
+def prim(kind, loc=(0, 0, 0), size=(1, 1, 1), rot=(0, 0, 0), m=None, smooth=None, verts=12):
     ops = bpy.ops.mesh
     if kind == 'cube':
         ops.primitive_cube_add(size=1)
     elif kind == 'sphere':
-        ops.primitive_uv_sphere_add(segments=verts, ring_count=max(6, verts // 2), radius=0.5)
+        ops.primitive_uv_sphere_add(segments=verts, ring_count=max(5, verts // 2), radius=0.5)
     elif kind == 'cyl':
         ops.primitive_cylinder_add(vertices=verts, radius=0.5, depth=1)
     elif kind == 'cone':

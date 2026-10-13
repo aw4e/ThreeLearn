@@ -75,6 +75,9 @@ const CASTS: Record<string, { duration: number; face: boolean; arms: number; lun
   // A swing at the player: the arms go up, come down hard and the whole body lunges
   attack: { duration: 0.85, face: true, arms: 0, lunge: 0.45 },
 }
+// Creatures without arms attack with the whole body: how far they pitch forward at the peak of a
+// swing, negative to rear back instead
+const ATTACK_PITCH: Record<string, number> = { bull: 0.7, bat: 0.6, swarmer: 0.5, 'boss-lich': -0.35 }
 const FLASH = new Color(2.5, 2.5, 2.5)
 const dummy = new Object3D()
 const tint = new Color()
@@ -257,6 +260,7 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
       let shoveX = 0
       let shoveZ = 0
       // Standing still it breathes a little, so it never looks like a statue
+      let pitch = 0
       let tall = 1 + 0.018 * Math.sin(world.time * 2.5 + x) * (1 - b.gait)
       let wide = 1
       if (acting && cast) {
@@ -268,13 +272,14 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
         shoveX = Math.cos(acting.angle) * reach
         shoveZ = Math.sin(acting.angle) * reach
         if (cast.hop) bob += (t < 0.5 ? Math.sin(t * TAU) : 0) * cast.hop * b.radius * 2
+        if (acting.kind === 'attack') pitch = (ATTACK_PITCH[name] ?? 0.12) * Math.sin(Math.PI * t)
         const land = t >= 0.5 ? Math.sin((t - 0.5) * TAU) : 0
         tall = 1 - (cast.squash ?? 0) * land
         wide = 1 + (cast.squash ?? 0) * 0.5 * land
       }
       dummy.position.set(x + shoveX, bob - model.floor * scale, z + shoveZ)
       // The model faces +z, which is towards the camera
-      dummy.rotation.set(LEAN, Math.atan2(Math.cos(heading), Math.sin(heading)), 0)
+      dummy.rotation.set(LEAN + pitch, Math.atan2(Math.cos(heading), Math.sin(heading)), 0)
       dummy.scale.set(scale * wide, scale * tall, scale * wide)
       dummy.updateMatrix()
       body.current.setMatrixAt(i, dummy.matrix)

@@ -9,6 +9,7 @@ import type { Mortal } from '../game/world'
 const MAX_BARS = ENEMY.maxCount + CRATE.max + 1
 const BAR_HEIGHT = 0.14
 const GAP = 0.25
+const BAR_RANGE = 14
 
 const dummy = new Object3D()
 const tint = new Color()
@@ -25,6 +26,8 @@ export function HealthBars() {
     for (const list of [world.enemies, world.crates] as Mortal[][]) {
       for (const body of list) {
         if (body.hp >= body.maxHp || count >= MAX_BARS) continue
+        // A far bar is too small to read and only adds clutter, bosses always keep theirs
+        if (!(body as { def?: { boss?: boolean } }).def?.boss && Math.hypot(body.x - world.player.x, body.z - world.player.z) > BAR_RANGE) continue
 
         const ratio = Math.max(0, body.hp / body.maxHp)
         const width = Math.max(body.radius * 1.5, 0.5)
