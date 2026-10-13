@@ -236,17 +236,13 @@ def eyes(z, y, spread, size, color, glow=6.0):
 
 
 def hand(parts, arm, hx, z, limb, skin, sx):
-    """A hand with a shape: a flat palm that is wider at the knuckles than at the wrist, four tapered fingers each in two
-    bent segments, and a thumb that leaves the side of the palm at an angle. arm tags every piece so it moves with the arm."""
-    limb *= 1.3   # a hand is drawn a little big, so its fingers still read from a distance
+    """A mitten hand in the toy-like cookie style: one rounded mitt that is wider at the knuckles than at the wrist, with a small
+    thumb nub fused to its side. There are no separate fingers. arm tags every piece so it moves with the arm."""
+    limb *= 1.3   # a hand is drawn a little big so it reads from a distance
     w = limb * 1.15
-    parts.append(arm(prim('taper', (hx, -0.005, z), (w * 0.8, limb * 0.55, limb * 0.8), m=skin, verts=6, top=1.3)))    # palm
-    for k in range(4):
-        fx = hx + (k - 1.5) * w * 0.3
-        fl = 1.0 - 0.12 * abs(k - 1.5)      # the middle fingers are the longest
-        parts.append(arm(prim('taper', (fx, -limb * 0.22, z - limb * 0.62), (limb * 0.4, limb * 0.4, limb * 0.5 * fl), (14, 0, 0), m=skin, verts=5, top=0.85)))
-        parts.append(arm(prim('taper', (fx, -limb * 0.38, z - limb * 1.0), (limb * 0.34, limb * 0.34, limb * 0.38 * fl), (42, 0, 0), m=skin, verts=5, top=0.8)))
-    parts.append(arm(prim('taper', (hx - sx * w * 0.5, -limb * 0.2, z - limb * 0.2), (limb * 0.42, limb * 0.42, limb * 0.55), (28, sx * 38, 0), m=skin, verts=5, top=0.8)))   # thumb
+    parts.append(arm(prim('taper', (hx, -0.005, z - limb * 0.15), (w * 0.8, limb * 0.75, limb * 0.9), m=skin, verts=10, top=1.25)))   # mitt
+    parts.append(arm(prim('sphere', (hx, -0.005, z - limb * 0.78), (w * 0.52, limb * 0.4, limb * 0.4), m=skin, verts=10)))   # rounded tip
+    parts.append(arm(prim('sphere', (hx - sx * w * 0.5, -limb * 0.1, z - limb * 0.3), (limb * 0.3, limb * 0.3, limb * 0.4), (0, sx * 25, 0), m=skin, verts=8)))   # thumb nub
 
 
 def big_arm(o, sx, x, z_top, length, w, mat, skin, tag, lean=8):
