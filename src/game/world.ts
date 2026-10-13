@@ -58,6 +58,10 @@ export interface Particle extends Body {
   life: number
   maxLife: number
   size: number
+  // Climbs faster and faster, as if drawn up by a beam
+  rise?: number
+  // Circles a point while it climbs, narrowing as it goes
+  swirl?: { cx: number; cz: number; angle: number; radius: number; spin: number }
 }
 
 // Damages enemies inside once its timer runs out, then again every tick

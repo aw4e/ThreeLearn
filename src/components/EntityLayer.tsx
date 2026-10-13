@@ -83,7 +83,7 @@ export function EntityLayer({
       const body = bodies[i]
       // Radius nudges the height so overlapping flat discs never fight for depth
       const look = (animate as ((body: Body) => Look) | undefined)?.(body)
-      const y = (flat === undefined ? body.radius : flat + body.radius * 0.001) + (look?.lift ?? 0)
+      const y = (flat === undefined ? body.radius : flat + body.radius * 0.001) + (look?.lift ?? 0) + (body.lift ?? 0)
       const x = drawX(body) + (look?.dx ?? 0)
       const z = drawZ(body)
       dummy.position.set(x, y, z)

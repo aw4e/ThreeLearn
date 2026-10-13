@@ -47,6 +47,17 @@ function updateParticles(dt: number) {
   for (const p of world.particles) {
     p.x += p.vx * dt
     p.z += p.vz * dt
+    if (p.rise) {
+      p.lift = (p.lift ?? 0) + p.rise * dt
+      p.rise += 5 * dt
+    }
+    if (p.swirl) {
+      const s = p.swirl
+      s.angle += s.spin * dt
+      s.radius = Math.max(0, s.radius - 0.5 * dt)
+      p.x = s.cx + Math.cos(s.angle) * s.radius
+      p.z = s.cz + Math.sin(s.angle) * s.radius
+    }
     p.life -= dt
     p.radius = p.size * Math.max(0, p.life / p.maxLife)
   }
@@ -504,8 +515,26 @@ function advanceStage() {
   sfx('stage')
 }
 
-function onEnemyDeath({ x, z, def }: Enemy) {
+// A defeated enemy comes apart into motes that spiral up and away, faster and faster, as if a beam drew them up
+function drawnUp(x: number, z: number, radius: number, color: string, count: number) {
+  for (let i = 0; i < count && world.particles.length < FEEL.maxParticles; i++) {
+    const life = 0.8 + Math.random() * 0.6
+    const size = 0.07 + Math.random() * 0.09
+    const angle = Math.random() * Math.PI * 2
+    const ring = radius * (0.3 + Math.random() * 0.7)
+    world.particles.push({
+      x: x + Math.cos(angle) * ring, z: z + Math.sin(angle) * ring, vx: 0, vz: 0,
+      life, maxLife: life, size, radius: size,
+      color: i % 3 === 0 ? '#ffffff' : color,
+      lift: radius * Math.random() * 0.8, rise: 0.4 + Math.random() * 0.8,
+      swirl: { cx: x, cz: z, angle, radius: ring, spin: (Math.random() < 0.5 ? -1 : 1) * (4 + Math.random() * 3) },
+    })
+  }
+}
+
+function onEnemyDeath({ x, z, def, radius }: Enemy) {
   burst(x, z, def.color, def.boss ? 40 : def.chest ? 14 : 6)
+  drawnUp(x, z, radius, def.color, def.boss ? 36 : def.chest ? 14 : 9)
   if (def.boss) world.shake = FEEL.bossShake
   sfx(def.boss ? 'bossDeath' : 'kill')
   dropGem(x, z, def.xp)

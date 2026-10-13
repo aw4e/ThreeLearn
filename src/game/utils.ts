@@ -5,6 +5,8 @@ export interface Body {
   z: number
   radius: number
   color?: string
+  // How far it has risen above where it is drawn, for things that float up
+  lift?: number
   // Heading in radians on the ground, for sprites that point somewhere
   angle?: number
   // Where the body was a step ago, so drawing can glide between steps

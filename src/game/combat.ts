@@ -51,6 +51,19 @@ export function damage(target: Mortal, amount: number, from: Point | null = worl
   target.hp -= amount
   target.flash = FEEL.flash
   sfx('hit')
+  // A hit knocks a few sparks off the enemy, thrown up and out
+  if (isEnemy(target) && world.particles.length < FEEL.maxParticles * 0.7) {
+    for (let i = 0; i < 3; i++) {
+      const angle = Math.random() * Math.PI * 2
+      const life = 0.25 + Math.random() * 0.2
+      const size = 0.05 + Math.random() * 0.06
+      world.particles.push({
+        x: target.x, z: target.z, vx: Math.cos(angle) * (1.5 + Math.random() * 2), vz: Math.sin(angle) * (1.5 + Math.random() * 2),
+        life, maxLife: life, size, radius: size, color: i === 0 ? '#ffffff' : '#ffe27a',
+        lift: target.radius * (0.4 + Math.random() * 0.6), rise: 1 + Math.random() * 2,
+      })
+    }
+  }
 
   if (!from || !isEnemy(target) || target.def.boss || target.def.behavior) return
   const dist = Math.hypot(target.x - from.x, target.z - from.z) || 1
