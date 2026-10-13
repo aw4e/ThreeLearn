@@ -1,0 +1,134 @@
+import type { EnemyDef } from '../data/enemies'
+import { CRATE, PLAYER } from './config'
+import type { Body } from './utils'
+
+// Anything weapons can damage
+export interface Mortal extends Body {
+  hp: number
+  maxHp: number
+  flash: number
+}
+
+// vx and vz are the heading of marchers and the locked direction of a dash
+export interface Enemy extends Mortal {
+  def: EnemyDef
+  vx: number
+  vz: number
+  timer: number
+  dash: boolean
+  // Seconds left of being slowed
+  slow?: number
+}
+
+export interface Bullet extends Body {
+  // Id of the weapon that fired it, picks the sprite
+  kind: string
+  vx: number
+  vz: number
+  life: number
+  damage: number
+  pierce: number
+  // Perks of the weapon that fired it
+  bounce: number
+  homing: number
+  splash: number
+  hit: Set<Mortal>
+}
+
+export interface Gem extends Body {
+  value: number
+}
+
+export interface Particle extends Body {
+  vx: number
+  vz: number
+  life: number
+  maxLife: number
+  size: number
+}
+
+// Damages enemies inside once its timer runs out, then again every tick
+export interface Zone extends Body {
+  life: number
+  // Seconds since it appeared, how long it lasts in all and how long it waits before the hit
+  age: number
+  span: number
+  wait: number
+  timer: number
+  tick: number
+  damage: number
+  // Enemies it hits are slowed for this long, and a minor one is a fragment of a bigger blast
+  slow?: number
+  minor?: boolean
+}
+
+// A bolt of lightning drawn for a moment between points
+export interface Beam {
+  points: { x: number; z: number }[]
+  life: number
+  maxLife: number
+}
+
+// Something to do a little later, like the second ring of a blast
+export interface Later {
+  at: number
+  run: () => void
+}
+
+// The land turning into the next stage: a wave spreads from where the boss fell
+export interface Transition {
+  from: number
+  x: number
+  z: number
+  age: number
+}
+
+// Mutable state read every frame by systems and renderers, kept outside React
+const createWorld = () => ({
+  // Starts facing the camera
+  player: { x: 0, z: 0, radius: PLAYER.radius, angle: Math.PI / 2 } as Body,
+  enemies: [] as Enemy[],
+  bullets: [] as Bullet[],
+  gems: [] as Gem[],
+  chests: [] as Body[],
+  crates: [] as Mortal[],
+  blades: [] as Body[],
+  zones: [] as Zone[],
+  beams: [] as Beam[],
+  later: [] as Later[],
+  particles: [] as Particle[],
+  // How far the clock is into the next step, from 0 to 1, for drawing between steps
+  alpha: 1,
+  // Counts drawn frames, so work shared by several layers is done once per frame
+  frame: 0,
+  transition: null as Transition | null,
+  shake: 0,
+  // The first crate waits a full interval instead of appearing at the start
+  timers: { crate: CRATE.interval } as Record<string, number>,
+  time: 0,
+  stageStart: 0,
+  sinceHit: 0,
+  enraged: false,
+  kills: 0,
+})
+
+export const world = createWorld()
+
+export const resetWorld = () => Object.assign(world, createWorld())
+
+// Called before every step. Frames rarely land exactly on a step, so bodies are drawn
+// somewhere between where they were and where they are now.
+export function snapshot() {
+  const keep = (body: Body) => {
+    body.px = body.x
+    body.pz = body.z
+  }
+  keep(world.player)
+  world.enemies.forEach(keep)
+  world.bullets.forEach(keep)
+}
+
+export const drawX = (body: Body) =>
+  body.px === undefined ? body.x : body.px + (body.x - body.px) * world.alpha
+export const drawZ = (body: Body) =>
+  body.pz === undefined ? body.z : body.pz + (body.z - body.pz) * world.alpha

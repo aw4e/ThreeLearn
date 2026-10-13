@@ -1,0 +1,1095 @@
+"""
+Procedural medieval sprites, rendered from the same camera angle the game uses.
+
+Run (from the project root):
+    blender -b -P tools/blender/sprites.py -- --out public/sprites [--only gem-1,icon-heal]
+    blender -b -P tools/blender/sprites.py -- --glb public/models [--only grunt,boss-ogre]
+
+The first renders pictures, the second exports characters and weapon effects as 3D models.
+
+Every model is built from primitives, rendered with an orthographic camera tilted like
+the game camera, a sun from the top left and a dark freestyle outline, on a transparent
+background. Characters face the camera (-Y).
+"""
+import bpy
+import os
+import sys
+from math import degrees, radians
+from mathutils import Vector
+
+# ---------------------------------------------------------------- args
+argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+
+
+def arg(name, default=None):
+    return argv[argv.index(name) + 1] if name in argv else default
+
+
+OUT = os.path.abspath(arg('--out', 'public/sprites'))
+GLB = arg('--glb')   # a folder: export the walking characters there as 3D models instead of rendering
+ONLY = arg('--only')
+ONLY = set(ONLY.split(',')) if ONLY else None
+os.makedirs(OUT, exist_ok=True)
+
+# The game draws sprites on quads that already tilt to face its camera, so a sprite is
+# rendered nearly head-on. A little elevation keeps the 3/4 look of tops and shoulders.
+ELEVATION = 22
+
+scene = bpy.context.scene
+made = []
+_mats = {}
+
+
+# ---------------------------------------------------------------- helpers
+def lin(c):
+    return c ** 2.2
+
+
+def C(hex_color, rough=0.8, glow=0.0):
+    key = (hex_color, rough, glow)
+    if key in _mats:
+        return _mats[key]
+    h = hex_color.lstrip('#')
+    if len(h) == 3:
+        h = ''.join(ch * 2 for ch in h)
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    m = bpy.data.materials.new(hex_color)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes['Principled BSDF']
+    bsdf.inputs['Base Color'].default_value = (lin(r), lin(g), lin(b), 1)
+    bsdf.inputs['Roughness'].default_value = rough
+    for name in ('Specular IOR Level', 'Specular'):
+        if name in bsdf.inputs:
+            bsdf.inputs[name].default_value = 0.15
+            break
+    if glow:
+        bsdf.inputs['Emission Color'].default_value = (lin(r), lin(g), lin(b), 1)
+        bsdf.inputs['Emission Strength'].default_value = glow
+    _mats[key] = m
+    return m
+
+
+def prim(kind, loc=(0, 0, 0), size=(1, 1, 1), rot=(0, 0, 0), m=None, smooth=None, verts=16):
+    ops = bpy.ops.mesh
+    if kind == 'cube':
+        ops.primitive_cube_add(size=1)
+    elif kind == 'sphere':
+        ops.primitive_uv_sphere_add(segments=verts, ring_count=max(6, verts // 2), radius=0.5)
+    elif kind == 'cyl':
+        ops.primitive_cylinder_add(vertices=verts, radius=0.5, depth=1)
+    elif kind == 'cone':
+        ops.primitive_cone_add(vertices=verts, radius1=0.5, radius2=0, depth=1)
+    elif kind == 'ico':
+        ops.primitive_ico_sphere_add(subdivisions=1, radius=0.5)
+    elif kind == 'torus':
+        ops.primitive_torus_add(major_radius=0.5, minor_radius=0.08, major_segments=verts, minor_segments=8)
+    else:
+        raise ValueError(kind)
+    o = bpy.context.active_object
+    o.location = loc
+    o.scale = size
+    o.rotation_euler = [radians(a) for a in rot]
+    if m:
+        o.data.materials.append(m)
+    use_smooth = smooth if smooth is not None else kind in ('sphere', 'torus')
+    for p in o.data.polygons:
+        p.use_smooth = use_smooth
+    made.append(o)
+    return o
+
+
+_limbs = [0]
+
+
+def _limb_name(kind, sign, pivot, bend):
+    # A running number keeps every name unique, so Blender never adds its own .001 suffix
+    _limbs[0] += 1
+    # Heights are whole hundredths, because the loader strips dots from names
+    return '%s|%s|%d|%d|%d' % (kind, 'p' if sign > 0 else 'm', round(pivot * 100), round(bend * 100), _limbs[0])
+
+
+def swing(o, sign, pivot):
+    """Tag a limb so the game can swing it while walking: it turns about x at height pivot."""
+    o.name = o.data.name = _limb_name('swing', sign, pivot, 0)
+    return o
+
+
+def hold(o, sign, pivot):
+    """Tag an arm or weapon that is held steady: it only sways a little while walking."""
+    o.name = o.data.name = _limb_name('hold', sign, pivot, 0)
+    return o
+
+
+def knee(o, sign, hip, bend):
+    """Tag the lower leg: it swings with the thigh and also bends at height bend."""
+    o.name = o.data.name = _limb_name('knee', sign, hip, bend)
+    return o
+
+
+def poly(points, faces, m, thick=0.05):
+    me = bpy.data.meshes.new('poly')
+    me.from_pydata(points, [], faces)
+    me.update()
+    o = bpy.data.objects.new('poly', me)
+    scene.collection.objects.link(o)
+    mod = o.modifiers.new('solid', 'SOLIDIFY')
+    mod.thickness = thick
+    mod.offset = 0
+    o.data.materials.append(m)
+    made.append(o)
+    return o
+
+
+def group(objs, rot=(0, 0, 0), loc=(0, 0, 0), scale=1.0):
+    e = bpy.data.objects.new('group', None)
+    scene.collection.objects.link(e)
+    for o in objs:
+        if o.parent is None:
+            o.parent = e
+    e.rotation_euler = [radians(a) for a in rot]
+    e.location = loc
+    e.scale = (scale, scale, scale)
+    return e
+
+
+def eyes(z, y, spread, size, color, glow=6.0):
+    m = C(color, 0.5, glow)
+    return [prim('sphere', (sx * spread, y, z), (size, size * 0.8, size), m=m, verts=8) for sx in (-1, 1)]
+
+
+def figure(skin, body, legs, arms, head=0.46, bulk=1.0, hunch=0, limb=0.17, holds=0):
+    """Chunky humanoid: legs, torso, arms and a big head, standing on z = 0."""
+    parts = []
+    for sx in (-1, 1):
+        parts.append(swing(prim('cyl', (sx * 0.14 * bulk, 0, 0.34), (limb + 0.01, limb + 0.01, 0.24), m=legs, verts=10), sx, 0.44))   # thigh
+        parts.append(swing(prim('sphere', (sx * 0.14 * bulk, 0, 0.22), (limb + 0.01, limb + 0.01, limb + 0.01), m=legs, verts=8), sx, 0.44))   # knee
+        parts.append(knee(prim('cyl', (sx * 0.14 * bulk, 0, 0.1), (limb, limb, 0.22), m=legs, verts=10), sx, 0.44, 0.22))   # shin
+        grip = hold if sx == holds else swing   # the arm that carries a weapon stays steadier
+        parts.append(grip(prim('cyl', (sx * 0.34 * bulk, 0, 0.66), (limb - 0.02, limb - 0.02, 0.42), (0, sx * 10, 0), m=arms, verts=10), -sx, 0.87))
+        parts.append(grip(prim('sphere', (sx * 0.38 * bulk, 0, 0.42), (limb, limb, limb), m=arms, verts=8), -sx, 0.87))   # hands
+    parts.append(prim('sphere', (0, 0, 0.64), (0.52 * bulk, 0.36, 0.46), (hunch, 0, 0), m=body))
+    parts.append(prim('sphere', (0, -0.02, 1.0 - hunch * 0.004), (head, head * 0.95, head), m=skin))
+    return parts
+
+
+# ---------------------------------------------------------------- render setup
+def setup():
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o)
+    try:
+        scene.render.engine = 'BLENDER_EEVEE'
+    except TypeError:
+        scene.render.engine = 'BLENDER_EEVEE_NEXT'
+    scene.render.film_transparent = True
+    scene.render.image_settings.file_format = 'PNG'
+    scene.render.image_settings.color_mode = 'RGBA'
+    scene.view_settings.view_transform = 'Standard'
+    scene.view_settings.look = 'None'
+
+    world = bpy.data.worlds.new('w')
+    world.use_nodes = True
+    bg = world.node_tree.nodes['Background']
+    bg.inputs['Color'].default_value = (0.55, 0.55, 0.6, 1)
+    bg.inputs['Strength'].default_value = 0.8
+    scene.world = world
+
+    sun = bpy.data.lights.new('sun', 'SUN')
+    sun.energy = 2.6
+    so = bpy.data.objects.new('sun', sun)
+    scene.collection.objects.link(so)
+    # Light travels to the right, away from the camera and down: lit from the top left
+    so.rotation_euler = Vector((0.55, 0.35, -1)).to_track_quat('-Z', 'Y').to_euler()
+
+    cam = bpy.data.cameras.new('cam')
+    cam.type = 'ORTHO'
+    co = bpy.data.objects.new('cam', cam)
+    scene.collection.objects.link(co)
+    co.rotation_euler = (radians(90 - ELEVATION), 0, 0)
+    scene.camera = co
+
+    scene.render.use_freestyle = True
+    vl = bpy.context.view_layer
+    vl.use_freestyle = True
+    fs = vl.freestyle_settings
+    ls = fs.linesets[0] if len(fs.linesets) else fs.linesets.new('outline')
+    ls.linestyle.color = (0.04, 0.025, 0.03)
+    ls.linestyle.thickness_position = 'CENTER'
+    return co
+
+
+def measure(cam):
+    """Bounds of everything made, in camera space."""
+    bpy.context.view_layer.update()
+    inv = cam.matrix_world.to_3x3().inverted()
+    lo = Vector((1e9, 1e9, 1e9))
+    hi = Vector((-1e9, -1e9, -1e9))
+    for o in made:
+        for corner in o.bound_box:
+            p = inv @ (o.matrix_world @ Vector(corner))
+            lo = Vector(min(a, b) for a, b in zip(lo, p))
+            hi = Vector(max(a, b) for a, b in zip(hi, p))
+    return lo, hi
+
+
+def aim(cam, lo, hi, res):
+    right = cam.matrix_world.to_3x3()
+    center = (lo + hi) / 2
+    cam.data.ortho_scale = max(hi.x - lo.x, hi.y - lo.y) * 1.12
+    cam.location = right @ Vector((center.x, center.y, 40))
+    cam.data.clip_end = 200
+    scene.render.resolution_x = scene.render.resolution_y = res
+    scene.render.resolution_percentage = 100
+    scene.render.line_thickness_mode = 'ABSOLUTE'
+    scene.render.line_thickness = 1.8 * res / 256
+
+
+def frame(cam, res):
+    lo, hi = measure(cam)
+    aim(cam, lo, hi, res)
+
+
+def clear():
+    for o in made:
+        if o.name in bpy.data.objects:
+            bpy.data.objects.remove(o, do_unlink=True)
+    for o in list(bpy.data.objects):
+        if o.type == 'EMPTY':
+            bpy.data.objects.remove(o, do_unlink=True)
+    made.clear()
+
+
+# ---------------------------------------------------------------- characters
+def player():
+    steel, dark, red = C('#aab3bd', 0.4), C('#4a525c'), C('#b3262e')
+    skin, leather, gold = C('#e0b48c'), C('#5a3a22'), C('#d4a93a', 0.4)
+    o = figure(skin, steel, dark, steel, head=0.44, limb=0.2, holds=-1)
+    o.append(prim('sphere', (0, 0.04, 1.1), (0.52, 0.48, 0.36), m=steel))      # helmet
+    o.append(prim('cube', (0, 0.02, 1.33), (0.07, 0.44, 0.16), m=red))         # crest
+    o.append(prim('cube', (0, 0.2, 0.62), (0.5, 0.08, 0.72), (-4, 0, 0), m=red))  # cape
+    o.append(prim('cube', (0, 0, 0.46), (0.54, 0.34, 0.08), m=leather))        # belt
+    o.append(prim('cube', (0, -0.18, 0.62), (0.1, 0.04, 0.3), m=red))          # tabard
+    for sx in (-1, 1):
+        o.append(prim('sphere', (sx * 0.32, 0, 0.9), (0.26, 0.24, 0.2), m=steel))   # pauldrons
+        o.append(knee(prim('cube', (sx * 0.14, -0.04, 0.06), (0.2, 0.3, 0.1), m=leather), sx, 0.44, 0.22))  # boots
+    # The sword is in the left fist, held up and forward; the shield sits on the other arm
+    o.append(hold(prim('cube', (-0.38, -0.26, 0.76), (0.07, 0.05, 0.66), (38, 0, 0), m=C('#d8e0e8', 0.25)), 1, 0.87))   # blade
+    o.append(hold(prim('cube', (-0.38, -0.1, 0.5), (0.26, 0.06, 0.06), (38, 0, 0), m=gold), 1, 0.87))                    # guard
+    o.append(hold(prim('cube', (-0.38, -0.04, 0.42), (0.06, 0.06, 0.16), (38, 0, 0), m=leather), 1, 0.87))               # grip
+    o.append(prim('cyl', (0.46, -0.16, 0.62), (0.44, 0.44, 0.07), (90, 0, 0), m=dark, verts=20))
+    o.append(prim('cyl', (0.46, -0.2, 0.62), (0.34, 0.34, 0.05), (90, 0, 0), m=red, verts=20))
+    o.append(prim('sphere', (0.46, -0.24, 0.62), (0.1, 0.06, 0.1), m=gold, verts=8))
+    o += eyes(1.0, -0.2, 0.09, 0.05, '#20161a', 0)
+    return o
+
+
+def grunt():
+    bone, iron, rust = C('#d8d2b8'), C('#6a6e72', 0.5), C('#8a5a3a', 0.6)
+    o = figure(bone, bone, bone, bone, head=0.5, hunch=14, limb=0.11, holds=-1)
+    o.append(prim('sphere', (0, 0.0, 1.07), (0.54, 0.5, 0.3), m=iron))                 # iron cap
+    o.append(prim('cube', (0, -0.24, 1.04), (0.08, 0.04, 0.12), m=iron))              # nose guard
+    for z in (0.56, 0.68):
+        o.append(prim('cube', (0, -0.18, z), (0.44, 0.05, 0.05), m=C('#9c957c')))     # ribs
+    # The sword is held in the left fist, so it swings with the arm
+    # Held out in front with the tip up and forward, like someone ready to swing it
+    o.append(hold(prim('cube', (-0.38, -0.24, 0.74), (0.06, 0.05, 0.62), (38, 0, 0), m=iron), 1, 0.87))   # blade
+    o.append(hold(prim('cube', (-0.38, -0.1, 0.5), (0.24, 0.06, 0.05), (38, 0, 0), m=rust), 1, 0.87))    # guard
+    o.append(hold(prim('cube', (-0.38, -0.04, 0.42), (0.05, 0.05, 0.14), (38, 0, 0), m=rust), 1, 0.87))   # grip
+    o += eyes(1.03, -0.22, 0.11, 0.1, '#ff3a6a', 8)
+    o.append(prim('cube', (0, -0.24, 0.9), (0.2, 0.04, 0.05), m=C('#2a2420')))        # grin
+    for sx in (-1, 1):
+        o.append(knee(prim('cube', (sx * 0.14, -0.04, 0.05), (0.2, 0.3, 0.1), m=bone), sx, 0.44, 0.22))     # feet
+    return o
+
+
+def runner():
+    green, hood, orange = C('#5f8f3a'), C('#4a3322'), C('#e8761e')
+    o = figure(green, C('#6b4a2e'), C('#3d2f22'), green, head=0.5, bulk=0.8, holds=1)
+    o.append(prim('cone', (0, 0.04, 1.2), (0.6, 0.55, 0.5), (-8, 0, 0), m=hood))
+    for sx in (-1, 1):
+        o.append(prim('cone', (sx * 0.38, 0.0, 1.0), (0.2, 0.08, 0.5), (0, sx * -100, 0), m=green))  # ears
+    o.append(prim('cube', (0, -0.12, 0.82), (0.5, 0.2, 0.1), m=orange))                # scarf
+    o.append(hold(prim('cube', (0.3, -0.18, 0.62), (0.04, 0.04, 0.36), (38, 0, 0), m=C('#cfd6dd', 0.3)), -1, 0.87))   # dagger in the right fist
+    o.append(hold(prim('cube', (0.3, -0.08, 0.47), (0.16, 0.05, 0.04), (38, 0, 0), m=hood), -1, 0.87))
+    o += eyes(1.02, -0.22, 0.1, 0.09, '#ffb020', 5)
+    for sx in (-1, 1):
+        o.append(prim('cone', (sx * 0.06, -0.25, 0.9), (0.04, 0.04, 0.08), (180, 0, 0), m=C('#fff'), verts=6))
+    return [group(o, rot=(-18, 0, 0))]
+
+
+def swarmer():
+    pink, dark = C('#d9508f'), C('#7a1f4a')
+    o = [prim('sphere', (0, 0, 0.5), (0.8, 0.7, 0.75), m=pink)]
+    for sx in (-1, 1):
+        o.append(prim('cone', (sx * 0.24, 0, 0.98), (0.14, 0.14, 0.3), (0, sx * 18, 0), m=dark))   # horns
+        o.append(prim('sphere', (sx * 0.46, -0.05, 0.62), (0.16, 0.16, 0.16), m=pink, verts=8))    # arms up
+    o += eyes(0.58, -0.32, 0.17, 0.14, '#fff6c8', 0)
+    o += eyes(0.58, -0.38, 0.17, 0.06, '#201018', 0)
+    o.append(prim('cube', (0, -0.34, 0.34), (0.34, 0.06, 0.12), m=C('#2a0e1a')))               # grin
+    o.append(prim('cube', (0, -0.38, 0.4), (0.3, 0.02, 0.04), m=C('#ffffff')))
+    return o
+
+
+def bat():
+    body, wing, bone, teal = C('#4a3e5a'), C('#6a5a82'), C('#2e2640'), C('#34e0c8')
+    o = [prim('sphere', (0, 0, 0.5), (0.5, 0.42, 0.58), m=body)]
+    shape = [(0.12, 0.6), (0.55, 0.98), (1.12, 0.88), (1.0, 0.5), (0.86, 0.62), (0.74, 0.26), (0.58, 0.46), (0.4, 0.16), (0.12, 0.3)]
+    for sx in (-1, 1):
+        pts = [(sx * x, 0.02, z) for x, z in shape]
+        ids = list(range(len(pts)))
+        o.append(poly(pts, [ids if sx > 0 else ids[::-1]], wing, 0.05))
+        o.append(prim('cube', (sx * 0.62, 0, 0.74), (0.7, 0.05, 0.05), (0, sx * -26, 0), m=bone))   # wing bone
+        o.append(prim('cone', (sx * 0.14, -0.02, 0.9), (0.14, 0.1, 0.28), (0, sx * 10, 0), m=body, verts=6))  # ears
+    o += eyes(0.58, -0.2, 0.11, 0.1, '#34e0c8', 8)
+    for sx in (-1, 1):
+        o.append(prim('cone', (sx * 0.07, -0.2, 0.34), (0.05, 0.05, 0.13), (180, 0, 0), m=C('#fff'), verts=6))
+    return o
+
+
+def brute():
+    bone, iron, purple = C('#cfc9ae'), C('#6a6f78', 0.5), C('#8a3fd6')
+    o = [prim('sphere', (0, 0, 0.7), (1.0, 0.62, 0.7), m=bone)]
+    for sx in (-1, 1):
+        o.append(swing(prim('cyl', (sx * 0.22, 0, 0.36), (0.3, 0.3, 0.26), m=bone, verts=10), sx, 0.48))   # thighs
+        o.append(swing(prim('sphere', (sx * 0.22, 0, 0.24), (0.31, 0.31, 0.31), m=bone, verts=8), sx, 0.48))
+        o.append(knee(prim('cyl', (sx * 0.22, 0, 0.11), (0.28, 0.28, 0.24), m=bone, verts=10), sx, 0.48, 0.24))   # shins
+        grip = hold if sx == 1 else swing
+        o.append(grip(prim('cyl', (sx * 0.64, 0, 0.64), (0.26, 0.26, 0.56), (0, sx * 8, 0), m=bone, verts=10), -sx, 0.95))
+        o.append(grip(prim('cyl', (sx * 0.66, 0, 0.48), (0.3, 0.3, 0.14), m=iron, verts=10), -sx, 0.95))   # bracers
+        o.append(grip(prim('sphere', (sx * 0.68, -0.1, 0.3), (0.34, 0.34, 0.34), m=bone), -sx, 0.95))      # fists
+        o.append(prim('sphere', (sx * 0.52, 0, 1.0), (0.46, 0.42, 0.3), m=iron))          # pauldrons
+        o.append(prim('cone', (sx * 0.56, 0, 1.2), (0.12, 0.12, 0.22), m=iron, verts=8))
+    o.append(hold(prim('cyl', (0.68, -0.3, 0.72), (0.18, 0.18, 0.9), (30, 0, 0), m=C('#6a4a2a'), verts=8), -1, 0.95))   # club in the right fist
+    o.append(hold(prim('cyl', (0.68, -0.46, 1.1), (0.4, 0.4, 0.34), (30, 0, 0), m=C('#5a3a1e'), verts=8), -1, 0.95))
+    o.append(prim('sphere', (0, -0.04, 1.08), (0.44, 0.4, 0.44), m=bone))                 # skull
+    o.append(prim('cube', (0, -0.2, 0.92), (0.26, 0.05, 0.06), m=C('#2a2420')))           # jaw
+    o.append(prim('cube', (0, -0.12, 0.5), (1.0, 0.5, 0.1), m=C('#4a3a2a')))              # belt
+    o.append(prim('cube', (0, -0.38, 0.44), (0.3, 0.06, 0.24), m=purple))                 # sash
+    for z in (0.74, 0.86):
+        o.append(prim('cube', (0, -0.28, z), (0.5, 0.05, 0.05), m=C('#a8a288')))          # ribs
+    o += eyes(1.1, -0.22, 0.1, 0.1, '#b86bff', 8)
+    return o
+
+
+def bull():
+    hide, dark, tusk = C('#7a5538'), C('#3d2a1c'), C('#f0e6c8')
+    orange, iron, snout = C('#e8761e'), C('#8a8f96', 0.4), C('#b88a74')
+    o = [prim('sphere', (0, 0.18, 0.56), (1.0, 1.0, 0.86), m=hide)]
+    o.append(prim('sphere', (0, -0.36, 0.46), (0.72, 0.64, 0.64), m=hide))                 # head
+    o.append(prim('cyl', (0, -0.72, 0.38), (0.38, 0.38, 0.26), (90, 0, 0), m=snout, verts=12))
+    for sx in (-1, 1):
+        o.append(prim('sphere', (sx * 0.07, -0.86, 0.38), (0.07, 0.04, 0.07), m=dark, verts=6))   # nostrils
+        o.append(prim('cone', (sx * 0.26, -0.7, 0.52), (0.11, 0.11, 0.48), (0, sx * 16, 0), m=tusk, verts=8))
+        o.append(prim('cone', (sx * 0.34, -0.3, 0.86), (0.18, 0.1, 0.24), (0, sx * 36, 0), m=dark, verts=6))
+        o.append(swing(prim('cyl', (sx * 0.3, -0.12, 0.13), (0.24, 0.24, 0.28), m=dark, verts=8), sx, 0.27))
+        o.append(prim('cube', (sx * 0.2, -0.64, 0.64), (0.16, 0.04, 0.05), (0, 0, sx * -14), m=dark))   # brows
+    o += eyes(0.58, -0.66, 0.2, 0.09, '#ff8a1e', 8)
+    o.append(prim('cube', (0, 0.0, 1.0), (0.2, 0.7, 0.12), m=orange))                      # mane
+    o.append(prim('torus', (0, -0.14, 0.62), (0.98, 0.9, 0.7), m=iron, verts=18))          # collar
+    for i in range(5):
+        a = (i - 2) * 0.17
+        o.append(prim('cone', (a, -0.52, 0.8 - abs(a) * 0.1), (0.07, 0.07, 0.14), m=iron, verts=6))
+    return o
+
+
+def elite():
+    black, gold, steel = C('#454556', 0.35), C('#d4a93a', 0.35), C('#6a6a7c', 0.4)
+    o = figure(black, black, black, black, head=0.44, bulk=1.1, holds=-1)
+    o.append(prim('sphere', (0, 0.0, 1.06), (0.54, 0.5, 0.46), m=black))               # helmet
+    o.append(prim('cube', (0, -0.24, 1.0), (0.24, 0.04, 0.05), m=C('#0a0a0e')))        # visor slit
+    for sx in (-1, 1):
+        o.append(prim('cone', (sx * 0.3, 0, 1.36), (0.12, 0.12, 0.44), (0, sx * 30, 0), m=gold, verts=8))
+        o.append(prim('sphere', (sx * 0.4, 0, 0.9), (0.3, 0.3, 0.22), m=steel))        # pauldrons
+    o.append(prim('cube', (0, -0.18, 0.7), (0.2, 0.05, 0.3), m=gold))                  # breastplate trim
+    o.append(hold(prim('cube', (-0.42, -0.28, 0.82), (0.07, 0.05, 0.72), (38, 0, 0), m=steel), 1, 0.87))   # sword in the left fist
+    o.append(hold(prim('cube', (-0.42, -0.1, 0.5), (0.28, 0.06, 0.06), (38, 0, 0), m=gold), 1, 0.87))
+    o.append(hold(prim('cube', (-0.42, -0.04, 0.42), (0.06, 0.06, 0.16), (38, 0, 0), m=C('#3a2a1c')), 1, 0.87))
+    # The shield is strapped to the right arm, not hung on the chest
+    o.append(hold(prim('cyl', (0.5, -0.2, 0.64), (0.62, 0.62, 0.07), (90, 0, 0), m=steel, verts=8), -1, 0.87))   # shield
+    o.append(hold(prim('cyl', (0.5, -0.24, 0.64), (0.52, 0.52, 0.05), (90, 0, 0), m=black, verts=8), -1, 0.87))
+    o.append(hold(prim('cube', (0.5, -0.27, 0.64), (0.07, 0.03, 0.42), m=gold), -1, 0.87))
+    o.append(hold(prim('cube', (0.5, -0.27, 0.64), (0.42, 0.03, 0.07), m=gold), -1, 0.87))
+    return o
+
+
+# ---------------------------------------------------------------- more heroes
+def wizard():
+    robe, trim, gold = C('#5a3aa0', 0.9), C('#2f1f60', 0.9), C('#e0b83a', 0.4)
+    skin, white, wood = C('#e0b48c'), C('#e8e8f0', 0.95), C('#6a4a2a')
+    blue = C('#4cc8ff', 0.3, 8)
+    o = figure(skin, robe, trim, robe, head=0.44, limb=0.17, holds=-1)
+    o.append(prim('cone', (0, 0, 0.5), (0.98, 0.84, 0.78), m=robe, verts=14))                    # long robe
+    o.append(prim('cyl', (0, 0, 0.18), (0.94, 0.82, 0.06), m=trim, verts=14))                    # hem
+    o.append(prim('cube', (0, -0.2, 0.62), (0.34, 0.04, 0.08), m=gold))                          # sash
+    o.append(prim('cyl', (0, 0.0, 1.14), (0.9, 0.9, 0.05), m=trim, verts=14))                    # hat brim
+    o.append(prim('cone', (0.03, 0.02, 1.52), (0.62, 0.62, 0.8), (-8, 0, 6), m=robe, verts=12))  # hat
+    o.append(prim('cyl', (0, -0.02, 1.2), (0.62, 0.62, 0.07), m=gold, verts=12))                 # hat band
+    o.append(prim('cone', (0, -0.22, 0.8), (0.3, 0.2, 0.46), (180, 0, 0), m=white, verts=8))     # beard
+    o += eyes(1.02, -0.2, 0.09, 0.05, '#20161a', 0)
+    # A staff in the left fist with a glowing stone on top
+    o.append(hold(prim('cyl', (-0.38, -0.12, 0.85), (0.07, 0.07, 1.7), (14, 0, 0), m=wood, verts=8), 1, 0.87))
+    o.append(hold(prim('ico', (-0.38, -0.46, 1.66), (0.3, 0.3, 0.3), m=blue), 1, 0.87))
+    o.append(hold(prim('torus', (-0.38, -0.46, 1.66), (0.5, 0.5, 0.5), (90, 0, 0), m=gold, verts=12), 1, 0.87))
+    return o
+
+
+def archer():
+    green, dark, leather = C('#3f7a3a', 0.9), C('#2a5226', 0.9), C('#6a4a2a')
+    skin, wood, steel = C('#e0b48c'), C('#8a5a2a'), C('#cfd6dd', 0.3)
+    o = figure(skin, green, leather, green, head=0.44, limb=0.16, holds=-1)
+    o.append(prim('sphere', (0, 0.04, 1.08), (0.56, 0.52, 0.4), m=dark))                         # hood
+    o.append(prim('cone', (0, 0.18, 1.12), (0.3, 0.3, 0.5), (-70, 0, 0), m=dark, verts=8))        # hood tail
+    o.append(prim('cube', (0, 0.0, 0.46), (0.54, 0.34, 0.08), m=leather))                        # belt
+    o.append(prim('cube', (0, -0.2, 0.7), (0.5, 0.04, 0.06), m=leather))                         # strap
+    o += eyes(1.0, -0.2, 0.09, 0.05, '#20161a', 0)
+    # A quiver full of arrows on the back
+    o.append(prim('cyl', (0.16, 0.26, 0.7), (0.2, 0.2, 0.7), (-14, 0, 8), m=leather, verts=8))
+    for k in (-1, 0, 1):
+        o.append(prim('cone', (0.16 + k * 0.05, 0.3, 1.1), (0.06, 0.06, 0.14), (-14, 0, 8), m=steel, verts=4))
+    # A bow in the left fist: an arc of short pieces and a taut string
+    for dz in (-0.5, -0.25, 0.0, 0.25, 0.5):
+        bend = 0.1 * (1 - (dz / 0.5) ** 2)
+        o.append(hold(prim('cube', (-0.38, -0.12 - bend, 0.8 + dz), (0.06, 0.06, 0.3), (-28 * dz / 0.5, 0, 0), m=wood), 1, 0.87))
+    o.append(hold(prim('cube', (-0.38, -0.1, 0.8), (0.015, 0.015, 1.05), m=C('#e8e0c8')), 1, 0.87))
+    return o
+
+
+def fx_arrow():
+    wood, steel, red = C('#8a5a2a'), C('#d0d8e0', 0.25), C('#b3262e', 0.9)
+    return [prim('cyl', (0, 0, 0.5), (0.045, 0.045, 1.3), (0, 90, 0), m=wood, verts=6),
+            prim('cone', (0.72, 0, 0.5), (0.14, 0.14, 0.3), (0, 90, 0), m=steel, verts=4),
+            prim('cube', (-0.6, 0, 0.5), (0.22, 0.16, 0.02), m=red), prim('cube', (-0.6, 0, 0.5), (0.22, 0.02, 0.16), m=red)]
+
+
+def icon_slash():
+    steel, gold, white = C('#d8e0e8', 0.25), C('#d4a93a', 0.4), C('#eaf6ff', 0.3, 5)
+    blade = [prim('cube', (0, 0, 0.6), (0.14, 0.05, 1.1), m=steel), prim('cone', (0, 0, 1.2), (0.14, 0.05, 0.3), m=steel, verts=4),
+             prim('cube', (0, 0, 0.02), (0.5, 0.08, 0.08), m=gold), prim('cyl', (0, 0, -0.2), (0.08, 0.08, 0.34), m=C('#5a3a22'), verts=8)]
+    o = [group(blade, rot=(0, 35, 0), loc=(0, 0, 0.4))]
+    o.append(prim('torus', (0, 0.1, 0.55), (1.5, 1.5, 1.5), (90, 0, 0), m=white, verts=24))
+    return o
+
+
+def icon_throw():
+    steel, gold = C('#d8e0e8', 0.25), C('#d4a93a', 0.4)
+    blade = [prim('cube', (0.1, 0, 0.5), (0.9, 0.05, 0.2), m=steel), prim('cone', (0.66, 0, 0.5), (0.2, 0.05, 0.3), (0, 90, 0), m=steel, verts=4),
+             prim('cube', (-0.34, 0, 0.5), (0.08, 0.1, 0.5), m=gold)]
+    o = [group(blade, rot=(0, -30, 0), loc=(0, 0, 0.1))]
+    for r in (1.3, 1.0):
+        o.append(prim('torus', (0, 0.1, 0.6), (r, r, r), (90, 0, 0), m=C('#9fd0ff', 0.4, 3), verts=24))
+    return o
+
+
+def icon_arrow():
+    wood, steel, red = C('#8a5a2a'), C('#d0d8e0', 0.25), C('#b3262e', 0.9)
+    parts = [prim('cyl', (0, 0, 0.5), (0.07, 0.07, 1.5), (0, 90, 0), m=wood, verts=6),
+             prim('cone', (0.9, 0, 0.5), (0.22, 0.2, 0.4), (0, 90, 0), m=steel, verts=4),
+             prim('cube', (-0.7, 0, 0.5), (0.3, 0.26, 0.03), m=red), prim('cube', (-0.7, 0, 0.5), (0.3, 0.03, 0.26), m=red)]
+    return [group(parts, rot=(0, -35, 0), loc=(0, 0, 0.1))]
+
+
+def icon_barrage():
+    wood, steel, red = C('#8a5a2a'), C('#d0d8e0', 0.25), C('#b3262e', 0.9)
+    o = []
+    for ang in (-35, 0, 35):
+        parts = [prim('cyl', (0, 0, 0.5), (0.06, 0.06, 1.3), (0, 90, 0), m=wood, verts=6),
+                 prim('cone', (0.78, 0, 0.5), (0.18, 0.16, 0.34), (0, 90, 0), m=steel, verts=4),
+                 prim('cube', (-0.6, 0, 0.5), (0.24, 0.2, 0.03), m=red)]
+        o.append(group(parts, rot=(0, -ang, 0), loc=(-0.1, 0, 0.1)))
+    return o
+
+
+def icon_poison():
+    glass, green, cork = C('#9ad48a', 0.2, 1.5), C('#4fd23a', 0.3, 6), C('#8a5a2a')
+    o = [prim('sphere', (0, 0, 0.5), (0.95, 0.95, 0.95), m=glass), prim('sphere', (0, 0, 0.42), (0.78, 0.78, 0.7), m=green),
+         prim('cyl', (0, 0, 1.1), (0.34, 0.34, 0.4), m=glass, verts=10), prim('cyl', (0, 0, 1.36), (0.3, 0.3, 0.16), m=cork, verts=8)]
+    for loc, s in (((0.1, -0.5, 0.7), 0.16), ((-0.2, -0.5, 0.45), 0.1)):
+        o.append(prim('ico', loc, (s, s, s), m=C('#c8ff6a', 0.3, 4)))
+    return o
+
+
+def icon_rain():
+    cloud, steel, wood = C('#6a7080', 0.95), C('#d0d8e0', 0.25), C('#8a5a2a')
+    o = [prim('ico', (-0.3, 0, 1.15), (0.7, 0.6, 0.45), m=cloud), prim('ico', (0.25, 0, 1.2), (0.8, 0.6, 0.5), m=cloud)]
+    for x in (-0.5, 0.0, 0.5):
+        parts = [prim('cyl', (0, 0, 0.5), (0.06, 0.06, 0.8), m=wood, verts=6), prim('cone', (0, 0, 0.0), (0.16, 0.14, 0.26), (180, 0, 0), m=steel, verts=4)]
+        o.append(group(parts, loc=(x, 0, 0.1)))
+    return o
+
+
+# ---------------------------------------------------------------- more weapon icons
+def icon_bash():
+    steel, gold, red, white = C('#aab3bd', 0.35), C('#d4a93a', 0.4), C('#b3262e', 0.9), C('#ffffff', 0.3, 6)
+    o = [prim('cyl', (0, 0, 0.6), (1.1, 1.1, 0.14), (90, 0, 0), m=steel, verts=10),
+         prim('cyl', (0, -0.1, 0.6), (0.9, 0.9, 0.08), (90, 0, 0), m=red, verts=10),
+         prim('cube', (0, -0.16, 0.6), (0.14, 0.06, 0.8), m=gold), prim('cube', (0, -0.16, 0.6), (0.8, 0.06, 0.14), m=gold)]
+    for a in (-50, 0, 50):
+        o.append(group([prim('cone', (0, 0, 1.1), (0.14, 0.1, 0.4), m=white, verts=4)], rot=(0, a, 0), loc=(0, 0, 0.0)))
+    return o
+
+
+def icon_banner():
+    wood, red, gold = C('#6a4a2a'), C('#b3262e', 0.9), C('#d4a93a', 0.4)
+    o = [prim('cyl', (-0.3, 0, 0.6), (0.1, 0.1, 1.5), m=wood, verts=8), prim('sphere', (-0.3, 0, 1.4), (0.2, 0.2, 0.2), m=gold, verts=8),
+         poly([(-0.25, 0, 1.2), (0.7, 0, 1.15), (0.5, 0, 0.8), (0.7, 0, 0.45), (-0.25, 0, 0.5)], [(0, 1, 2, 3, 4)], red, 0.05),
+         prim('cube', (0.25, -0.05, 0.85), (0.2, 0.04, 0.2), (0, 45, 0), m=gold)]
+    return o
+
+
+def icon_chain():
+    blue, white = C('#4cc8ff', 0.3, 8), C('#ffffff', 0.3, 10)
+    pts = [(0.4, 1.3), (-0.1, 0.8), (0.25, 0.75), (-0.35, 0.05)]
+    o = []
+    for (x0, z0), (x1, z1) in zip(pts, pts[1:]):
+        import math
+        cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+        length = math.hypot(x1 - x0, z1 - z0)
+        ang = math.degrees(math.atan2(x1 - x0, z1 - z0))
+        o.append(prim('cube', (cx, 0, cz), (0.16, 0.16, length), (0, ang, 0), m=blue))
+        o.append(prim('ico', (x1, 0, z1), (0.24, 0.24, 0.24), m=white))
+    o.append(prim('ico', (0.4, 0, 1.3), (0.3, 0.3, 0.3), m=white))
+    return o
+
+
+def icon_frost():
+    ice, white = C('#9fe0ff', 0.2, 3), C('#ffffff', 0.3, 6)
+    o = [prim('ico', (0, 0, 0.6), (0.4, 0.4, 0.4), m=white)]
+    for a in (0, 60, 120):
+        o.append(group([prim('cube', (0, 0, 0), (0.12, 0.1, 1.3), m=ice),
+                        prim('cone', (0, 0, 0.7), (0.2, 0.12, 0.26), m=ice, verts=4),
+                        prim('cone', (0, 0, -0.7), (0.2, 0.12, 0.26), (180, 0, 0), m=ice, verts=4)], rot=(0, a, 0), loc=(0, 0, 0.6)))
+    return o
+
+
+def icon_trap():
+    import math
+    iron, rust = C('#8a8f96', 0.4), C('#6a4a2a')
+    o = [prim('cyl', (0, 0, 0.05), (1.3, 1.3, 0.1), m=rust, verts=14)]
+    for i in range(8):
+        a = i * math.pi / 4
+        o.append(prim('cone', (math.cos(a) * 0.45, math.sin(a) * 0.45, 0.4), (0.2, 0.2, 0.7), m=iron, verts=4))
+    o.append(prim('cone', (0, 0, 0.5), (0.26, 0.26, 0.9), m=iron, verts=4))
+    return o
+
+
+def icon_ricochet():
+    wood, steel, red, white = C('#8a5a2a'), C('#d0d8e0', 0.25), C('#b3262e', 0.9), C('#9fd0ff', 0.4, 3)
+    parts = [prim('cyl', (0, 0, 0.5), (0.07, 0.07, 1.1), (0, 90, 0), m=wood, verts=6),
+             prim('cone', (0.65, 0, 0.5), (0.2, 0.18, 0.36), (0, 90, 0), m=steel, verts=4),
+             prim('cube', (-0.5, 0, 0.5), (0.26, 0.22, 0.03), m=red)]
+    o = [group(parts, rot=(0, -50, 0), loc=(0.3, 0, 0.6))]
+    o.append(prim('torus', (-0.4, 0, 0.2), (1.0, 1.0, 1.0), (90, 0, 0), m=white, verts=16))
+    return o
+
+
+# ---------------------------------------------------------------- bosses
+def boss_ogre():
+    skin, belly, fur = C('#8f8a54'), C('#aaa56a'), C('#5c4a3a', 0.95)
+    iron, dark, orange = C('#6a6f76', 0.5), C('#3a2a1a'), C('#e8761e', 0.6, 1.5)
+    bone = C('#f0e6c8')
+    o = [prim('sphere', (0, 0, 0.85), (1.5, 1.1, 1.35), m=skin)]
+    o.append(prim('sphere', (0, -0.3, 0.72), (0.95, 0.5, 0.9), m=belly))
+    for sx in (-1, 1):
+        o.append(swing(prim('cyl', (sx * 0.34, 0, 0.37), (0.46, 0.46, 0.26), m=skin, verts=12), sx, 0.49))   # thighs
+        o.append(swing(prim('sphere', (sx * 0.34, 0, 0.25), (0.47, 0.47, 0.47), m=skin, verts=10), sx, 0.49))
+        o.append(knee(prim('cyl', (sx * 0.34, 0, 0.11), (0.42, 0.42, 0.24), m=skin, verts=12), sx, 0.49, 0.25))   # shins
+        o.append(prim('sphere', (sx * 0.9, 0, 1.05), (0.62, 0.62, 0.62), m=skin))
+        o.append(prim('sphere', (sx * 0.92, 0, 1.32), (0.7, 0.62, 0.4), m=fur))        # fur mantle
+        o.append((hold if sx == -1 else swing)(prim('sphere', (sx * 0.94, -0.18, 0.42), (0.46, 0.46, 0.46), m=skin), -sx, 1.25))  # fists
+        o.append(prim('sphere', (sx * 0.5, 0.0, 1.68), (0.18, 0.12, 0.26), m=skin, verts=8))  # ears
+    o.append(prim('sphere', (0, -0.12, 1.64), (0.84, 0.72, 0.72), m=skin))              # head
+    o.append(prim('cube', (0, -0.42, 1.78), (0.62, 0.1, 0.12), m=dark))                 # brow
+    o += eyes(1.68, -0.43, 0.18, 0.12, '#ff8a1e', 8)
+    o.append(prim('sphere', (0, -0.5, 1.56), (0.18, 0.14, 0.16), m=skin, verts=8))      # nose
+    o.append(prim('cube', (0, -0.47, 1.4), (0.46, 0.05, 0.09), m=dark))                 # mouth
+    for sx in (-1, 1):
+        o.append(prim('cone', (sx * 0.17, -0.48, 1.46), (0.09, 0.09, 0.22), m=bone, verts=6))  # tusks
+    o.append(prim('torus', (0, -0.12, 1.96), (0.8, 0.72, 0.7), m=iron, verts=16))       # crown band
+    for i in range(5):
+        a = (i - 2) * 0.27
+        o.append(prim('cone', (a, -0.12 - (0.3 - abs(a)) * 0.6, 2.12), (0.12, 0.12, 0.3), m=iron, verts=6))
+    o.append(prim('cube', (0, -0.52, 0.8), (1.5, 0.12, 0.16), m=dark))                  # belt
+    o.append(prim('cube', (0, -0.6, 0.8), (0.3, 0.08, 0.26), m=orange))
+    club = [prim('cyl', (0, 0, 0), (0.2, 0.2, 1.4), m=C('#6a4a2a'), verts=8),
+            prim('cyl', (0, 0, 0.62), (0.42, 0.42, 0.6), m=C('#5a3a1e'), verts=8)]
+    for i in range(6):
+        club.append(prim('cone', (0.22 * (1 if i % 2 else -1), -0.12 + 0.12 * (i // 2), 0.5 + 0.2 * (i // 2)),
+                         (0.1, 0.1, 0.22), (0, 90 if i % 2 else -90, 0), m=iron, verts=6))
+    for part in club:
+        hold(part, 1, 1.25)
+    o.append(group(club, rot=(25, -20, 0), loc=(-0.94, -0.5, 0.95)))   # held in the left fist
+    return o
+
+
+def boss_lich():
+    robe, trim, bone, blue = C('#4a5384', 0.9), C('#2c3050', 0.9), C('#e6e0c8'), C('#4cc8ff', 0.4, 9)
+    o = [prim('cone', (0, 0, 0.8), (1.7, 1.2, 1.6), m=robe, verts=20)]
+    o.append(prim('cyl', (0, 0, 0.1), (1.72, 1.22, 0.16), m=trim, verts=20))
+    o.append(prim('cyl', (0, 0, 0.95), (0.9, 0.62, 0.12), m=blue, verts=14))              # glowing sash
+    o.append(prim('sphere', (0, 0, 1.2), (1.0, 0.72, 0.82), m=robe))                      # chest
+    o.append(prim('sphere', (0, 0.1, 1.64), (0.86, 0.68, 0.8), m=trim))                   # hood
+    o.append(prim('sphere', (0, -0.12, 1.6), (0.56, 0.48, 0.58), m=bone))                 # skull
+    o.append(prim('cube', (0, -0.3, 1.38), (0.28, 0.08, 0.12), m=bone))                   # jaw
+    o += eyes(1.64, -0.34, 0.14, 0.12, '#4cc8ff', 10)
+    o.append(prim('cube', (0, -0.38, 1.54), (0.07, 0.05, 0.14), m=C('#1a1a24')))          # nose
+    o.append(prim('torus', (0, -0.04, 2.0), (0.74, 0.62, 0.4), m=bone, verts=16))
+    for i in range(7):
+        a = (i - 3) * 0.16
+        o.append(prim('cone', (a, -0.04 - (0.3 - abs(a)) * 0.2, 2.1 + (0.1 if i % 2 else 0)), (0.1, 0.1, 0.3 + (0.12 if i % 2 else 0)), m=bone, verts=6))
+    o.append(prim('sphere', (-0.82, 0, 1.3), (0.5, 0.44, 0.42), m=robe))                        # left shoulder
+    o.append(prim('cyl', (-0.95, -0.05, 0.98), (0.3, 0.3, 0.7), (0, 8, 0), m=robe, verts=10))    # left sleeve
+    o.append(prim('cyl', (-0.97, -0.05, 0.66), (0.4, 0.4, 0.1), (0, 8, 0), m=blue, verts=10))    # glowing cuff
+    o.append(prim('sphere', (-0.98, -0.05, 0.5), (0.22, 0.22, 0.22), m=bone, verts=8))
+    o.append(prim('sphere', (0.82, 0, 1.3), (0.5, 0.44, 0.42), m=robe))                         # right shoulder
+    o.append(prim('cyl', (0.97, -0.1, 1.5), (0.26, 0.26, 0.7), (0, 30, 0), m=robe, verts=10))
+    o.append(prim('cyl', (1.1, -0.1, 1.78), (0.34, 0.34, 0.1), (0, 30, 0), m=blue, verts=10))   # glowing cuff
+    o.append(prim('sphere', (1.16, -0.1, 1.9), (0.22, 0.22, 0.22), m=bone, verts=8))
+    o.append(prim('ico', (1.16, -0.12, 2.25), (0.44, 0.44, 0.44), m=blue))
+    o.append(prim('cone', (1.16, -0.12, 2.62), (0.32, 0.32, 0.56), m=blue, verts=8))
+    return o
+
+
+def boss_demon():
+    armor, trim, glow = C('#5a5264', 0.4), C('#2e2836', 0.5), C('#ff3a1e', 0.5, 9)
+    horn, steel = C('#7a5a50', 0.6), C('#8a909a', 0.35)
+    o = []
+    for sx in (-1, 1):
+        o.append(swing(prim('cube', (sx * 0.4, 0, 0.45), (0.5, 0.52, 0.3), m=trim), sx, 0.6))                 # thighs
+        o.append(knee(prim('cube', (sx * 0.4, 0, 0.17), (0.46, 0.48, 0.34), m=trim), sx, 0.6, 0.3))         # shins
+        o.append(knee(prim('cube', (sx * 0.4, -0.1, 0.06), (0.56, 0.7, 0.14), m=armor), sx, 0.6, 0.3))      # boots
+    o.append(prim('cube', (0, 0, 0.92), (1.1, 0.74, 0.7), m=trim))                          # waist
+    o.append(prim('cube', (0, -0.02, 1.4), (1.5, 0.84, 0.76), m=armor))                     # chest
+    o.append(prim('sphere', (0, -0.4, 1.38), (0.34, 0.2, 0.34), m=glow))                    # core
+    for sx in (-1, 1):
+        o.append(prim('sphere', (sx * 1.0, 0, 1.68), (0.72, 0.68, 0.5), m=armor))          # pauldrons
+        for k in range(3):
+            o.append(prim('cone', (sx * (0.82 + k * 0.17), -0.02, 1.98 - k * 0.06), (0.11, 0.11, 0.32), (0, sx * (18 + k * 20), 0), m=steel, verts=6))
+        grip = hold if sx == 1 else swing
+        o.append(grip(prim('cube', (sx * 1.0, -0.1, 1.0), (0.38, 0.4, 0.8), m=trim), -sx, 1.7))             # arms
+        o.append(grip(prim('cube', (sx * 1.0, -0.14, 0.52), (0.46, 0.46, 0.34), m=armor), -sx, 1.7))        # fists
+        o.append(prim('cube', (sx * 0.44, -0.43, 1.18), (0.05, 0.04, 0.5), (0, 0, sx * 18), m=glow))   # cracks
+        o.append(prim('cone', (sx * 0.4, 0, 2.3), (0.22, 0.22, 0.8), (0, sx * 34, 0), m=horn, verts=8))
+        o.append(prim('cone', (sx * 0.66, 0, 2.62), (0.15, 0.15, 0.5), (0, sx * 68, 0), m=horn, verts=8))
+    o.append(prim('cube', (0, -0.06, 2.1), (0.84, 0.74, 0.62), m=armor))                    # helm
+    o.append(prim('cube', (0, -0.44, 2.04), (0.58, 0.04, 0.2), m=C('#120e16')))             # visor
+    for sx in (-1, 1):
+        o.append(prim('cube', (sx * 0.17, -0.47, 2.06), (0.26, 0.05, 0.11), m=glow))         # eyes
+    blade = [prim('cube', (0, 0, 1.0), (0.3, 0.06, 2.0), m=steel, smooth=False),
+             prim('cone', (0, 0, -0.18), (0.3, 0.06, 0.4), (180, 0, 0), m=steel, verts=4),
+             prim('cube', (0, 0, 2.0), (0.84, 0.12, 0.14), m=horn),
+             prim('cube', (0, 0, 2.28), (0.12, 0.12, 0.44), m=horn),
+             prim('cube', (0, -0.04, 1.0), (0.06, 0.04, 1.5), m=glow)]
+    for part in blade:
+        hold(part, -1, 1.7)
+    o.append(group(blade, rot=(20, 0, 0), loc=(1.0, -0.4, 0.4)))
+    return o
+
+
+# ---------------------------------------------------------------- pickups
+def crate():
+    wood, band, dark = C('#a8742f'), C('#4a4f56', 0.45), C('#7a501f')
+    o = [prim('cyl', (0, 0, 0.5), (0.95, 0.95, 1.0), m=wood, verts=14)]
+    o.append(prim('cyl', (0, 0, 1.0), (0.9, 0.9, 0.06), m=dark, verts=14))
+    for z in (0.18, 0.5, 0.82):
+        o.append(prim('cyl', (0, 0, z), (1.0, 1.0, 0.1), m=band, verts=14))
+    for i in range(6):
+        a = i * 3.14159 / 3
+        from math import sin, cos
+        o.append(prim('cube', (sin(a) * 0.475, -cos(a) * 0.475, 0.5), (0.02, 0.02, 0.96), (0, 0, degrees(a)), m=dark))
+    return o
+
+
+def chest():
+    wood, gold, glow = C('#6a3f1e'), C('#d4a93a', 0.35), C('#ffe27a', 0.5, 8)
+    o = [prim('cube', (0, 0, 0.3), (1.1, 0.75, 0.6), m=wood)]
+    o.append(prim('cyl', (0, 0, 0.6), (0.75, 0.75, 1.1), (0, 90, 0), m=wood, verts=16))
+    for sx in (-1, 1):
+        o.append(prim('cube', (sx * 0.5, 0, 0.3), (0.12, 0.8, 0.64), m=gold))
+        o.append(prim('cyl', (sx * 0.5, 0, 0.62), (0.77, 0.77, 0.12), (0, 90, 0), m=gold, verts=16))
+    o.append(prim('cube', (0, -0.39, 0.36), (1.12, 0.04, 0.1), m=gold))
+    o.append(prim('cube', (0, -0.4, 0.46), (0.16, 0.05, 0.22), m=gold))
+    o.append(prim('cube', (0, -0.43, 0.46), (0.05, 0.03, 0.1), m=glow))
+    return o
+
+
+def gem(color, glow):
+    def build():
+        m = C(color, 0.25, glow)
+        return [prim('cone', (0, 0, 0.66), (0.55, 0.55, 0.5), m=m, verts=6),
+                prim('cone', (0, 0, 0.28), (0.55, 0.55, 0.5), (180, 0, 0), m=m, verts=6)]
+    return build
+
+
+# ---------------------------------------------------------------- props
+def prop_meadow_tree():
+    bark, leaf, leaf2 = C('#5a3a22'), C('#3f7a34'), C('#4f8f3e')
+    o = [prim('cyl', (0, 0, 0.5), (0.34, 0.34, 1.0), m=bark, verts=8)]
+    for loc, s, m in (((0, 0, 1.5), 1.5, leaf), ((-0.5, -0.1, 1.3), 1.0, leaf2), ((0.5, 0, 1.4), 1.1, leaf2), ((0.1, -0.3, 1.9), 0.9, leaf)):
+        o.append(prim('ico', loc, (s, s, s), m=m))
+    return o
+
+
+def prop_meadow_fence():
+    wood = C('#8a5f34')
+    o = []
+    for x in (-0.8, 0, 0.8):
+        o.append(prim('cube', (x, 0, 0.4), (0.14, 0.14, 0.8 if x else 0.55), m=wood))
+    o.append(prim('cube', (-0.4, 0, 0.55), (1.0, 0.08, 0.12), m=wood))
+    o.append(prim('cube', (0.45, 0, 0.35), (0.8, 0.08, 0.12), (0, 18, 0), m=wood))
+    o.append(prim('cube', (-0.4, 0, 0.3), (1.0, 0.08, 0.12), m=wood))
+    return o
+
+
+def prop_meadow_haystack():
+    hay, band = C('#d6b24a', 0.95), C('#a07a2a')
+    return [prim('sphere', (0, 0, 0.4), (1.2, 1.2, 0.9), m=hay),
+            prim('cone', (0, 0, 0.95), (1.0, 1.0, 0.8), m=hay, verts=14),
+            prim('cyl', (0, 0, 0.56), (1.12, 1.12, 0.08), m=band, verts=14)]
+
+
+def prop_meadow_rock():
+    rock, moss = C('#7d8084', 0.95), C('#4f8a3a', 0.95)
+    return [prim('ico', (0, 0, 0.35), (1.3, 1.0, 0.8), (0, 0, 20), m=rock),
+            prim('ico', (0.5, -0.1, 0.2), (0.7, 0.6, 0.45), (0, 0, -10), m=rock),
+            prim('ico', (-0.1, 0.05, 0.62), (0.8, 0.6, 0.22), (0, 0, 20), m=moss)]
+
+
+def prop_court_pillar():
+    stone, dark = C('#9a9890', 0.95), C('#6e6c66', 0.95)
+    return [prim('cube', (0, 0, 0.12), (0.9, 0.9, 0.24), m=dark),
+            prim('cyl', (0, 0, 0.9), (0.6, 0.6, 1.5), m=stone, verts=12),
+            prim('cube', (0.1, 0, 1.68), (0.64, 0.6, 0.2), (0, 14, 0), m=dark),
+            prim('cube', (0.55, -0.1, 0.14), (0.3, 0.26, 0.26), (0, 0, 30), m=stone)]
+
+
+def prop_court_torch():
+    iron, flame = C('#3d4046', 0.5), C('#ff9a2a', 0.5, 12)
+    return [prim('cyl', (0, 0, 0.7), (0.12, 0.12, 1.4), m=iron, verts=8),
+            prim('cyl', (0, 0, 1.45), (0.34, 0.34, 0.2), m=iron, verts=10),
+            prim('cone', (0, 0, 1.2), (0.4, 0.4, 0.2), (180, 0, 0), m=iron, verts=10),
+            prim('ico', (0, 0, 1.68), (0.34, 0.34, 0.4), m=flame),
+            prim('cone', (0, 0, 2.0), (0.26, 0.26, 0.5), m=flame, verts=8),
+            prim('cyl', (0, 0, 0.04), (0.5, 0.5, 0.08), m=iron, verts=10)]
+
+
+def prop_court_banner():
+    wood, red, gold = C('#5a3a22'), C('#a82a30', 0.9), C('#d4a93a', 0.4)
+    return [prim('cyl', (0, 0, 0.9), (0.1, 0.1, 1.8), m=wood, verts=8),
+            prim('cube', (0, 0, 1.78), (0.9, 0.08, 0.08), m=wood),
+            poly([(-0.42, -0.02, 1.74), (0.42, -0.02, 1.74), (0.42, -0.02, 0.8), (0.18, -0.02, 0.98), (0, -0.02, 0.7), (-0.2, -0.02, 0.94), (-0.42, -0.02, 0.84)],
+                 [(0, 1, 2, 3, 4, 5, 6)], red, 0.03),
+            prim('sphere', (0, -0.06, 1.4), (0.2, 0.04, 0.2), m=gold, verts=8),
+            prim('sphere', (0, 0, 1.84), (0.16, 0.16, 0.16), m=gold, verts=8)]
+
+
+def prop_court_barrel():
+    wood, band = C('#8a5a28'), C('#4a4f56', 0.45)
+    o = []
+    for x, y, z in ((-0.4, 0, 0.4), (0.4, 0, 0.4), (0, 0, 1.1)):
+        o.append(prim('cyl', (x, y, z), (0.72, 0.72, 0.8), m=wood, verts=12))
+        for dz in (-0.25, 0.25):
+            o.append(prim('cyl', (x, y, z + dz), (0.76, 0.76, 0.07), m=band, verts=12))
+    return o
+
+
+def prop_grave_tombstone():
+    stone, dark = C('#8d8f98', 0.95), C('#5a5c66')
+    return [prim('cube', (0, 0, 0.5), (0.8, 0.22, 1.0), m=stone),
+            prim('cyl', (0, 0, 1.0), (0.8, 0.8, 0.22), (90, 0, 0), m=stone, verts=14),
+            prim('cube', (0, -0.12, 0.9), (0.08, 0.03, 0.4), m=dark),
+            prim('cube', (0, -0.12, 0.98), (0.3, 0.03, 0.08), m=dark),
+            prim('ico', (0.3, -0.2, 0.08), (0.5, 0.4, 0.16), m=C('#4a3f4f', 0.95))]
+
+
+def prop_grave_tree():
+    bark = C('#3a2f3a', 0.95)
+    o = [prim('cone', (0, 0, 0.8), (0.5, 0.5, 1.6), m=bark, verts=7)]
+    for loc, rot, ln in (((-0.4, 0, 1.5), (0, 40, 0), 1.0), ((0.45, 0, 1.7), (0, -45, 0), 1.0), ((-0.15, 0, 2.0), (0, 16, 0), 0.8), ((0.2, 0, 2.2), (0, -20, 0), 0.7)):
+        o.append(prim('cone', loc, (0.16, 0.16, ln), rot, m=bark, verts=6))
+    o.append(prim('cone', (-0.9, 0, 1.95), (0.1, 0.1, 0.6), (0, 70, 0), m=bark, verts=5))
+    return o
+
+
+def prop_grave_cross():
+    stone = C('#9a9ca4', 0.95)
+    return [prim('cube', (0, 0, 0.12), (0.8, 0.5, 0.24), m=C('#6e707a')),
+            prim('cube', (0, 0, 0.8), (0.24, 0.2, 1.3), m=stone),
+            prim('cube', (0, 0, 1.1), (0.78, 0.2, 0.22), m=stone),
+            prim('ico', (0.3, -0.2, 0.3), (0.3, 0.3, 0.2), m=C('#4a6a3a', 0.95))]
+
+
+def prop_grave_lantern():
+    iron, pale = C('#2e3036', 0.5), C('#cfe8ff', 0.4, 10)
+    return [prim('cyl', (0, 0, 0.9), (0.1, 0.1, 1.8), m=iron, verts=8),
+            prim('cube', (0.3, 0, 1.8), (0.7, 0.08, 0.08), m=iron),
+            prim('cube', (0.6, 0, 1.6), (0.04, 0.04, 0.3), m=iron),
+            prim('cube', (0.6, 0, 1.38), (0.28, 0.28, 0.3), m=pale),
+            prim('cone', (0.6, 0, 1.62), (0.4, 0.4, 0.18), m=iron, verts=4),
+            prim('cube', (0.6, 0, 1.2), (0.32, 0.32, 0.06), m=iron),
+            prim('cyl', (0, 0, 0.04), (0.5, 0.5, 0.08), m=iron, verts=10)]
+
+
+# ---------------------------------------------------------------- card icons
+# Small, bold objects on a transparent square, one per skill and item
+def icon_pulse():
+    blue, deep = C('#4cc8ff', 0.3, 7), C('#2a6ad0', 0.4, 3)
+    o = [prim('ico', (0.15, 0, 0.62), (0.7, 0.7, 0.7), m=blue)]
+    o.append(prim('cone', (-0.2, 0, 0.33), (0.5, 0.5, 0.9), (0, -130, 0), m=deep, verts=8))
+    for loc, s in (((0.7, 0, 0.95), 0.14), ((-0.4, 0, 0.9), 0.1), ((0.5, 0, 0.18), 0.12)):
+        o.append(prim('ico', loc, (s, s, s), m=blue))
+    return o
+
+
+def icon_orb():
+    stone, dark, band = C('#7d8084', 0.95), C('#5a5d62', 0.95), C('#4a4f56', 0.45)
+    o = [prim('ico', (0, 0, 0.5), (1.0, 1.0, 1.0), m=stone), prim('ico', (0.2, -0.3, 0.7), (0.4, 0.3, 0.3), m=dark)]
+    o.append(prim('torus', (0, 0, 0.5), (1.04, 1.04, 0.9), (90, 0, 20), m=band, verts=20))
+    return o
+
+
+def icon_lance():
+    wood, steel, red = C('#8a5a2a'), C('#b8c0c8', 0.3), C('#b3262e', 0.9)
+    shaft = [prim('cyl', (0, 0, 0), (0.12, 0.12, 1.6), m=wood, verts=8),
+             prim('cone', (0, 0, 0.96), (0.26, 0.2, 0.5), m=steel, verts=4),
+             prim('cyl', (0, 0, 0.66), (0.2, 0.2, 0.1), m=C('#d4a93a', 0.4), verts=8),
+             poly([(0, 0, 0.55), (0.5, 0, 0.45), (0.38, 0, 0.3), (0.5, 0, 0.15), (0, 0, 0.3)], [(0, 1, 2, 3, 4)], red, 0.03)]
+    return [group(shaft, rot=(0, 45, 0), loc=(0, 0, 0.8))]
+
+
+def icon_blades():
+    steel, hilt, gold = C('#c8d0d8', 0.25), C('#5a3a22'), C('#d4a93a', 0.4)
+    o = []
+    for sign in (-1, 1):
+        sword = [prim('cube', (0, 0, 0.5), (0.2, 0.05, 1.0), m=steel),
+                 prim('cone', (0, 0, 1.12), (0.2, 0.05, 0.28), m=steel, verts=4),
+                 prim('cube', (0, 0, -0.02), (0.5, 0.1, 0.1), m=gold),
+                 prim('cyl', (0, 0, -0.26), (0.1, 0.1, 0.4), m=hilt, verts=8),
+                 prim('sphere', (0, 0, -0.5), (0.16, 0.16, 0.16), m=gold, verts=8)]
+        o.append(group(sword, rot=(0, sign * 40, 0), loc=(0, sign * 0.04, 0.5)))
+    return o
+
+
+def icon_wave():
+    red, orange, yellow = C('#d83a2a', 0.5, 3), C('#ff8a2a', 0.5, 4), C('#ffe27a', 0.4, 6)
+    o = [prim('ico', (0, 0, 0.7), (0.4, 0.4, 0.4), m=yellow)]
+    for s, m in ((0.8, orange), (1.2, red), (1.6, red)):
+        o.append(prim('torus', (0, 0, 0.7), (s, s, s * 0.9), (90, 0, 0), m=m, verts=24))
+    return o
+
+
+def icon_pool():
+    iron, flame, core = C('#3d4046', 0.5), C('#ff7a1e', 0.5, 8), C('#ffe27a', 0.4, 9)
+    o = [prim('sphere', (0, 0, 0.3), (1.0, 0.9, 0.7), m=iron), prim('torus', (0, 0, 0.5), (0.85, 0.8, 0.7), m=iron, verts=18)]
+    for x, h in ((-0.26, 0.7), (0, 1.0), (0.26, 0.6)):
+        o.append(prim('cone', (x, -0.02, 0.62 + h / 2), (0.38, 0.3, h), m=flame, verts=8))
+    o.append(prim('cone', (0, -0.1, 0.8), (0.22, 0.2, 0.55), m=core, verts=8))
+    return o
+
+
+def icon_meteor():
+    rock, flame, core = C('#4a3a34', 0.95), C('#ff7a1e', 0.5, 8), C('#ffe27a', 0.4, 9)
+    parts = [prim('ico', (0, 0, 0), (0.8, 0.8, 0.8), m=rock), prim('ico', (0.05, -0.2, 0.05), (0.5, 0.4, 0.4), m=core),
+             prim('cone', (0, 0.1, 0.8), (0.9, 0.5, 1.4), m=flame, verts=10),
+             prim('cone', (0, 0.1, 0.65), (0.5, 0.3, 1.0), m=core, verts=8)]
+    return [group(parts, rot=(0, -35, 0), loc=(0, 0, 0.6))]
+
+
+def icon_might():
+    red, gold, dark = C('#b3262e', 0.6), C('#d4a93a', 0.35), C('#3a2a22')
+    o = [prim('cyl', (0, 0, 0.55), (1.1, 1.1, 0.12), (90, 0, 0), m=gold, verts=6),
+         prim('cyl', (0, -0.05, 0.55), (0.9, 0.9, 0.1), (90, 0, 0), m=red, verts=6),
+         prim('cube', (0, -0.12, 0.55), (0.18, 0.04, 0.8), m=gold), prim('cube', (0, -0.12, 0.7), (0.6, 0.04, 0.16), m=gold)]
+    return o
+
+
+def icon_haste():
+    gold, sand, glass = C('#d4a93a', 0.35), C('#f2d27a', 0.9), C('#9fd8ff', 0.2)
+    o = [prim('cone', (0, 0, 0.92), (0.8, 0.8, 0.8), (180, 0, 0), m=glass, verts=12),
+         prim('cone', (0, 0, 0.3), (0.8, 0.8, 0.8), m=glass, verts=12),
+         prim('cone', (0, 0, 0.18), (0.5, 0.5, 0.4), m=sand, verts=12),
+         prim('cyl', (0, 0, 0.02), (1.0, 1.0, 0.12), m=gold, verts=12),
+         prim('cyl', (0, 0, 1.2), (1.0, 1.0, 0.12), m=gold, verts=12),
+         prim('cyl', (0, 0, 0.61), (0.14, 0.14, 0.7), m=sand, verts=8)]
+    return o
+
+
+def icon_area():
+    gold, glass, wood = C('#d4a93a', 0.35), C('#6ad0ff', 0.2, 2), C('#5a3a22')
+    tube = [prim('cyl', (0, 0, 0), (0.3, 0.3, 0.9), m=wood, verts=14),
+            prim('cyl', (0, 0, 0.72), (0.5, 0.5, 0.6), m=gold, verts=14),
+            prim('cyl', (0, 0, 1.04), (0.6, 0.6, 0.12), m=gold, verts=14),
+            prim('cyl', (0, 0, 1.11), (0.5, 0.5, 0.04), m=glass, verts=14),
+            prim('cyl', (0, 0, -0.5), (0.4, 0.4, 0.2), m=gold, verts=14)]
+    return [group(tube, rot=(0, 55, 0), loc=(0, 0, 0.55))]
+
+
+def icon_boots():
+    leather, dark, gold = C('#7a4a28'), C('#3a2418'), C('#d4a93a', 0.4)
+    boot = [prim('cyl', (0, 0, 0.8), (0.52, 0.52, 0.8), m=leather, verts=12),
+            prim('cube', (0, -0.22, 0.28), (0.5, 0.95, 0.4), m=leather),
+            prim('sphere', (0, -0.62, 0.3), (0.5, 0.4, 0.38), m=leather),
+            prim('cube', (0, -0.22, 0.06), (0.54, 1.05, 0.12), m=dark),
+            prim('cyl', (0, 0, 1.2), (0.6, 0.6, 0.12), m=dark, verts=12),
+            prim('cube', (0, -0.27, 0.8), (0.14, 0.04, 0.5), m=gold)]
+    return [group(boot, rot=(0, 0, 90), loc=(0, 0, 0))]
+
+
+def icon_magnet():
+    stone, band, glow = C('#5a5d68', 0.7), C('#8a8f96', 0.4), C('#5ad8ff', 0.3, 8)
+    o = [prim('ico', (0, 0, 0.5), (1.0, 0.8, 0.9), m=stone), prim('torus', (0, 0, 0.5), (1.04, 0.84, 0.74), (90, 0, 0), m=band, verts=18)]
+    for loc, s in (((0.55, -0.35, 0.95), 0.2), ((-0.5, -0.3, 0.3), 0.14), ((0.2, -0.5, 0.22), 0.12)):
+        o.append(prim('ico', loc, (s, s, s), m=glow))
+    return o
+
+
+def icon_heart():
+    red = C('#d8323c', 0.35)
+    return [prim('sphere', (-0.24, 0, 0.78), (0.62, 0.5, 0.62), m=red), prim('sphere', (0.24, 0, 0.78), (0.62, 0.5, 0.62), m=red),
+            prim('cone', (0, 0, 0.42), (0.98, 0.5, 0.8), (180, 0, 0), m=red, verts=16),
+            prim('ico', (-0.28, -0.22, 0.95), (0.18, 0.1, 0.12), m=C('#ffb0b0', 0.2))]
+
+
+def icon_armor():
+    steel, dark, gold = C('#aab3bd', 0.35), C('#4a525c'), C('#d4a93a', 0.4)
+    o = [prim('sphere', (0, 0, 0.55), (1.0, 0.55, 1.0), m=steel), prim('sphere', (0, 0, 1.0), (0.4, 0.4, 0.2), m=dark)]
+    for sx in (-1, 1):
+        o.append(prim('sphere', (sx * 0.58, 0, 0.88), (0.5, 0.42, 0.4), m=steel))
+    o.append(prim('cube', (0, -0.28, 0.5), (0.1, 0.04, 0.7), m=gold))
+    for x in (-0.3, 0.3):
+        o.append(prim('sphere', (x, -0.3, 0.42), (0.08, 0.06, 0.08), m=gold, verts=6))
+    return o
+
+
+def icon_herb():
+    green, light, stem = C('#3f8a3a', 0.8), C('#6ac05a', 0.8), C('#2c5a26')
+    o = [prim('cyl', (0, 0, 0.35), (0.08, 0.08, 0.7), m=stem, verts=6)]
+    for rot, x, z, m in ((-35, -0.3, 0.8, green), (35, 0.3, 0.8, light), (0, 0, 1.05, green), (-60, -0.34, 0.45, light), (60, 0.34, 0.45, green)):
+        o.append(prim('ico', (x, 0, z), (0.34, 0.1, 0.62), (0, rot, 0), m=m))
+    return o
+
+
+def icon_aegis():
+    blue, gold, glow = C('#2a5ac8', 0.5), C('#d4a93a', 0.35), C('#9fe0ff', 0.3, 8)
+    return [prim('cyl', (0, 0, 0.55), (1.1, 1.1, 0.12), (90, 0, 0), m=gold, verts=24),
+            prim('cyl', (0, -0.05, 0.55), (0.92, 0.92, 0.1), (90, 0, 0), m=blue, verts=24),
+            prim('sphere', (0, -0.1, 0.55), (0.3, 0.12, 0.3), m=gold, verts=10),
+            prim('cube', (0, -0.11, 0.55), (0.1, 0.04, 0.7), m=glow), prim('cube', (0, -0.11, 0.55), (0.7, 0.04, 0.1), m=glow)]
+
+
+def icon_wisdom():
+    cover, pages, gold, gem = C('#2a4aa0', 0.7), C('#f0e6c8', 0.9), C('#d4a93a', 0.4), C('#ff4d5a', 0.3, 5)
+    return [prim('cube', (0, 0, 0.5), (0.9, 0.34, 1.1), m=cover),
+            prim('cube', (0.06, -0.02, 0.5), (0.82, 0.3, 1.02), m=pages),
+            prim('cube', (-0.44, -0.04, 0.5), (0.12, 0.38, 1.12), m=cover),
+            prim('cube', (0, -0.18, 0.5), (0.8, 0.04, 1.0), m=cover),
+            prim('cube', (0, -0.21, 0.5), (0.5, 0.03, 0.08), m=gold), prim('cube', (0, -0.21, 0.5), (0.08, 0.03, 0.5), m=gold),
+            prim('ico', (0, -0.24, 0.5), (0.18, 0.1, 0.18), m=gem)]
+
+
+def icon_heal():
+    glass, liquid, cork = C('#cfe8ff', 0.2), C('#3ad86a', 0.3, 4), C('#8a5a2a')
+    return [prim('sphere', (0, 0, 0.42), (0.9, 0.7, 0.8), m=liquid), prim('cyl', (0, 0, 0.92), (0.28, 0.28, 0.4), m=glass, verts=12),
+            prim('cyl', (0, 0, 1.18), (0.36, 0.36, 0.12), m=cork, verts=12), prim('ico', (-0.2, -0.3, 0.55), (0.2, 0.1, 0.2), m=C('#ffffff', 0.2, 2))]
+
+
+def icon_random():
+    white, pip = C('#f4f0e4', 0.5), C('#241a1a', 0.6)
+    cube = [prim('cube', (0, 0, 0), (0.9, 0.9, 0.9), m=white)]
+    for x, z in ((-0.2, -0.2), (0.2, 0.2), (0, 0), (-0.2, 0.2), (0.2, -0.2)):
+        cube.append(prim('sphere', (x, -0.46, z), (0.14, 0.04, 0.14), m=pip, verts=8))
+    for x, y in ((0, 0), (0.2, 0.2), (-0.2, -0.2)):
+        cube.append(prim('sphere', (0.46, y * 0.5, x), (0.04, 0.14, 0.14), m=pip, verts=8))
+    for x, y in ((-0.2, -0.2), (0.2, 0.2)):
+        cube.append(prim('sphere', (x, y, 0.46), (0.14, 0.14, 0.04), m=pip, verts=8))
+    return [group(cube, rot=(18, 0, -22), loc=(0, 0, 0.6))]
+
+
+# ---------------------------------------------------------------- weapon effects
+# Drawn pointing right (+X), the game turns them to face where they travel
+def fx_pulse():
+    blue, deep, white = C('#4cc8ff', 0.3, 8), C('#2a6ad0', 0.4, 4), C('#ffffff', 0.3, 10)
+    return [prim('ico', (0.45, 0, 0.5), (0.6, 0.6, 0.6), m=blue), prim('ico', (0.5, -0.1, 0.52), (0.28, 0.28, 0.28), m=white),
+            prim('cone', (-0.05, 0, 0.5), (0.5, 0.5, 1.0), (0, -90, 0), m=deep, verts=8)]
+
+
+def fx_lance():
+    wood, steel, gold = C('#8a5a2a'), C('#d0d8e0', 0.25), C('#d4a93a', 0.4)
+    return [prim('cyl', (0, 0, 0.5), (0.1, 0.1, 1.6), (0, 90, 0), m=wood, verts=8),
+            prim('cone', (0.95, 0, 0.5), (0.22, 0.16, 0.5), (0, 90, 0), m=steel, verts=4),
+            prim('cyl', (0.62, 0, 0.5), (0.18, 0.18, 0.08), (0, 90, 0), m=gold, verts=8)]
+
+
+def fx_sword():
+    steel, hilt, gold = C('#d8e0e8', 0.25), C('#5a3a22'), C('#d4a93a', 0.4)
+    return [prim('cube', (0.15, 0, 0.5), (0.9, 0.05, 0.2), m=steel), prim('cone', (0.72, 0, 0.5), (0.2, 0.05, 0.3), (0, 90, 0), m=steel, verts=4),
+            prim('cube', (-0.34, 0, 0.5), (0.08, 0.1, 0.5), m=gold), prim('cyl', (-0.5, 0, 0.5), (0.1, 0.1, 0.26), (0, 90, 0), m=hilt, verts=8)]
+
+
+ICONS = {
+    'icon-pulse': icon_pulse, 'icon-orb': icon_orb, 'icon-lance': icon_lance, 'icon-blades': icon_blades,
+    'icon-wave': icon_wave, 'icon-pool': icon_pool, 'icon-meteor': icon_meteor, 'icon-might': icon_might,
+    'icon-haste': icon_haste, 'icon-area': icon_area, 'icon-boots': icon_boots, 'icon-magnet': icon_magnet,
+    'icon-heart': icon_heart, 'icon-armor': icon_armor, 'icon-herb': icon_herb, 'icon-aegis': icon_aegis,
+    'icon-wisdom': icon_wisdom, 'icon-heal': icon_heal, 'icon-random': icon_random,
+    'icon-slash': icon_slash, 'icon-throw': icon_throw, 'icon-arrow': icon_arrow, 'icon-barrage': icon_barrage,
+    'icon-poison': icon_poison, 'icon-rain': icon_rain,
+    'icon-bash': icon_bash, 'icon-banner': icon_banner, 'icon-chain': icon_chain, 'icon-frost': icon_frost,
+    'icon-trap': icon_trap, 'icon-ricochet': icon_ricochet,
+}
+
+
+# ---------------------------------------------------------------- registry
+ASSETS = {
+    'knight': (player, 256), 'wizard': (wizard, 256), 'archer': (archer, 256),
+    'grunt': (grunt, 256), 'runner': (runner, 256), 'swarmer': (swarmer, 256),
+    'bat': (bat, 256), 'brute': (brute, 256), 'bull': (bull, 256), 'elite': (elite, 256),
+    'boss-ogre': (boss_ogre, 512), 'boss-lich': (boss_lich, 512), 'boss-demon': (boss_demon, 512),
+    'crate': (crate, 256), 'chest': (chest, 256),
+    'gem-1': (gem('#4dd2ff', 3), 128), 'gem-3': (gem('#b565ff', 4), 128),
+    'gem-8': (gem('#ffd24d', 5), 128), 'gem-50': (gem('#ff4d5a', 6), 128),
+    'prop-meadow-tree': (prop_meadow_tree, 256), 'prop-meadow-fence': (prop_meadow_fence, 256),
+    'prop-meadow-haystack': (prop_meadow_haystack, 256), 'prop-meadow-rock': (prop_meadow_rock, 256),
+    'prop-court-pillar': (prop_court_pillar, 256), 'prop-court-torch': (prop_court_torch, 256),
+    'prop-court-banner': (prop_court_banner, 256), 'prop-court-barrel': (prop_court_barrel, 256),
+    'prop-grave-tombstone': (prop_grave_tombstone, 256), 'prop-grave-tree': (prop_grave_tree, 256),
+    'prop-grave-cross': (prop_grave_cross, 256), 'prop-grave-lantern': (prop_grave_lantern, 256),
+}
+
+ASSETS.update({name: (build, 128) for name, build in ICONS.items()})
+ASSETS.update({'fx-pulse': (fx_pulse, 128), 'fx-lance': (fx_lance, 256), 'fx-sword': (fx_sword, 128), 'fx-orb': (icon_orb, 128),
+               'fx-arrow': (fx_arrow, 128)})
+
+# Characters are 3D models, exported with --glb, and are not rendered to pictures
+DIRECTIONAL = {'knight', 'wizard', 'archer', 'grunt', 'runner', 'swarmer', 'bat', 'brute', 'bull', 'elite',
+               'boss-ogre', 'boss-lich', 'boss-demon'}
+# Weapon effects, pickups and props are 3D models too. Weapons lie along +x so the game can point them anywhere
+FLYERS = {'fx-pulse', 'fx-orb', 'fx-lance', 'fx-sword', 'fx-arrow', 'icon-meteor', 'crate', 'chest',
+          'gem-1', 'gem-3', 'gem-8', 'gem-50'}
+FLYERS |= {name for name in ASSETS if name.startswith('prop-')}
+
+
+cam = setup()
+for name, (build, res) in ASSETS.items():
+    if ONLY and name not in ONLY:
+        continue
+    if GLB and name not in DIRECTIONAL | FLYERS:
+        continue
+    if not GLB and (name in DIRECTIONAL or name in FLYERS - {'icon-meteor'}):
+        continue
+    build()
+    if GLB:
+        os.makedirs(GLB, exist_ok=True)
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in scene.objects:
+            if o.type == 'MESH':
+                o.select_set(True)
+        bpy.ops.export_scene.gltf(filepath=os.path.join(os.path.abspath(GLB), name + '.glb'), export_format='GLB',
+                                  use_selection=True, export_apply=True, export_yup=True,
+                                  export_cameras=False, export_lights=False)
+        clear()
+        print('exported', name)
+        continue
+    frame(cam, res)
+    scene.render.filepath = os.path.join(OUT, name + '.png')
+    bpy.ops.render.render(write_still=True)
+    clear()
+    print('rendered', name)

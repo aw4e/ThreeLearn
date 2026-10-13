@@ -1,0 +1,174 @@
+import { useEffect, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
+import { STAGES } from '../data/stages'
+import { xpToNext } from '../game/config'
+import { isTouch } from '../game/input'
+import { useGame } from '../game/store'
+import { maxHpOf, maxShieldOf, owned } from '../game/upgrades'
+import { formatTime } from '../game/utils'
+import { Icon } from './Icon'
+
+const FROM_LEFT = { originX: 0 }
+
+// A shield value paints a blue layer over the fill, as wide as the shield is big
+function Bar({
+  value,
+  variant,
+  shield,
+}: {
+  value: number
+  variant: 'hp' | 'xp' | 'boss'
+  shield?: number
+}) {
+  return (
+    <div className="bar">
+      <motion.div
+        className={`bar-fill ${variant}`}
+        style={FROM_LEFT}
+        animate={{ scaleX: value }}
+      />
+      {shield !== undefined && (
+        <motion.div
+          className="bar-fill shield"
+          style={FROM_LEFT}
+          animate={{ scaleX: shield }}
+        />
+      )}
+    </div>
+  )
+}
+
+// Every piece below subscribes to just what it shows. Health changes every frame while
+// regenerating, and that should not redraw the timer, the slots and everything else.
+function HealthBar() {
+  const hp = useGame((s) => s.hp)
+  const shield = useGame((s) => s.shield)
+  const levels = useGame((s) => s.levels)
+  const max = maxHpOf(levels)
+
+  return (
+    <Bar
+      value={hp / max}
+      variant="hp"
+      shield={maxShieldOf(levels) > 0 ? Math.min(1, shield / max) : undefined}
+    />
+  )
+}
+
+function XpBar() {
+  const xp = useGame((s) => s.xp)
+  const level = useGame((s) => s.level)
+  return (
+    <>
+      <Bar value={xp / xpToNext(level)} variant="xp" />
+      <span className="level">Lv {level}</span>
+    </>
+  )
+}
+
+function Slots({ kind }: { kind: 'weapon' | 'item' }) {
+  const levels = useGame((s) => s.levels)
+  return (
+    <div className="slots">
+      {owned(levels, kind).map(({ id, def, level }) => (
+        <div key={id} className="slot" title={def.name}>
+          <Icon icon={def.icon} />
+          <small>{level}</small>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Corner() {
+  const kills = useGame((s) => s.kills)
+  const muted = useGame((s) => s.muted)
+  return (
+    <span className="kills">
+      {muted ? '🔇' : '🔊'} 💀 {kills}
+    </span>
+  )
+}
+
+function Clock() {
+  const time = useGame((s) => s.time)
+  const stage = useGame((s) => s.stage)
+  return (
+    <span className="timer">
+      {STAGES[stage].icon} {STAGES[stage].name} {formatTime(time)}
+    </span>
+  )
+}
+
+function BossBar() {
+  const boss = useGame((s) => s.boss)
+  const stage = useGame((s) => s.stage)
+  if (boss === null) return null
+
+  return (
+    <div className="boss-hud">
+      <span>BOSS</span>
+      <Bar value={boss} variant="boss" />
+      {stage < STAGES.length - 1 && <small>Defeat it to reach the next stage</small>}
+    </div>
+  )
+}
+
+// Red edge flash when health drops, at most five times a second
+function HurtFlash() {
+  const hp = useGame((s) => s.hp + s.shield)
+  const calm = useGame((s) => s.reduceEffects)
+  const last = useRef({ hp, at: 0 })
+  const [pulse, setPulse] = useState(0)
+
+  useEffect(() => {
+    const now = performance.now()
+    if (hp < last.current.hp && now - last.current.at > 200) {
+      last.current.at = now
+      setPulse((p) => p + 1)
+    }
+    last.current.hp = hp
+  }, [hp])
+
+  if (!pulse || calm) return null
+  return (
+    <motion.div
+      key={pulse}
+      className="hurt"
+      initial={{ opacity: 0.5 }}
+      animate={{ opacity: 0 }}
+      transition={{ duration: 0.4 }}
+    />
+  )
+}
+
+function PauseButton() {
+  const playing = useGame((s) => s.status === 'playing')
+  const togglePause = useGame((s) => s.togglePause)
+  if (!isTouch || !playing) return null
+
+  return (
+    <button className="pause-btn" onClick={togglePause}>
+      ⏸
+    </button>
+  )
+}
+
+export function Hud() {
+  const inMenu = useGame((s) => s.status === 'menu')
+  if (inMenu) return null
+
+  return (
+    <div className="hud">
+      <HealthBar />
+      <XpBar />
+      <Slots kind="weapon" />
+      <Slots kind="item" />
+      <Corner />
+      <BossBar />
+      <HurtFlash />
+      <PauseButton />
+      <Clock />
+    </div>
+  )
+}

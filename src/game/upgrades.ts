@@ -1,0 +1,187 @@
+import { UPGRADES } from '../data/upgrades'
+import type {
+  StatKey,
+  UpgradeDef,
+  WeaponDef,
+  WeaponStats,
+} from '../data/upgrades'
+import { CLASSES } from '../data/classes'
+import { CRATE, MYSTERY_CHANCE, PLAYER, SLOTS } from './config'
+import { random } from './rng'
+import { shuffle } from './utils'
+
+export type Levels = Record<string, number>
+
+export interface Card {
+  id: string
+  kind: UpgradeDef['kind'] | 'heal' | 'random'
+  name: string
+  icon: string
+  level: number
+  description: string
+}
+
+type DefOf<K extends UpgradeDef['kind']> = Extract<UpgradeDef, { kind: K }>
+
+const LABEL: Record<string, string> = {
+  damage: 'Damage',
+  cooldown: 'Cooldown',
+  count: 'Count',
+  size: 'Size',
+  speed: 'Speed',
+  magnet: 'Pickup range',
+  maxHp: 'Max HP',
+  xpGain: 'XP gain',
+  duration: 'Duration',
+  pierce: 'Pierce',
+  area: 'Area',
+  armor: 'Damage taken',
+  regen: 'Regen',
+  shield: 'Shield',
+  bounce: 'Bounces',
+  homing: 'Homing',
+  splash: 'Blast',
+  echo: 'Repeats',
+  wave: 'Waves',
+  cluster: 'Extra strikes',
+  slow: 'Slow (s)',
+}
+
+// A weapon has its base level, one level per upgrade and a last level that awakens it
+const maxLevel = (def: UpgradeDef) =>
+  def.kind === 'weapon' ? def.upgrades.length + 2 : def.maxLevel
+
+export const isAwakened = (def: WeaponDef, level: number) => level > def.upgrades.length + 1
+
+export function owned<K extends UpgradeDef['kind']>(levels: Levels, kind: K) {
+  return Object.entries(levels)
+    .map(([id, level]) => ({ id, level, def: UPGRADES[id] }))
+    .filter(
+      (entry): entry is { id: string; level: number; def: DefOf<K> } =>
+        entry.def.kind === kind,
+    )
+}
+
+export function weaponStats(def: WeaponDef, level: number): WeaponStats {
+  const stats = { ...def.base }
+  for (const upgrade of def.upgrades.slice(0, level - 1)) {
+    for (const key of Object.keys(stats) as (keyof WeaponStats)[]) {
+      stats[key] += upgrade[key] ?? 0
+    }
+  }
+  // Awakened: hits harder, reaches further, comes faster and sends one more
+  if (isAwakened(def, level)) {
+    stats.damage *= 1.6
+    stats.size *= 1.25
+    stats.cooldown *= 0.85
+    stats.count += 1
+  }
+  return stats
+}
+
+// Every stat is a multiplier that starts at 1 and grows with owned items
+export function playerStats(levels: Levels) {
+  const stats: Record<StatKey, number> = {
+    damage: 1,
+    cooldown: 1,
+    speed: 1,
+    magnet: 1,
+    maxHp: 1,
+    xpGain: 1,
+    area: 1,
+    armor: 1,
+    regen: 1,
+    shield: 0,
+  }
+  for (const { def, level } of owned(levels, 'item')) {
+    stats[def.stat] += def.perLevel * level
+  }
+  return stats
+}
+
+export const maxHpOf = (levels: Levels) =>
+  PLAYER.maxHp * playerStats(levels).maxHp
+
+export const maxShieldOf = (levels: Levels) => playerStats(levels).shield
+
+function formatChange(key: string, value: number, asPercent: boolean) {
+  const sign = value > 0 ? '+' : ''
+  const amount = asPercent ? `${Math.round(value * 100)}%` : Number(value.toFixed(2))
+  return `${sign}${amount} ${LABEL[key]}`
+}
+
+function describe(def: UpgradeDef, level: number) {
+  if (level === 1) return def.description
+  if (def.kind === 'weapon' && isAwakened(def, level)) {
+    return `Awakened: +60% damage, +25% reach, 15% faster, one more. Needs ${UPGRADES[def.evolve].name}.`
+  }
+
+  const upgrade = def.kind === 'weapon' ? def.upgrades[level - 2] : undefined
+  if (upgrade?.note) return upgrade.note
+
+  const changes =
+    def.kind === 'weapon' ? (upgrade as Record<string, number>) : { [def.stat]: def.perLevel }
+
+  return Object.entries(changes)
+    .map(([key, value]) =>
+      formatChange(key, value, def.kind === 'item' && def.stat !== 'shield'),
+    )
+    .join(', ')
+}
+
+// Upgrades that can still be offered: owned and not maxed, or new with a free slot
+function canOffer(id: string, def: UpgradeDef, levels: Levels, classId: string) {
+  // A hero is only ever offered its own weapons
+  if (def.kind === 'weapon' && !CLASSES[classId].weapons.includes(id)) return false
+  const level = levels[id] ?? 0
+  // Awakening needs the paired item, held at any level
+  if (def.kind === 'weapon' && level === def.upgrades.length + 1 && !levels[def.evolve]) return false
+  const hasSlot = owned(levels, def.kind).length < SLOTS[def.kind]
+  return level < maxLevel(def) && (level > 0 || hasSlot)
+}
+
+// A card that restores health instead of upgrading anything
+export const HEAL_CARD: Card = {
+  id: 'heal',
+  kind: 'heal',
+  name: 'Healing Draught',
+  icon: 'icon-heal',
+  level: 0,
+  description: `Restore ${CRATE.healAmount * 100}% of max HP`,
+}
+
+// Picking it levels up one random upgrade that is still on offer
+export const RANDOM_CARD: Card = {
+  id: 'random',
+  kind: 'random',
+  name: 'Mystery',
+  icon: 'icon-random',
+  level: 0,
+  description: 'Upgrade one random skill',
+}
+
+// Sometimes swaps the last upgrade card for the mystery one
+export function withMystery(cards: Card[]) {
+  if (cards.length < 2 || random() >= MYSTERY_CHANCE) return cards
+  return [...cards.slice(0, -1), RANDOM_CARD]
+}
+
+export function rollCards(levels: Levels, count: number, classId: string): Card[] {
+  const pool = Object.entries(UPGRADES).filter(([id, def]) =>
+    canOffer(id, def, levels, classId),
+  )
+
+  return shuffle(pool)
+    .slice(0, count)
+    .map(([id, def]) => {
+      const level = (levels[id] ?? 0) + 1
+      return {
+        id,
+        kind: def.kind,
+        name: def.kind === 'weapon' && isAwakened(def, level) ? `Awakened ${def.name}` : def.name,
+        icon: def.icon,
+        level,
+        description: describe(def, level),
+      }
+    })
+}
