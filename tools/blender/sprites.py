@@ -406,10 +406,7 @@ def player():
     steel, dark, red = C('#aab3bd', 0.4), C('#4a525c'), C('#b3262e')
     skin, leather, gold = C('#e0b48c'), C('#5a3a22'), C('#d4a93a', 0.4)
     o = figure(skin, steel, dark, steel, head=0.44, limb=0.2, holds=-1)
-    face = C('#0c0a18', 0.9)
-    o.append(prim('sphere', (0, 0.04, 1.08), (0.6, 0.56, 0.5), m=steel))       # helmet, a big smooth dome
-    o.append(prim('taper', (0, 0.0, 0.98), (0.62, 0.58, 0.06), m=gold, verts=18, top=0.85))   # helmet rim
-    o.append(prim('sphere', (0, -0.27, 1.0), (0.32, 0.06, 0.15), m=face))      # dark visor
+    o.append(prim('sphere', (0, 0.04, 1.1), (0.52, 0.48, 0.36), m=steel))      # helmet
     o.append(prim('cube', (0, 0.02, 1.33), (0.07, 0.44, 0.16), m=red))         # crest
     o.append(prim('cube', (0, 0.2, 0.62), (0.5, 0.08, 0.72), (-4, 0, 0), m=red))  # cape
     o.append(prim('cube', (0, 0, 0.46), (0.54, 0.34, 0.08), m=leather))        # belt
@@ -427,7 +424,7 @@ def player():
     o.append(swing(prim('cyl', (0.46, -0.16, 0.62), (0.44, 0.44, 0.07), (90, 0, 0), m=dark, verts=20), -1, 0.87))
     o.append(swing(prim('cyl', (0.46, -0.2, 0.62), (0.34, 0.34, 0.05), (90, 0, 0), m=red, verts=20), -1, 0.87))
     o.append(swing(prim('sphere', (0.46, -0.24, 0.62), (0.1, 0.06, 0.1), m=gold, verts=8), -1, 0.87))
-    o += eyes(1.0, -0.31, 0.08, 0.04, '#ffe9a0', 4)
+    o += eyes(1.0, -0.2, 0.09, 0.05, '#20161a', 0)
     return o
 
 
@@ -603,15 +600,11 @@ def archer():
     green, dark, leather = C('#3f7a3a', 0.9), C('#2a5226', 0.9), C('#6a4a2a')
     skin, wood, steel = C('#e0b48c'), C('#8a5a2a'), C('#cfd6dd', 0.3)
     o = figure(skin, green, leather, green, head=0.44, limb=0.16, holds=-1)
-    face = C('#0c0a18', 0.9)
-    o.append(prim('sphere', (0, 0.04, 1.08), (0.62, 0.58, 0.5), m=dark))                         # hood, a big smooth dome
-    o.append(prim('taper', (0, 0.0, 0.98), (0.66, 0.62, 0.06), m=leather, verts=18, top=0.85))   # hood rim
-    o.append(prim('sphere', (0, -0.27, 1.0), (0.32, 0.06, 0.15), m=face))                        # dark face
-    o.append(prim('sphere', (0, -0.18, 0.86), (0.44, 0.3, 0.2), m=green))                        # scarf
+    o.append(prim('sphere', (0, 0.04, 1.08), (0.56, 0.52, 0.4), m=dark))                         # hood
     o.append(prim('cone', (0, 0.18, 1.12), (0.3, 0.3, 0.5), (-70, 0, 0), m=dark, verts=8))        # hood tail
     o.append(prim('cube', (0, 0.0, 0.46), (0.54, 0.34, 0.08), m=leather))                        # belt
     o.append(prim('cube', (0, -0.2, 0.7), (0.5, 0.04, 0.06), m=leather))                         # strap
-    o += eyes(1.0, -0.31, 0.08, 0.04, '#ffe9a0', 4)
+    o += eyes(1.0, -0.2, 0.09, 0.05, '#20161a', 0)
     # A quiver full of arrows on the back
     o.append(prim('cyl', (0.16, 0.26, 0.7), (0.2, 0.2, 0.7), (-14, 0, 8), m=leather, verts=8))
     for k in (-1, 0, 1):
