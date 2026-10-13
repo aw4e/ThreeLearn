@@ -165,9 +165,12 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
           '#include <begin_vertex>',
           [
             'vec3 transformed = vec3(position);',
-            `float swung = aSwing.x * sin(aGait.x) * aGait.y * ${SWING.toFixed(2)};`,
+            // Something carried upright, like a bow, moves with the hand and never turns
+            'bool carried = abs(aSwing.x) <= 0.1 && aSwing.x != 0.0;',
+            'float arm = carried ? sign(aSwing.x) : aSwing.x;',
+            `float swung = arm * sin(aGait.x) * aGait.y * ${SWING.toFixed(2)};`,
             // Arms raise, slam down and settle while a swing plays
-            'if (aSwing.y >= 0.8 && aGait.z >= 0.0 && abs(aSwing.x) > 0.1) {',
+            'if (aSwing.y >= 0.8 && aGait.z >= 0.0) {',
             '  float mode = floor(aGait.z);',
             '  float t = aGait.z - mode;',
             '  if (mode < 0.5) swung = -2.5 * smoothstep(0.0, 0.45, t) + 2.2 * smoothstep(0.45, 0.6, t) + 0.3 * smoothstep(0.6, 1.0, t);',
@@ -182,7 +185,13 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
             `    float flex = max(0.0, -aSwing.x * cos(aGait.x)) * aGait.y * ${KNEE.toFixed(2)};`,
             '    transformed = turnX(transformed, aSwing.z, aSwing.w, flex);',
             '  }',
-            '  transformed = turnX(transformed, aSwing.y, aSwing.w, swung);',
+            '  if (carried) {',
+            // The hand sits about half a unit below the shoulder; the bow goes where the hand goes
+            '    vec3 hand = vec3(0.0, aSwing.y - 0.45, aSwing.w);',
+            '    transformed += turnX(hand, aSwing.y, aSwing.w, swung) - hand;',
+            '  } else {',
+            '    transformed = turnX(transformed, aSwing.y, aSwing.w, swung);',
+            '  }',
             // A leg is picked up while it swings forward and put down again, so a step reads from the front too
             `  if (aSwing.y < 0.5) transformed.y += max(0.0, -aSwing.x * cos(aGait.x)) * aGait.y * ${LIFT.toFixed(2)};`,
             '}',
