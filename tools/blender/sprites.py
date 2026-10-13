@@ -288,9 +288,9 @@ def player():
     o.append(hold(prim('cube', (-0.38, -0.26, 0.76), (0.07, 0.05, 0.66), (38, 0, 0), m=C('#d8e0e8', 0.25)), 1, 0.87))   # blade
     o.append(hold(prim('cube', (-0.38, -0.1, 0.5), (0.26, 0.06, 0.06), (38, 0, 0), m=gold), 1, 0.87))                    # guard
     o.append(hold(prim('cube', (-0.38, -0.04, 0.42), (0.06, 0.06, 0.16), (38, 0, 0), m=leather), 1, 0.87))               # grip
-    o.append(prim('cyl', (0.46, -0.16, 0.62), (0.44, 0.44, 0.07), (90, 0, 0), m=dark, verts=20))
-    o.append(prim('cyl', (0.46, -0.2, 0.62), (0.34, 0.34, 0.05), (90, 0, 0), m=red, verts=20))
-    o.append(prim('sphere', (0.46, -0.24, 0.62), (0.1, 0.06, 0.1), m=gold, verts=8))
+    o.append(swing(prim('cyl', (0.46, -0.16, 0.62), (0.44, 0.44, 0.07), (90, 0, 0), m=dark, verts=20), -1, 0.87))
+    o.append(swing(prim('cyl', (0.46, -0.2, 0.62), (0.34, 0.34, 0.05), (90, 0, 0), m=red, verts=20), -1, 0.87))
+    o.append(swing(prim('sphere', (0.46, -0.24, 0.62), (0.1, 0.06, 0.1), m=gold, verts=8), -1, 0.87))
     o += eyes(1.0, -0.2, 0.09, 0.05, '#20161a', 0)
     return o
 
@@ -420,10 +420,10 @@ def elite():
     o.append(hold(prim('cube', (-0.42, -0.1, 0.5), (0.28, 0.06, 0.06), (38, 0, 0), m=gold), 1, 0.87))
     o.append(hold(prim('cube', (-0.42, -0.04, 0.42), (0.06, 0.06, 0.16), (38, 0, 0), m=C('#3a2a1c')), 1, 0.87))
     # The shield is strapped to the right arm, not hung on the chest
-    o.append(hold(prim('cyl', (0.5, -0.2, 0.64), (0.62, 0.62, 0.07), (90, 0, 0), m=steel, verts=8), -1, 0.87))   # shield
-    o.append(hold(prim('cyl', (0.5, -0.24, 0.64), (0.52, 0.52, 0.05), (90, 0, 0), m=black, verts=8), -1, 0.87))
-    o.append(hold(prim('cube', (0.5, -0.27, 0.64), (0.07, 0.03, 0.42), m=gold), -1, 0.87))
-    o.append(hold(prim('cube', (0.5, -0.27, 0.64), (0.42, 0.03, 0.07), m=gold), -1, 0.87))
+    o.append(swing(prim('cyl', (0.5, -0.2, 0.64), (0.62, 0.62, 0.07), (90, 0, 0), m=steel, verts=8), -1, 0.87))   # shield
+    o.append(swing(prim('cyl', (0.5, -0.24, 0.64), (0.52, 0.52, 0.05), (90, 0, 0), m=black, verts=8), -1, 0.87))
+    o.append(swing(prim('cube', (0.5, -0.27, 0.64), (0.07, 0.03, 0.42), m=gold), -1, 0.87))
+    o.append(swing(prim('cube', (0.5, -0.27, 0.64), (0.42, 0.03, 0.07), m=gold), -1, 0.87))
     return o
 
 
