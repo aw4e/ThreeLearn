@@ -15,7 +15,7 @@ import { EntityLayer, SpriteLayer } from './EntityLayer'
 import type { Look } from './EntityLayer'
 import { CLASSES } from '../data/classes'
 import { BeamLayer } from './BeamLayer'
-import { arrowFall, bannerLook, corpseLook, blastLook, markLook, poolLook, slashLook, steadyLook, waveLook } from './effects'
+import { arrowFall, bannerLook, corpseLook, haloLook, blastLook, markLook, poolLook, slashLook, steadyLook, waveLook } from './effects'
 import { meteorPose } from '../game/meteor'
 import { Ground } from './Ground'
 import { HealthBars } from './HealthBars'
@@ -248,11 +248,23 @@ export function Scene() {
           key={`gone-${name}`}
           name={name}
           size={1.3}
+          ghost
           fly={{ height: 0, grounded: true, spin: 7, look: corpseLook }}
           source={() => world.corpses.filter((c) => c.sprite === name)}
           max={80}
         />
       ))}
+      <SpriteLayer
+        name="fx-wave"
+        flat={0}
+        soft
+        tinted
+        size={0.9}
+        animate={haloLook}
+        source={() => world.corpses}
+        color="#ffd84a"
+        max={80}
+      />
       <EntityLayer
         source={() => world.particles}
         color="white"

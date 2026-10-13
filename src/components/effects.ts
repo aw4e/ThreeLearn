@@ -33,6 +33,13 @@ export const corpseLook = (corpse: Corpse): Look => {
   return { scale: Math.max(0.01, (1 - t) ** 0.8), lift: corpse.radius * 9 * t * t }
 }
 
+// A halo floats over a defeated enemy so it can be told apart from the living, and fades as it is drawn up with it
+export const haloLook = (corpse: Corpse): Look => {
+  const t = Math.min(1, corpse.age / corpse.span)
+  const bob = Math.sin(corpse.age * 9) * corpse.radius * 0.08
+  return { scale: Math.max(0.01, (1 - t) ** 0.8), lift: corpse.radius * (2.3 + 9 * t * t) + bob, fade: Math.min(1, (1 - t) * 3) }
+}
+
 // A banner or trap: fades in, stays steady and fades out, turning slowly
 export const steadyLook = (zone: Timed): Look => {
   const rise = Math.min(1, zone.age / 0.3)

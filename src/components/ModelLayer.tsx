@@ -15,6 +15,8 @@ interface ModelLayerProps {
   name: string
   // Casts a shadow shaped like the model, laid on the ground away from the light
   shadow?: boolean
+  // Drawn in grey, for what has died
+  ghost?: boolean
   source: () => Body[]
   max: number
   // Drawn size relative to the body, the same scale a sprite of this body would get
@@ -153,7 +155,7 @@ function shadowPatch(shader: WebGLProgramParametersWithUniforms) {
 
 // Draws every body as a lit 3D model that turns smoothly towards where it walks and
 // swings its limbs while it moves. A dark shell around it gives the outline.
-export function ModelLayer({ name, source, max, size = 1, fly, attacker, shadow }: ModelLayerProps) {
+export function ModelLayer({ name, source, max, size = 1, fly, attacker, shadow, ghost }: ModelLayerProps) {
   const gltf = useLoader(GLTFLoader, modelUrl(name))
   const model = useMemo(() => build(gltf.scene), [gltf])
   const body = useRef<InstancedMesh>(null!)
@@ -163,7 +165,7 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker, shadow 
   const gait = useMemo(() => new Float32Array(max * 3), [max])
 
   const patch = useMemo(
-    () => (outline: boolean) => (shader: WebGLProgramParametersWithUniforms) => {
+    () => (outline: boolean, grey = false) => (shader: WebGLProgramParametersWithUniforms) => {
       shader.vertexShader = shader.vertexShader
         .replace(
           '#include <common>',
@@ -230,6 +232,11 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker, shadow 
       if (!outline) {
         shader.fragmentShader = shader.fragmentShader
           .replace('#include <common>', ['#include <common>', 'varying float vGlow;'].join('\n'))
+          // What has died is drawn in grey
+          .replace(
+            '#include <color_fragment>',
+            grey ? '#include <color_fragment>\ndiffuseColor.rgb = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * 0.85 + vec3(0.04);' : '#include <color_fragment>',
+          )
           .replace(
             'vec3 totalEmissiveRadiance = emissive;',
             'vec3 totalEmissiveRadiance = emissive + vColor.rgb * vGlow;',
@@ -350,8 +357,8 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker, shadow 
         <meshLambertMaterial
           vertexColors
           toneMapped={false}
-          onBeforeCompile={patch(false)}
-          customProgramCacheKey={() => 'model'}
+          onBeforeCompile={patch(false, ghost)}
+          customProgramCacheKey={() => (ghost ? 'model-ghost' : 'model')}
         />
       </instancedMesh>
       <instancedMesh ref={shell} args={[model.geometry, undefined, max]} frustumCulled={false}>
