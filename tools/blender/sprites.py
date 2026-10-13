@@ -30,6 +30,9 @@ OUT = os.path.abspath(arg('--out', 'public/sprites'))
 GLB = arg('--glb')   # a folder: export the walking characters there as 3D models instead of rendering
 ONLY = arg('--only')
 ONLY = set(ONLY.split(',')) if ONLY else None
+# Inspection: render at another size, and from several turns about the vertical axis (degrees), to check a model from every side
+RES = int(arg('--res', 0))
+TURNS = [float(t) for t in arg('--turn', '').split(',') if t] or [None]
 os.makedirs(OUT, exist_ok=True)
 
 # The game draws sprites on quads that already tilt to face its camera, so a sprite is
@@ -202,19 +205,40 @@ def eyes(z, y, spread, size, color, glow=6.0):
 
 
 def figure(skin, body, legs, arms, head=0.46, bulk=1.0, hunch=0, limb=0.17, holds=0):
-    """Chunky humanoid: legs, torso, arms and a big head, standing on z = 0."""
+    """Chunky humanoid: legs, torso, arms with an elbow, a wrist and a hand with fingers, and a big head, standing on z = 0."""
     parts = []
     for sx in (-1, 1):
         parts.append(swing(prim('cyl', (sx * 0.14 * bulk, 0, 0.34), (limb + 0.01, limb + 0.01, 0.24), m=legs, verts=10), sx, 0.44))   # thigh
         parts.append(swing(prim('sphere', (sx * 0.14 * bulk, 0, 0.22), (limb + 0.01, limb + 0.01, limb + 0.01), m=legs, verts=8), sx, 0.44))   # knee
-        parts.append(knee(prim('cyl', (sx * 0.14 * bulk, 0, 0.1), (limb, limb, 0.22), m=legs, verts=10), sx, 0.44, 0.22))   # shin
+        parts.append(knee(prim('cyl', (sx * 0.14 * bulk, 0, 0.1), (limb - 0.01, limb - 0.01, 0.22), m=legs, verts=10), sx, 0.44, 0.22))   # shin, a little slimmer
         grip = hold if sx == holds else swing   # the arm that carries a weapon stays steadier
-        parts.append(grip(prim('cyl', (sx * 0.34 * bulk, 0, 0.66), (limb - 0.02, limb - 0.02, 0.42), (0, sx * 10, 0), m=arms, verts=10), -sx, 0.87))
-        parts.append(grip(prim('sphere', (sx * 0.38 * bulk, 0, 0.42), (limb, limb, limb), m=arms, verts=8), -sx, 0.87))   # hands
-    parts.append(prim('sphere', (0, 0, 0.64), (0.52 * bulk, 0.36, 0.46), (hunch, 0, 0), m=body))
+
+        def arm(part, grip=grip, sx=sx):
+            return grip(part, -sx, 0.87)
+
+        def at(z, sx=sx):
+            # The arm leans out a little, so lower down it sits a little further from the body
+            return sx * (0.34 + (0.66 - z) * 0.176) * bulk
+
+        lean = (0, sx * 10, 0)
+        parts.append(arm(prim('cyl', (at(0.76), 0, 0.76), (limb - 0.01, limb - 0.01, 0.24), lean, m=arms, verts=10)))             # upper arm
+        parts.append(arm(prim('sphere', (at(0.66), 0, 0.66), (limb - 0.01, limb - 0.01, limb - 0.01), m=arms, verts=8)))           # elbow
+        parts.append(arm(prim('cyl', (at(0.555), 0, 0.555), (limb - 0.035, limb - 0.035, 0.22), lean, m=arms, verts=10)))          # forearm, slimmer
+        parts.append(arm(prim('cyl', (at(0.45), 0, 0.45), (limb - 0.02, limb - 0.02, 0.05), lean, m=skin, verts=8)))               # wrist
+        # The hand: a flat palm, three short fingers curled round whatever it holds, and a thumb on the inside
+        hx = at(0.4)
+        parts.append(arm(prim('sphere', (hx, -0.01, 0.4), (limb * 1.35, limb * 0.9, limb * 1.25), m=skin, verts=8)))               # palm
+        for k in (-1, 0, 1):
+            parts.append(arm(prim('cyl', (hx + k * limb * 0.46, -limb * 0.35, 0.3), (limb * 0.38, limb * 0.38, limb * 0.8), (28, 0, 0), m=skin, verts=6)))   # finger
+        parts.append(arm(prim('cyl', (hx - sx * limb * 0.78, -limb * 0.4, 0.38), (limb * 0.3, limb * 0.3, limb * 0.7), (35, sx * 30, 0), m=skin, verts=6)))   # thumb
+    # Chest and a narrower waist, so the body has a shape and not just one egg
+    parts.append(prim('sphere', (0, 0, 0.7), (0.52 * bulk, 0.36, 0.36), (hunch, 0, 0), m=body))
+    parts.append(prim('sphere', (0, 0, 0.5), (0.42 * bulk, 0.3, 0.32), (hunch * 0.5, 0, 0), m=body))
     for sx in (-1, 1):
-        parts.append(prim('sphere', (sx * 0.28 * bulk, 0, 0.84), (limb * 2.0, limb * 2.0, limb * 1.7), m=arms, verts=8))   # shoulder joins arm to body
+        parts.append(prim('sphere', (sx * 0.28 * bulk, 0, 0.84), (limb * 1.7, limb * 1.6, limb * 1.4), m=arms, verts=8))   # shoulder joins arm to body
     parts.append(prim('sphere', (0, -0.02, 1.0 - hunch * 0.004), (head, head * 0.95, head), m=skin))
+    for sx in (-1, 1):
+        parts.append(prim('sphere', (sx * head * 0.5, 0.02, 1.0 - hunch * 0.004), (0.07, 0.05, 0.1), m=skin, verts=6))   # ears
     return parts
 
 
@@ -1534,21 +1558,26 @@ for name, (build, res) in ASSETS.items():
         continue
     if not GLB and (name in DIRECTIONAL or name in FLYERS - {'icon-meteor'}):
         continue
-    build()
-    if GLB:
-        os.makedirs(GLB, exist_ok=True)
-        bpy.ops.object.select_all(action='DESELECT')
-        for o in scene.objects:
-            if o.type == 'MESH':
-                o.select_set(True)
-        bpy.ops.export_scene.gltf(filepath=os.path.join(os.path.abspath(GLB), name + '.glb'), export_format='GLB',
-                                  use_selection=True, export_apply=True, export_yup=True,
-                                  export_cameras=False, export_lights=False)
-        clear()
-        print('exported', name)
+    if not GLB:
+        for turn in TURNS:
+            build()
+            if turn is not None:
+                group([o for o in made if o.parent is None], rot=(0, 0, turn))
+            frame(cam, RES or res)
+            suffix = '' if turn is None else '_t%d' % turn
+            scene.render.filepath = os.path.join(OUT, name + suffix + '.png')
+            bpy.ops.render.render(write_still=True)
+            clear()
+            print('rendered', name + suffix)
         continue
-    frame(cam, res)
-    scene.render.filepath = os.path.join(OUT, name + '.png')
-    bpy.ops.render.render(write_still=True)
+    build()
+    os.makedirs(GLB, exist_ok=True)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in scene.objects:
+        if o.type == 'MESH':
+            o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(os.path.abspath(GLB), name + '.glb'), export_format='GLB',
+                              use_selection=True, export_apply=True, export_yup=True,
+                              export_cameras=False, export_lights=False)
     clear()
-    print('rendered', name)
+    print('exported', name)
