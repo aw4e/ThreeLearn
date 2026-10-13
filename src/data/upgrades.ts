@@ -105,14 +105,14 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   orb: weapon({
     name: "Rune Boulder",
     icon: 'icon-orb',
-    description: 'Heaves a slow boulder at the toughest enemy in range. It rolls through the crowd.',
+    description: 'Heaves a slow boulder at the toughest enemy in range. It shatters on impact and hurts the crowd around it.',
     behavior: 'projectile',
     evolve: 'area',
-    base: { damage: 5, cooldown: 1.6, count: 1, size: 0.5, speed: 6 },
+    base: { damage: 5, cooldown: 1.6, count: 1, size: 0.35, speed: 7, splash: 1.3 },
     upgrades: [
       { damage: 2 },
       { count: 1 },
-      { splash: 2, note: 'Boulders shatter on impact' },
+      { splash: 1, note: 'A wider shatter' },
       { cooldown: -0.3 },
       { damage: 3 },
       { splash: 1, count: 1, note: 'Bigger shatter, one more boulder' },

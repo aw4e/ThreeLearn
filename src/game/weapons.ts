@@ -38,7 +38,7 @@ interface Style {
 
 const STYLES: Record<string, Style> = {
   pulse: { volley: true },
-  orb: { aim: 'strongest', pierce: 4 },
+  orb: { aim: 'strongest' },
   arrow: { ramp: 0.8 },
   ricochet: { aim: 'random' },
   barrage: { spread: 0.3, life: 0.7 },
