@@ -337,12 +337,17 @@ def aim(cam, lo, hi, res):
     scene.render.line_thickness = 1.8 * res / 256
 
 
-def frame(cam, res, bust=False):
-    # A portrait is a bust: only the head, shoulders and what is held up count, so the face fills the picture
-    keep = (lambda o: 0.78 < o.matrix_world.translation.z < 1.8 and abs(o.matrix_world.translation.x) < 0.7 and max(o.dimensions) < 1.2) if bust else None
-    lo, hi = measure(cam, keep)
+BUST_SHIFT = {'portrait-knight': -0.3, 'portrait-wizard': 0.0, 'portrait-archer': -0.5}   # the window sits lower for heroes with lower heads
+
+
+def frame(cam, res, bust=None):
+    lo, hi = measure(cam)
     if bust:
-        lo.y -= 0.22 * (hi.y - lo.y)   # room for the chest, which the card fades out
+        shift = BUST_SHIFT.get(bust, 0.0)
+        # Every hero shares one window, from the belt up, so the portraits match in scale: 1.7 wide, centred on the body
+        base = (cam.matrix_world.to_3x3().inverted() @ Vector((0, 0, 0))).y   # the feet, the same for every hero
+        lo = Vector((-0.75, base + 0.5 + shift, lo.z))
+        hi = Vector((0.75, base + 1.95 + shift, hi.z))
     aim(cam, lo, hi, res)
 
 
@@ -1642,7 +1647,7 @@ for name, (build, res) in ASSETS.items():
             build()
             if turn is not None:
                 group([o for o in made if o.parent is None], rot=(0, 0, turn))
-            frame(cam, RES or res, bust=name.startswith('portrait-'))
+            frame(cam, RES or res, bust=name if name.startswith('portrait-') else None)
             suffix = '' if turn is None else '_t%d' % turn
             scene.render.filepath = os.path.join(OUT, name + suffix + '.png')
             bpy.ops.render.render(write_still=True)
