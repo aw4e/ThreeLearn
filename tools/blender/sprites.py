@@ -1443,9 +1443,10 @@ def icon_orb():
 
 
 def fx_boulder():
+    # Centred on the origin, so it rolls about its own middle in flight and does not swing through the ground
     stone, dark, light = C('#7d8084', 0.95), C('#55585d', 0.95), C('#9a9da2', 0.95)
-    return [prim('ico', (0, 0, 0.5), (1.0, 0.95, 0.9), (10, 20, 0), m=stone), prim('ico', (0.28, -0.3, 0.7), (0.5, 0.36, 0.4), m=dark),
-            prim('ico', (-0.3, -0.22, 0.32), (0.4, 0.3, 0.3), m=dark), prim('ico', (-0.1, -0.15, 0.88), (0.46, 0.36, 0.3), m=light)]
+    return [prim('ico', (0, 0, 0), (1.0, 0.95, 0.9), (10, 20, 0), m=stone), prim('ico', (0.28, -0.3, 0.2), (0.5, 0.36, 0.4), m=dark),
+            prim('ico', (-0.3, -0.22, -0.18), (0.4, 0.3, 0.3), m=dark), prim('ico', (-0.1, -0.15, 0.38), (0.46, 0.36, 0.3), m=light)]
 
 
 def icon_blades():
