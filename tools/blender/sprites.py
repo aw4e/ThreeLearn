@@ -567,8 +567,8 @@ def icon_rain():
     # Three fat arrows fall from the cloud on to a marked spot
     for x, tilt in ((-0.5, -10), (0.0, 0), (0.5, 10)):
         parts = [prim('cyl', (0, 0, 0.55), (0.14, 0.14, 0.9), m=wood, verts=6), prim('cone', (0, 0, -0.04), (0.34, 0.26, 0.46), (180, 0, 0), m=steel, verts=4),
-                 prim('cube', (0, 0, 1.02), (0.4, 0.06, 0.26), m=red)]
-        o.append(group(parts, rot=(0, tilt, 0), loc=(x, 0, 0.3 + (0.1 if x == 0 else 0))))
+                 prim('cube', (0, 0, 1.0), (0.26, 0.05, 0.3), m=red)]
+        o.append(group(parts, rot=(0, tilt, 0), loc=(x, -0.5, 0.3 + (0.1 if x == 0 else 0))))   # in front of the cloud
     o.append(prim('torus', (0, 0.05, 0.12), (1.5, 0.5, 0.2), (90, 0, 0), m=ring, verts=24))
     return o
 
