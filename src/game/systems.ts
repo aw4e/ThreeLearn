@@ -31,6 +31,7 @@ import {
   damage,
 } from './combat'
 import type { Point } from './combat'
+import { updateEnemyAttacks } from './enemyfire'
 import { runWeapons } from './weapons'
 import { readAxis } from './input'
 import { meteorPose } from './meteor'
@@ -237,6 +238,8 @@ function moveEnemy(enemy: Enemy, dt: number) {
       moveCharger(enemy, dt)
       break
     default:
+      // Shooters hold their distance
+      if (enemy.def.keep && distance(enemy, world.player) < enemy.def.keep) break
       moveToward(enemy, world.player, enemy.def.speed, dt)
   }
 }
@@ -277,6 +280,11 @@ function moveEnemies(dt: number) {
   const rush = world.enraged ? AGGRO.speed : 1
   enemies.forEach((enemy) => {
     const { x, z } = enemy
+    // A winding-up attacker stands still
+    if ((enemy.pause ?? 0) > 0) {
+      enemy.pause = Math.max(0, enemy.pause! - dt)
+      return
+    }
     const slowed = (enemy.slow ?? 0) > 0
     if (slowed) enemy.slow = Math.max(0, enemy.slow! - dt)
     moveEnemy(enemy, (enemy.def.boss ? dt : dt * rush) * (slowed ? 0.4 : 1))
@@ -559,6 +567,7 @@ export function step(dt: number) {
   spawnWaves(dt)
   spawnCrates(dt)
   moveEnemies(dt)
+  updateEnemyAttacks(dt)
   collide()
   refreshTargets()
   runWeapons(dt)

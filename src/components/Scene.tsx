@@ -297,6 +297,18 @@ export function Scene() {
         source={() => world.zones.filter((zone) => zone.color === COLORS.strike && zone.age < zone.wait)}
         max={MAX_EFFECTS}
       />
+      <SpriteLayer
+        name="fx-strike"
+        flat={0.07}
+        soft
+        additive
+        size={1.1}
+        animate={markLook}
+        source={() => world.hazards}
+        color="white"
+        max={MAX_EFFECTS}
+      />
+      <EntityLayer source={() => world.shots} color="white" max={300} />
       <Hero />
       {/* A ring on the ground keeps the hero findable when a crowd covers it */}
       <SpriteLayer

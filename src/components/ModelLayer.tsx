@@ -89,7 +89,7 @@ const modelUrl = (name: string) => `${import.meta.env.BASE_URL}models/${name}.gl
 
 // Limbs are exported with names like knee|p|44|22|7: which way they swing, the height they turn
 // about and the height they bend at, if they bend, in hundredths
-const SWING_NAME = /^(swing|knee|hold)\|([pm])\|(\d+)\|(\d+)\|(-?\d+)\|/
+const SWING_NAME = /^(swing|knee|hold|aim)\|([pm])\|(\d+)\|(\d+)\|(-?\d+)\|/
 
 // Folds every part of a model into one mesh. Each vertex keeps its color, how much it glows
 // and the limb swing it belongs to, so a whole crowd draws in a single call.
@@ -110,7 +110,7 @@ function build(root: Object3D) {
     if (limb) {
       for (let i = 0; i < n; i++) {
         // A held weapon keeps its arm mostly steady, so it only swings a third as far
-        swing[i * 4] = (limb[2] === 'p' ? 1 : -1) * (limb[1] === 'hold' ? 0.3 : 1)
+        swing[i * 4] = (limb[2] === 'p' ? 1 : -1) * (limb[1] === 'hold' ? 0.3 : limb[1] === 'aim' ? 0.05 : 1)
         swing[i * 4 + 1] = Number(limb[3]) / 100
         swing[i * 4 + 2] = Number(limb[4]) / 100
         // Blender's y runs opposite to the model's depth
@@ -167,7 +167,7 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
             'vec3 transformed = vec3(position);',
             `float swung = aSwing.x * sin(aGait.x) * aGait.y * ${SWING.toFixed(2)};`,
             // Arms raise, slam down and settle while a swing plays
-            'if (aSwing.y >= 0.8 && aGait.z >= 0.0) {',
+            'if (aSwing.y >= 0.8 && aGait.z >= 0.0 && abs(aSwing.x) > 0.1) {',
             '  float mode = floor(aGait.z);',
             '  float t = aGait.z - mode;',
             '  if (mode < 0.5) swung = -2.5 * smoothstep(0.0, 0.45, t) + 2.2 * smoothstep(0.45, 0.6, t) + 0.3 * smoothstep(0.6, 1.0, t);',

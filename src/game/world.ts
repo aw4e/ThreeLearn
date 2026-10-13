@@ -18,6 +18,9 @@ export interface Enemy extends Mortal {
   dash: boolean
   // Seconds left of being slowed
   slow?: number
+  // Cooldowns of its attacks, and seconds it stands still winding one up
+  atk?: number[]
+  pause?: number
 }
 
 export interface Bullet extends Body {
@@ -62,6 +65,23 @@ export interface Zone extends Body {
   minor?: boolean
 }
 
+// A shot fired by an enemy, which hurts the player on touch
+export interface EnemyShot extends Body {
+  vx: number
+  vz: number
+  life: number
+  damage: number
+}
+
+// A marked circle on the ground that hurts the player inside it when its wait is over
+export interface Hazard extends Body {
+  damage: number
+  age: number
+  wait: number
+  span: number
+  done: boolean
+}
+
 // A bolt of lightning drawn for a moment between points
 export interface Beam {
   points: { x: number; z: number }[]
@@ -94,6 +114,8 @@ const createWorld = () => ({
   crates: [] as Mortal[],
   blades: [] as Body[],
   zones: [] as Zone[],
+  shots: [] as EnemyShot[],
+  hazards: [] as Hazard[],
   beams: [] as Beam[],
   later: [] as Later[],
   particles: [] as Particle[],

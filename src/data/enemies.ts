@@ -17,6 +17,9 @@ export interface EnemyDef {
   sides?: number
   // File name in public/sprites, without extension. Without one the shape is drawn.
   sprite?: string
+  // Ranged or area attacks, and how close a shooter lets the player come before it stops walking
+  attacks?: AttackDef[]
+  keep?: number
 }
 
 export const ENEMIES: Record<string, EnemyDef> = {
@@ -174,3 +177,80 @@ export const ENEMIES: Record<string, EnemyDef> = {
     sprite: 'boss-dragon',
   },
 }
+
+// How an enemy hurts the player from a distance, besides touching it:
+// shot - one projectile at the player
+// fan  - count projectiles spread over a short arc at the player
+// ring - count projectiles flying out all around
+// slam - a marked circle around the enemy that hits after a short wait
+// rain - count marked circles on and around the player that hit one after another
+export type AttackKind = 'shot' | 'fan' | 'ring' | 'slam' | 'rain'
+
+export interface AttackDef {
+  kind: AttackKind
+  // Seconds between uses, and how close the player must be for it to be used
+  every: number
+  range: number
+  damage: number
+  count?: number
+  // Projectile speed, projectile size, or the radius of a marked circle
+  speed?: number
+  size?: number
+  color?: string
+}
+
+const FIRE = '#ff6a3a'
+const FROST = '#9fe8ff'
+const ARCANE = '#c060ff'
+const ROCK = '#c8a060'
+
+const ATTACKS: Record<string, AttackDef[]> = {
+  imp: [{ kind: 'shot', every: 2.4, range: 9, damage: 7, speed: 8, size: 0.28, color: FIRE }],
+  wisp: [{ kind: 'shot', every: 2.2, range: 9, damage: 7, speed: 7, size: 0.3, color: '#7ae8c0' }],
+  wraith: [{ kind: 'shot', every: 2.8, range: 10, damage: 10, speed: 6, size: 0.38, color: ARCANE }],
+  cultist: [{ kind: 'fan', every: 3.4, range: 11, damage: 9, count: 3, speed: 7, size: 0.32, color: '#ff3a5a' }],
+  whelp: [{ kind: 'shot', every: 3, range: 9, damage: 12, speed: 8, size: 0.45, color: FIRE }],
+  brute: [{ kind: 'slam', every: 5.5, range: 3, damage: 16, size: 2.4 }],
+  elite: [{ kind: 'slam', every: 6, range: 3, damage: 14, size: 2.2 }],
+  slime: [{ kind: 'slam', every: 6, range: 3, damage: 12, size: 2 }],
+  gargoyle: [{ kind: 'slam', every: 5, range: 3, damage: 14, size: 2 }],
+  'boss-ogre': [
+    { kind: 'slam', every: 5, range: 7, damage: 26, size: 3.6 },
+    { kind: 'rain', every: 9, range: 14, damage: 20, count: 3, size: 1.6 },
+  ],
+  'boss-lich': [
+    { kind: 'fan', every: 3.2, range: 15, damage: 14, count: 5, speed: 7, size: 0.4, color: FROST },
+    { kind: 'rain', every: 7, range: 15, damage: 22, count: 4, size: 1.7 },
+    { kind: 'ring', every: 9, range: 15, damage: 12, count: 14, speed: 5, size: 0.35, color: FROST },
+  ],
+  'boss-demon': [
+    { kind: 'slam', every: 4.5, range: 8, damage: 30, size: 4 },
+    { kind: 'fan', every: 2.8, range: 14, damage: 14, count: 3, speed: 8, size: 0.4, color: FIRE },
+    { kind: 'ring', every: 8, range: 14, damage: 12, count: 16, speed: 5, size: 0.35, color: FIRE },
+  ],
+  'boss-yeti': [
+    { kind: 'slam', every: 4.5, range: 8, damage: 30, size: 4.2 },
+    { kind: 'fan', every: 3, range: 14, damage: 15, count: 3, speed: 8, size: 0.5, color: FROST },
+  ],
+  'boss-golem': [
+    { kind: 'rain', every: 6, range: 15, damage: 24, count: 5, size: 1.6 },
+    { kind: 'slam', every: 5, range: 8, damage: 32, size: 4 },
+    { kind: 'shot', every: 2.4, range: 14, damage: 16, speed: 7, size: 0.5, color: FIRE },
+  ],
+  'boss-troll': [
+    { kind: 'slam', every: 4, range: 8, damage: 32, size: 3.8 },
+    { kind: 'fan', every: 3.2, range: 14, damage: 16, count: 5, speed: 7, size: 0.45, color: ROCK },
+  ],
+  'boss-dragon': [
+    { kind: 'fan', every: 2.6, range: 16, damage: 16, count: 7, speed: 8, size: 0.45, color: FIRE },
+    { kind: 'rain', every: 6, range: 16, damage: 26, count: 6, size: 1.7 },
+    { kind: 'ring', every: 8, range: 16, damage: 14, count: 20, speed: 5.5, size: 0.38, color: FIRE },
+    { kind: 'slam', every: 7, range: 9, damage: 34, size: 4.4 },
+  ],
+}
+
+// Shooters stop and keep their distance instead of walking into the player
+const KEEP: Record<string, number> = { imp: 5, wisp: 5, wraith: 6, cultist: 7 }
+
+for (const [id, attacks] of Object.entries(ATTACKS)) ENEMIES[id].attacks = attacks
+for (const [id, keep] of Object.entries(KEEP)) ENEMIES[id].keep = keep
