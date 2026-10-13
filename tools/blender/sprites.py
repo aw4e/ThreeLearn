@@ -1647,7 +1647,7 @@ for name, (build, res) in ASSETS.items():
             build()
             if turn is not None:
                 group([o for o in made if o.parent is None], rot=(0, 0, turn))
-            frame(cam, RES or res, bust=name if name.startswith('portrait-') else None)
+            frame(cam, RES or res)
             suffix = '' if turn is None else '_t%d' % turn
             scene.render.filepath = os.path.join(OUT, name + suffix + '.png')
             bpy.ops.render.render(write_still=True)
