@@ -132,11 +132,11 @@ def hold(o, sign, pivot):
     return o
 
 
-def slanted(parts, sign, loc, out=28, pivot=0.87):
+def slanted(parts, sign, loc, out=28, pivot=0.87, lean=38):
     """Held blade: parts are modelled upright around the fist, then the whole weapon leans forward and out to its own side."""
     for part in parts:
         hold(part, sign, pivot)
-    return group(parts, rot=(38, -sign * out, 0), loc=loc)
+    return group(parts, rot=(lean, -sign * out, 0), loc=loc)
 
 
 def carry(o, sign, pivot):
@@ -543,10 +543,12 @@ def wizard():
     o.append(prim('cyl', (0, 0.0, 1.29), (0.6, 0.6, 0.07), m=gold, verts=12))                  # hat band
     o.append(prim('cone', (0, -0.22, 0.8), (0.3, 0.2, 0.46), (180, 0, 0), m=white, verts=8))     # beard
     o += eyes(1.02, -0.2, 0.09, 0.05, '#20161a', 0)
-    # A staff in the left fist with a glowing stone on top
-    o.append(hold(prim('cyl', (-0.38, -0.12, 0.85), (0.07, 0.07, 1.7), (14, 0, 0), m=wood, verts=8), 1, 0.87))
-    o.append(hold(prim('ico', (-0.38, -0.46, 1.66), (0.3, 0.3, 0.3), m=blue), 1, 0.87))
-    o.append(hold(prim('torus', (-0.38, -0.46, 1.66), (0.5, 0.5, 0.5), (90, 0, 0), m=gold, verts=12), 1, 0.87))
+    # A staff in the left fist with a glowing stone on top, leaning out and forward and turning with the arm
+    o.append(slanted([
+        prim('cyl', (0, 0, 0.45), (0.07, 0.07, 1.7), m=wood, verts=8),
+        prim('ico', (0, 0, 1.38), (0.3, 0.3, 0.3), m=blue),
+        prim('torus', (0, 0, 1.38), (0.5, 0.5, 0.5), (90, 0, 0), m=gold, verts=12),
+    ], 1, (-0.38, -0.06, 0.42), out=22, lean=20))
     return o
 
 
