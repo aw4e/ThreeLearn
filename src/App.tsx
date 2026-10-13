@@ -8,8 +8,12 @@ import { PerfOverlay } from './components/PerfOverlay'
 import { Scene } from './components/Scene'
 import { StageBanner } from './components/StageBanner'
 import { Screens } from './components/Screens'
+import { CLASSES } from './data/classes'
+import { UPGRADES } from './data/upgrades'
+import { HEAL_CARD, RANDOM_CARD } from './game/upgrades'
 import { bindInput, isTouch } from './game/input'
 import { bindMusic } from './game/music'
+import { preloadIcons } from './game/preload'
 import { useGame } from './game/store'
 
 const PAUSE_KEYS = ['Escape', 'KeyP']
@@ -37,6 +41,14 @@ export default function App() {
   useEffect(bindInput, [])
   useEffect(bindPause, [])
   useEffect(bindMusic, [])
+  useEffect(() => {
+    preloadIcons([
+      ...Object.values(UPGRADES).map((upgrade) => upgrade.icon),
+      ...Object.values(CLASSES).map((hero) => hero.icon),
+      HEAL_CARD.icon,
+      RANDOM_CARD.icon,
+    ])
+  }, [])
 
   return (
     <>
