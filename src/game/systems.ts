@@ -67,12 +67,34 @@ function paint(dt: number) {
   }
 }
 
+// A small puff of dust kicked up under a foot, drifting back from where the walker is heading
+function puff(x: number, z: number, heading: number, size: number, color = '#b8a58a') {
+  if (world.particles.length >= FEEL.maxParticles) return
+  const life = 0.35 + Math.random() * 0.25
+  world.particles.push({
+    x: x + (Math.random() - 0.5) * size,
+    z: z + (Math.random() - 0.5) * size * 0.6,
+    vx: -Math.cos(heading) * 0.6 + (Math.random() - 0.5) * 0.8,
+    vz: -Math.sin(heading) * 0.6 - 0.2 + (Math.random() - 0.5) * 0.8,
+    life, maxLife: life, size, radius: size, color,
+  })
+}
+
+let playerStride = 0
+
 function movePlayer(dt: number) {
   const axis = readAxis()
   const speed = PLAYER.speed * stats().speed
   world.player.x += axis.x * speed * dt
   world.player.z += axis.z * speed * dt
-  if (axis.x || axis.z) world.player.angle = Math.atan2(axis.z, axis.x)
+  if (axis.x || axis.z) {
+    world.player.angle = Math.atan2(axis.z, axis.x)
+    playerStride += speed * dt
+    if (playerStride > 0.9) {
+      playerStride = 0
+      puff(world.player.x, world.player.z + world.player.radius * 0.5, world.player.angle, 0.14)
+    }
+  } else playerStride = 0
 }
 
 function regenerate(dt: number) {
@@ -274,6 +296,8 @@ function separate(crowd: Enemy[]) {
   })
 }
 
+const FLOATERS = new Set(['bat', 'wisp', 'wraith', 'imp', 'whelp', 'boss_dragon', 'boss-dragon', 'boss_lich', 'boss-lich'])
+
 function moveEnemies(dt: number) {
   const { enemies, player } = world
   // Enemies run on a faster clock while a boss is around, the boss itself does not
@@ -288,6 +312,15 @@ function moveEnemies(dt: number) {
     const slowed = (enemy.slow ?? 0) > 0
     if (slowed) enemy.slow = Math.max(0, enemy.slow! - dt)
     moveEnemy(enemy, (enemy.def.boss ? dt : dt * rush) * (slowed ? 0.4 : 1))
+    // Walkers near the hero kick up dust; fliers and ghosts do not touch the ground, and a boss stomps up a bigger cloud
+    if (!FLOATERS.has(enemy.def.sprite ?? '') && distance(enemy, player) < 16) {
+      enemy.stride = (enemy.stride ?? 0) + Math.hypot(enemy.x - x, enemy.z - z)
+      if (enemy.stride > enemy.radius * 2.4) {
+        enemy.stride = 0
+        puff(enemy.x, enemy.z + enemy.radius * 0.4, Math.atan2(enemy.z - z, enemy.x - x), enemy.def.boss ? 0.4 : 0.09 + enemy.radius * 0.12)
+        if (enemy.def.boss) puff(enemy.x, enemy.z + enemy.radius * 0.4, 0, 0.3)
+      }
+    }
     // Sprites face where the enemy is going, and keep the last heading when it stands still
     if (enemy.x !== x || enemy.z !== z) enemy.angle = Math.atan2(enemy.z - z, enemy.x - x)
   })
@@ -554,7 +587,10 @@ function collectGems(dt: number) {
   const xp = collected.reduce((sum, gem) => sum + gem.value, 0)
   const before = game().level
   game().gainXp(xp * stats().xpGain)
-  sfx(game().level > before ? 'levelUp' : 'gem')
+  const leveled = game().level > before
+  sfx(leveled ? 'levelUp' : 'gem')
+  burst(player.x, player.z, leveled ? '#ffe27a' : COLORS.gem, leveled ? 24 : 4)
+  if (leveled) flash(player.x, player.z, 'ring', 2.6)
   world.gems = gems.filter((gem) => !collected.includes(gem))
 }
 
@@ -577,6 +613,7 @@ function damagePlayer(dt: number) {
   world.shake = Math.max(world.shake, FEEL.hitShake)
   world.sinceHit = 0
   game().hurt(capped * stats().armor * dt)
+  if (world.particles.length < FEEL.maxParticles - 6 && Math.random() < 0.25) burst(world.player.x, world.player.z, '#ff5a5a', 2)
   sfx(game().status === 'dead' ? 'death' : 'hurt')
 }
 

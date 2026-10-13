@@ -21,6 +21,8 @@ export interface Enemy extends Mortal {
   // Cooldowns of its attacks, and seconds it stands still winding one up
   atk?: number[]
   pause?: number
+  // Distance walked since the last puff of dust under its feet
+  stride?: number
 }
 
 export interface Bullet extends Body {
