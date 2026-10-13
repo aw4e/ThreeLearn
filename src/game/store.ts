@@ -99,7 +99,8 @@ const freshRun = (seed = 0, classId = DEFAULT_CLASS) => ({
   xp: 0,
   level: 1,
   time: 0,
-  levels: { [CLASSES[classId].start]: 1 } as Levels,
+  // Every hero starts with its weapon and the Loadstone that pulls gems in
+  levels: { [CLASSES[classId].start]: 1, magnet: 1 } as Levels,
   offer: null as Offer | null,
   queue: [] as Pending[],
 })
