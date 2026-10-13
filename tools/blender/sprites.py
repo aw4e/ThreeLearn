@@ -101,16 +101,23 @@ def prim(kind, loc=(0, 0, 0), size=(1, 1, 1), rot=(0, 0, 0), m=None, smooth=None
 _limbs = [0]
 
 
-def _limb_name(kind, sign, pivot, bend):
+def _limb_name(kind, sign, pivot, bend, depth=0.0):
     # A running number keeps every name unique, so Blender never adds its own .001 suffix
     _limbs[0] += 1
-    # Heights are whole hundredths, because the loader strips dots from names
-    return '%s|%s|%d|%d|%d' % (kind, 'p' if sign > 0 else 'm', round(pivot * 100), round(bend * 100), _limbs[0])
+    # Heights are whole hundredths, because the loader strips dots from names. Depth is how far
+    # the joint sits along the way the model faces, which a long animal's legs need: they turn
+    # about their own hip and not about the middle of the body.
+    return '%s|%s|%d|%d|%d|%d' % (kind, 'p' if sign > 0 else 'm', round(pivot * 100), round(bend * 100), round(depth * 100), _limbs[0])
+
+
+def _hip_depth(o, pivot):
+    # Legs hang from a hip at their own position. Arms and held things keep the middle.
+    return o.location.y if (o.parent is None and pivot < 0.8) else 0.0
 
 
 def swing(o, sign, pivot):
     """Tag a limb so the game can swing it while walking: it turns about x at height pivot."""
-    o.name = o.data.name = _limb_name('swing', sign, pivot, 0)
+    o.name = o.data.name = _limb_name('swing', sign, pivot, 0, _hip_depth(o, pivot))
     return o
 
 
@@ -122,7 +129,7 @@ def hold(o, sign, pivot):
 
 def knee(o, sign, hip, bend):
     """Tag the lower leg: it swings with the thigh and also bends at height bend."""
-    o.name = o.data.name = _limb_name('knee', sign, hip, bend)
+    o.name = o.data.name = _limb_name('knee', sign, hip, bend, _hip_depth(o, hip))
     return o
 
 

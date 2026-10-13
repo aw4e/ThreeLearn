@@ -91,7 +91,7 @@ const modelUrl = (name: string) => `${import.meta.env.BASE_URL}models/${name}.gl
 
 // Limbs are exported with names like knee|p|44|22|7: which way they swing, the height they turn
 // about and the height they bend at, if they bend, in hundredths
-const SWING_NAME = /^(swing|knee|hold)\|([pm])\|(\d+)\|(\d+)\|/
+const SWING_NAME = /^(swing|knee|hold)\|([pm])\|(\d+)\|(\d+)\|(-?\d+)\|/
 
 // Folds every part of a model into one mesh. Each vertex keeps its color, how much it glows
 // and the limb swing it belongs to, so a whole crowd draws in a single call.
@@ -108,20 +108,22 @@ function build(root: Object3D) {
     const color = new Float32Array(n * 3)
     for (let i = 0; i < n; i++) material.color.toArray(color, i * 3)
     const limb = SWING_NAME.exec(node.name)
-    const swing = new Float32Array(n * 3)
+    const swing = new Float32Array(n * 4)
     if (limb) {
       for (let i = 0; i < n; i++) {
         // A held weapon keeps its arm mostly steady, so it only swings a third as far
-        swing[i * 3] = (limb[2] === 'p' ? 1 : -1) * (limb[1] === 'hold' ? 0.3 : 1)
-        swing[i * 3 + 1] = Number(limb[3]) / 100
-        swing[i * 3 + 2] = Number(limb[4]) / 100
+        swing[i * 4] = (limb[2] === 'p' ? 1 : -1) * (limb[1] === 'hold' ? 0.3 : 1)
+        swing[i * 4 + 1] = Number(limb[3]) / 100
+        swing[i * 4 + 2] = Number(limb[4]) / 100
+        // Blender's y runs opposite to the model's depth
+        swing[i * 4 + 3] = -Number(limb[5]) / 100
       }
     }
     const kept = new BufferGeometry()
     kept.setAttribute('position', geometry.getAttribute('position'))
     kept.setAttribute('normal', geometry.getAttribute('normal'))
     kept.setAttribute('color', new BufferAttribute(color, 3))
-    kept.setAttribute('aSwing', new BufferAttribute(swing, 3))
+    kept.setAttribute('aSwing', new BufferAttribute(swing, 4))
     kept.setAttribute('aGlow', new Float32BufferAttribute(new Array(n).fill(glows ? Math.min(material.emissiveIntensity, 1.5) : 0), 1))
     parts.push(kept)
   })
@@ -150,10 +152,11 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
           '#include <common>',
           [
             '#include <common>',
-            'attribute vec3 aSwing;',
-            'vec3 turnX(vec3 p, float pivot, float a) {',
+            'attribute vec4 aSwing;',
+            'vec3 turnX(vec3 p, float pivot, float depth, float a) {',
             '  float up = p.y - pivot;',
-            '  return vec3(p.x, pivot + up * cos(a) - p.z * sin(a), up * sin(a) + p.z * cos(a));',
+            '  float along = p.z - depth;',
+            '  return vec3(p.x, pivot + up * cos(a) - along * sin(a), depth + up * sin(a) + along * cos(a));',
             '}',
             'attribute float aGlow;',
             'attribute vec3 aGait;',
@@ -179,9 +182,9 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
             // A lower leg first bends at the knee while its leg swings forward
             '  if (aSwing.z > 0.0) {',
             `    float flex = max(0.0, -aSwing.x * cos(aGait.x)) * aGait.y * ${KNEE.toFixed(2)};`,
-            '    transformed = turnX(transformed, aSwing.z, flex);',
+            '    transformed = turnX(transformed, aSwing.z, aSwing.w, flex);',
             '  }',
-            '  transformed = turnX(transformed, aSwing.y, swung);',
+            '  transformed = turnX(transformed, aSwing.y, aSwing.w, swung);',
             // A leg is picked up while it swings forward and put down again, so a step reads from the front too
             `  if (aSwing.y < 0.5) transformed.y += max(0.0, -aSwing.x * cos(aGait.x)) * aGait.y * ${LIFT.toFixed(2)};`,
             '}',
