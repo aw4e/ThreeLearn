@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { sfx } from '../game/audio'
 import { CAMERA_TILT, FEEL } from '../game/config'
+import { flash } from '../game/enemyfire'
 import { drawX, drawZ, world } from '../game/world'
 import type { Body } from '../game/utils'
 import type { Look } from './EntityLayer'
@@ -257,7 +258,9 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
       gaitAttribute.current.array[i * 3 + 2] = -1
       if (attacker && !b.cast && Math.hypot(b.x - world.player.x, b.z - world.player.z) < b.radius + world.player.radius + 0.4) {
         sfx('swing')
-        b.cast = { kind: 'attack', angle: Math.atan2(world.player.z - b.z, world.player.x - b.x), age: 0 }
+        const toward = Math.atan2(world.player.z - b.z, world.player.x - b.x)
+        b.cast = { kind: 'attack', angle: toward, age: 0 }
+        flash(b.x + Math.cos(toward) * b.radius, b.z + Math.sin(toward) * b.radius, 'slash', Math.max(0.7, b.radius * 1.3), toward)
       }
 
       // Turn a little each frame, so reversing sweeps through every direction in between

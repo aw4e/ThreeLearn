@@ -308,6 +308,28 @@ export function Scene() {
         color="white"
         max={MAX_EFFECTS}
       />
+      <SpriteLayer
+        name="fx-slash"
+        flat={0.9}
+        soft
+        additive
+        size={1.5}
+        animate={slashLook}
+        source={() => world.flashes.filter((f) => f.kind === 'slash')}
+        color="white"
+        max={MAX_EFFECTS}
+      />
+      <SpriteLayer
+        name="fx-wave"
+        flat={0.08}
+        soft
+        additive
+        size={1.4}
+        animate={waveLook}
+        source={() => world.flashes.filter((f) => f.kind === 'ring')}
+        color="white"
+        max={MAX_EFFECTS}
+      />
       <EntityLayer source={() => world.shots} color="white" max={300} />
       <Hero />
       {/* A ring on the ground keeps the hero findable when a crowd covers it */}

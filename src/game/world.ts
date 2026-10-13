@@ -82,6 +82,15 @@ export interface Hazard extends Body {
   done: boolean
 }
 
+// A short flash around an enemy attack: a blade sweep for a bite or swing, a ring for a cast
+export interface Flash extends Body {
+  kind: 'slash' | 'ring'
+  age: number
+  span: number
+  wait: number
+  life: number
+}
+
 // A bolt of lightning drawn for a moment between points
 export interface Beam {
   points: { x: number; z: number }[]
@@ -116,6 +125,7 @@ const createWorld = () => ({
   zones: [] as Zone[],
   shots: [] as EnemyShot[],
   hazards: [] as Hazard[],
+  flashes: [] as Flash[],
   beams: [] as Beam[],
   later: [] as Later[],
   particles: [] as Particle[],

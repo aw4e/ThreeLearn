@@ -24,6 +24,12 @@ function hazard(x: number, z: number, radius: number, damage: number, wait: numb
   world.hazards.push({ x, z, radius, damage, age: 0, wait, span: wait + 0.4, done: false })
 }
 
+// A flash of light at the attacker. Casts show a ring, a bite or swing shows a blade sweep toward the player
+export function flash(x: number, z: number, kind: 'slash' | 'ring', radius: number, angle = 0) {
+  const span = kind === 'slash' ? 0.32 : 0.45
+  world.flashes.push({ x, z, radius, angle, kind, age: 0, span, wait: 0, life: span })
+}
+
 function shoot(enemy: Enemy, attack: AttackDef, angle: number) {
   const speed = attack.speed ?? 7
   world.shots.push({
@@ -43,6 +49,10 @@ function fire(enemy: Enemy, attack: AttackDef) {
   const aim = Math.atan2(player.z - enemy.z, player.x - enemy.x)
   const count = attack.count ?? 1
   enemy.cast = { kind: 'attack', angle: aim, age: 0 }
+  // Sparks in the shot's color and a ring where it leaves the caster, bigger for a slam or a boss
+  const color = attack.color ?? '#ff6a3a'
+  flash(enemy.x, enemy.z, 'ring', Math.max(0.7, enemy.radius * (attack.kind === 'slam' ? 2.2 : 1.4)))
+  burst(enemy.x + Math.cos(aim) * enemy.radius, enemy.z + Math.sin(aim) * enemy.radius, color, attack.kind === 'slam' ? 14 : 6)
 
   switch (attack.kind) {
     case 'shot':
@@ -119,6 +129,7 @@ function moveShots(dt: number) {
       hurtPlayer(shot.damage)
       shot.life = 0
     }
+    if (shot.life <= 0) burst(shot.x, shot.z, shot.color ?? '#ff6a3a', 5)
   }
   world.shots = world.shots.filter((shot) => shot.life > 0)
 }
@@ -131,4 +142,9 @@ export function updateEnemyAttacks(dt: number) {
     if (!h.done && h.age >= h.wait) land(h)
   }
   world.hazards = world.hazards.filter((h) => h.age < h.span)
+  for (const f of world.flashes) {
+    f.age += dt
+    f.life = f.span - f.age
+  }
+  world.flashes = world.flashes.filter((f) => f.life > 0)
 }
