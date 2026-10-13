@@ -380,7 +380,10 @@ def bull():
         o.append(prim('sphere', (sx * 0.07, -0.86, 0.38), (0.07, 0.04, 0.07), m=dark, verts=6))   # nostrils
         o.append(prim('cone', (sx * 0.26, -0.7, 0.52), (0.11, 0.11, 0.48), (0, sx * 16, 0), m=tusk, verts=8))
         o.append(prim('cone', (sx * 0.34, -0.3, 0.86), (0.18, 0.1, 0.24), (0, sx * 36, 0), m=dark, verts=6))
-        o.append(swing(prim('cyl', (sx * 0.3, -0.12, 0.13), (0.24, 0.24, 0.28), m=dark, verts=8), sx, 0.27))
+        for y in (-0.3, 0.55):   # four legs, the diagonal pairs swing together
+            sign = sx if y < 0 else -sx
+            o.append(swing(prim('cyl', (sx * 0.32, y, 0.24), (0.27, 0.27, 0.48), m=hide, verts=8), sign, 0.47))
+            o.append(swing(prim('cyl', (sx * 0.32, y - 0.02, 0.05), (0.3, 0.3, 0.12), m=dark, verts=8), sign, 0.47))   # hoof
         o.append(prim('cube', (sx * 0.2, -0.64, 0.64), (0.16, 0.04, 0.05), (0, 0, sx * -14), m=dark))   # brows
     o += eyes(0.58, -0.66, 0.2, 0.09, '#ff8a1e', 8)
     o.append(prim('cube', (0, 0.0, 1.0), (0.2, 0.7, 0.12), m=orange))                      # mane
