@@ -188,6 +188,9 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
             '  if (carried) {',
             // The hand sits about half a unit below the shoulder; the bow goes where the hand goes
             '    vec3 hand = vec3(0.0, aSwing.y - 0.45, aSwing.w);',
+            // At rest the bow hangs down from the hand; casting lifts it upright as the arm reaches out
+            '    float raised = aGait.z >= 0.0 ? sin(3.14159 * (aGait.z - floor(aGait.z))) : 0.0;',
+            '    transformed = turnX(transformed, hand.y, hand.z, 1.25 * (1.0 - raised));',
             '    transformed += turnX(hand, aSwing.y, aSwing.w, swung) - hand;',
             '  } else {',
             '    transformed = turnX(transformed, aSwing.y, aSwing.w, swung);',

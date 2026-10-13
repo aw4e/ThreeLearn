@@ -464,8 +464,8 @@ def archer():
     # A bow in the left fist: an arc of short pieces and a taut string
     for dz in (-0.5, -0.25, 0.0, 0.25, 0.5):
         bend = 0.1 * (1 - (dz / 0.5) ** 2)
-        o.append(carry(prim('cube', (-0.38, -0.12 - bend, 0.8 + dz), (0.06, 0.06, 0.3), (-28 * dz / 0.5, 0, 0), m=wood), 1, 0.87))
-    o.append(carry(prim('cube', (-0.38, -0.1, 0.8), (0.015, 0.015, 1.05), m=C('#e8e0c8')), 1, 0.87))
+        o.append(carry(prim('cube', (-0.38, -0.12 - bend, 0.43 + dz), (0.06, 0.06, 0.3), (-28 * dz / 0.5, 0, 0), m=wood), 1, 0.87))
+    o.append(carry(prim('cube', (-0.38, -0.1, 0.43), (0.015, 0.015, 1.05), m=C('#e8e0c8')), 1, 0.87))
     return o
 
 
