@@ -4,7 +4,7 @@ import { UPGRADES } from '../data/upgrades'
 import { seedRandom } from './rng'
 import { useGame } from './store'
 import { startRun, step } from './systems'
-import { slotInfo } from './upgrades'
+import { maxHpOf, slotInfo } from './upgrades'
 import { world } from './world'
 
 function setup(hero: string, levels: Record<string, number>, enemies: [string, number, number][]) {
@@ -66,5 +66,14 @@ describe('weapon identity', () => {
     expect(info.lines.join(' ')).toContain('Damage')
     expect(info.next).toBeTruthy()
     expect(slotInfo(UPGRADES.pulse, 4, { pulse: 4 }).perks).toHaveLength(1)
+  })
+
+  it('every hero starts a run at no more than its own maximum health', () => {
+    for (const hero of ['knight', 'wizard', 'archer']) {
+      setup(hero, {}, [])
+      useGame.getState().start(1)
+      const { hp, levels } = useGame.getState()
+      expect(hp).toBeLessThanOrEqual(maxHpOf(levels))
+    }
   })
 })

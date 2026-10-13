@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { CLASSES, DEFAULT_CLASS } from '../data/classes'
-import { CAMERA, CRATE, DEFAULT_KEYS, PLAYER, xpToNext } from './config'
+import { CAMERA, CRATE, DEFAULT_KEYS, xpToNext } from './config'
 import type { Action, Keys } from './config'
 import { HEAL_CARD, maxHpOf, maxShieldOf, rollCards, setHero, withMystery } from './upgrades'
 import { world } from './world'
@@ -85,7 +85,10 @@ interface GameStore {
   choose: (card: Card) => void
 }
 
-const freshRun = (seed = 0, classId = DEFAULT_CLASS) => ({
+const freshRun = (seed = 0, classId = DEFAULT_CLASS) => {
+  // Every hero starts with its weapon and the Loadstone that pulls gems in
+  const levels: Levels = { [CLASSES[classId].start]: 1, magnet: 1 }
+  return {
   seed,
   status: 'playing' as Status,
   stage: 0,
@@ -94,16 +97,17 @@ const freshRun = (seed = 0, classId = DEFAULT_CLASS) => ({
   lastRank: null as number | null,
   kills: 0,
   boss: null as number | null,
-  hp: PLAYER.maxHp,
+  // A hero with less health than the base starts full, not above its own maximum
+  hp: maxHpOf(levels),
   shield: 0,
   xp: 0,
   level: 1,
   time: 0,
-  // Every hero starts with its weapon and the Loadstone that pulls gems in
-  levels: { [CLASSES[classId].start]: 1, magnet: 1 } as Levels,
+  levels,
   offer: null as Offer | null,
   queue: [] as Pending[],
-})
+  }
+}
 
 // Null when everything is maxed and there is nothing to offer
 function buildOffer(pending: Pending, levels: Levels, classId: string): Offer | null {
