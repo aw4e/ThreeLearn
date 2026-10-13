@@ -222,6 +222,14 @@ def fx_wave():
     return rgb, alpha
 
 
+def fx_glow():
+    # A soft white ball with a hot centre, tinted by the game to the color of whatever it is
+    r = disc()
+    alpha = np.clip(1 - r, 0, 1) ** 1.6 * (r < 1)
+    rgb = np.ones((N, N, 3))
+    return rgb, alpha
+
+
 def fx_oil():
     rng = np.random.default_rng(5)
     ys, xs = np.mgrid[0:N, 0:N]
@@ -314,6 +322,6 @@ if ONLY is None:
     save('ground-ember', ember())
     save('ground-swamp', swamp())
     save('ground-keep', keep())
-for name, build in (('fx-wave', fx_wave), ('fx-oil', fx_oil), ('fx-strike', fx_strike), ('fx-slash', fx_slash), ('fx-poison', fx_poison), ('fx-trap', fx_trap)):
+for name, build in (('fx-wave', fx_wave), ('fx-oil', fx_oil), ('fx-strike', fx_strike), ('fx-slash', fx_slash), ('fx-poison', fx_poison), ('fx-trap', fx_trap), ('fx-glow', fx_glow)):
     if ONLY is None or name in ONLY:
         save(name, *build())

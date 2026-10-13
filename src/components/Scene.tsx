@@ -330,7 +330,9 @@ export function Scene() {
         color="white"
         max={MAX_EFFECTS}
       />
-      <EntityLayer source={() => world.shots} color="white" max={300} />
+      {/* An enemy shot is a glow in its own color with a white heart */}
+      <SpriteLayer name="fx-glow" flat={0.8} soft additive tinted size={2.6} source={() => world.shots} color="white" max={300} />
+      <SpriteLayer name="fx-glow" flat={0.82} soft additive size={1.1} source={() => world.shots} color="white" max={300} />
       <Hero />
       {/* A ring on the ground keeps the hero findable when a crowd covers it */}
       <SpriteLayer

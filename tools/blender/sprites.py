@@ -14,6 +14,7 @@ background. Characters face the camera (-Y).
 import bpy
 import os
 import sys
+import math
 from math import degrees, radians
 from mathutils import Vector
 
@@ -914,15 +915,20 @@ def ghoul():
 
 
 def wraith():
-    robe, dark, eye = C('#4a5a8a', 0.9, 0.6), C('#1a1e3a', 0.9), C('#9fe8ff', 0.4, 9)
-    o = [prim('cone', (0, 0, 0.8), (1.1, 0.9, 1.5), (180, 0, 0), m=robe, verts=12), prim('sphere', (0, 0, 1.55), (0.8, 0.7, 0.8), m=dark),
-         prim('sphere', (0, -0.18, 1.5), (0.52, 0.34, 0.5), m=C('#0a0a14', 0.9))]
-    for k, x in enumerate((-0.35, 0, 0.35)):
-        o.append(prim('cone', (x, 0.05, 0.1), (0.2, 0.2, 0.5 + 0.1 * k), (180, 0, 0), m=robe, verts=5))
+    robe, dark, eye = C('#4a5a8a', 0.9, 0.4), C('#1a1e3a', 0.9), C('#9fe8ff', 0.4, 9)
+    sleeve, wisp = C('#3a4876', 0.9, 0.3), C('#cfd8ff', 0.6, 2)
+    o = [prim('cone', (0, 0, 0.8), (1.1, 0.95, 1.5), (180, 0, 0), m=robe, verts=16),
+         prim('sphere', (0, 0, 1.52), (0.82, 0.74, 0.86), m=dark, verts=14),                     # hood
+         prim('sphere', (0, -0.2, 1.48), (0.54, 0.34, 0.5), m=C('#0a0a14', 0.9), verts=12),      # empty face
+         prim('cone', (0, 0.22, 1.5), (0.4, 0.4, 0.5), (-55, 0, 0), m=dark, verts=8)]            # hood tip
+    # A ragged hem: soft tatters round the bottom, each a different length
+    for k in range(8):
+        a = k / 8 * math.tau
+        o.append(prim('cone', (math.cos(a) * 0.46, math.sin(a) * 0.4, 0.14), (0.2, 0.2, 0.34 + 0.12 * ((k * 3) % 4)), (180, 0, 0), m=robe, verts=6))
     for sx in (-1, 1):
-        o.append(prim('cyl', (sx * 0.62, -0.1, 1.0), (0.14, 0.14, 0.7), (0, sx * 28, 0), m=robe, verts=7))
-        o.append(prim('sphere', (sx * 0.8, -0.2, 0.62), (0.2, 0.2, 0.2), m=C('#cfd8ff', 0.6, 2), verts=6))
-    o += eyes(1.52, -0.32, 0.14, 0.1, '#9fe8ff', 10)
+        o.append(prim('cone', (sx * 0.56, -0.12, 0.92), (0.34, 0.3, 0.8), (0, sx * 150, 0), m=sleeve, verts=8))   # wide sleeve
+        o.append(prim('sphere', (sx * 0.8, -0.22, 0.6), (0.22, 0.22, 0.22), m=wisp, verts=8))                    # ghostly hand
+    o += eyes(1.5, -0.34, 0.14, 0.1, '#9fe8ff', 10)
     return o
 
 

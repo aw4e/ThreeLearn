@@ -27,6 +27,8 @@ interface EntityLayerProps {
   soft?: boolean
   // Drawn size relative to the body, for sprites that carry padding
   size?: number
+  // A textured sprite takes the color of each body, for white glows that suit any color
+  tinted?: boolean
   // Glows instead of covering, so an effect fades out by dimming
   additive?: boolean
   // Changes how each body looks over its life
@@ -66,6 +68,7 @@ export function EntityLayer({
   size = 1,
   additive,
   animate,
+  tinted,
 }: EntityLayerProps) {
   const mesh = useRef<InstancedMesh>(null!)
   const fade = useRef<InstancedBufferAttribute>(null!)
@@ -95,6 +98,7 @@ export function EntityLayer({
       mesh.current.setMatrixAt(i, dummy.matrix)
       if (!texture) tint.set(body.color ?? color)
       else if (body.color === FEEL.flashColor) tint.copy(FLASH)
+      else if (tinted) tint.set(body.color ?? color)
       else tint.set('white')
       if (animate) fade.current.array[i] = Math.max(0, look?.fade ?? 1)
       mesh.current.setColorAt(i, tint)
