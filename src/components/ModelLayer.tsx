@@ -48,6 +48,8 @@ const SWING = 0.95
 const KNEE = 1.3
 // One full stride covers this many body radii, so big bodies take long steps and never skate
 const STRIDE = 4
+// The most strides per second a body can take, however fast it moves
+const MAX_CYCLES = 2.6
 // How high a leg is picked up for each step, in model units
 const LIFT = 0.22
 // Thickness of the dark outline, in model units
@@ -236,7 +238,8 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
       b.fz = z
       const target = delta > 0 && moved / delta > 0.4 ? 1 : 0
       b.gait = (b.gait ?? 0) + (target - (b.gait ?? 0)) * Math.min(1, delta * 14)
-      b.walk = (b.walk ?? 0) + (moved / (b.radius * STRIDE)) * TAU
+      // Fast movers like dashing wolves would flicker their legs, so the stride rate has a ceiling
+      b.walk = (b.walk ?? 0) + Math.min(moved / (b.radius * STRIDE), MAX_CYCLES * delta) * TAU
       gaitAttribute.current.array[i * 3] = b.walk
       gaitAttribute.current.array[i * 3 + 1] = b.gait
       gaitAttribute.current.array[i * 3 + 2] = -1
