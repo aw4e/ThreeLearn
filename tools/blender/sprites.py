@@ -412,7 +412,8 @@ def bull():
             o.append(swing(prim('cyl', (sx * 0.32, y - 0.02, 0.05), (0.3, 0.3, 0.12), m=dark, verts=8), sign, 0.47))   # hoof
         o.append(prim('cube', (sx * 0.2, -0.64, 0.64), (0.16, 0.04, 0.05), (0, 0, sx * -14), m=dark))   # brows
     o += eyes(0.58, -0.66, 0.2, 0.09, '#ff8a1e', 8)
-    o.append(prim('cube', (0, 0.0, 1.0), (0.2, 0.7, 0.12), m=orange))                      # mane
+    for k in range(6):   # mane: a row of tufts down the back, tallest at the shoulders
+        o.append(prim('cone', (0, -0.22 + k * 0.17, 0.98 - abs(k - 1.5) * 0.02), (0.2, 0.16, 0.34 - k * 0.025), (-10 + k * 6, 0, 0), m=orange, verts=5))
     o.append(prim('torus', (0, -0.14, 0.62), (0.98, 0.9, 0.7), m=iron, verts=18))          # collar
     for i in range(5):
         a = (i - 2) * 0.17
@@ -451,9 +452,9 @@ def wizard():
     o.append(prim('cone', (0, 0, 0.5), (0.98, 0.84, 0.78), m=robe, verts=14))                    # long robe
     o.append(prim('cyl', (0, 0, 0.18), (0.94, 0.82, 0.06), m=trim, verts=14))                    # hem
     o.append(prim('cube', (0, -0.2, 0.62), (0.34, 0.04, 0.08), m=gold))                          # sash
-    o.append(prim('cyl', (0, 0.0, 1.14), (0.9, 0.9, 0.05), m=trim, verts=14))                    # hat brim
-    o.append(prim('cone', (0.03, 0.02, 1.52), (0.62, 0.62, 0.8), (-8, 0, 6), m=robe, verts=12))  # hat
-    o.append(prim('cyl', (0, -0.02, 1.2), (0.62, 0.62, 0.07), m=gold, verts=12))                 # hat band
+    o.append(prim('cyl', (0, 0.02, 1.25), (0.84, 0.84, 0.05), (-6, 0, 0), m=trim, verts=14))         # hat brim
+    o.append(prim('cone', (0.03, 0.04, 1.63), (0.6, 0.6, 0.8), (-8, 0, 6), m=robe, verts=12))  # hat
+    o.append(prim('cyl', (0, 0.0, 1.29), (0.6, 0.6, 0.07), m=gold, verts=12))                  # hat band
     o.append(prim('cone', (0, -0.22, 0.8), (0.3, 0.2, 0.46), (180, 0, 0), m=white, verts=8))     # beard
     o += eyes(1.02, -0.2, 0.09, 0.05, '#20161a', 0)
     # A staff in the left fist with a glowing stone on top
@@ -496,7 +497,9 @@ def icon_slash():
     blade = [prim('cube', (0, 0, 0.6), (0.14, 0.05, 1.1), m=steel), prim('cone', (0, 0, 1.2), (0.14, 0.05, 0.3), m=steel, verts=4),
              prim('cube', (0, 0, 0.02), (0.5, 0.08, 0.08), m=gold), prim('cyl', (0, 0, -0.2), (0.08, 0.08, 0.34), m=C('#5a3a22'), verts=8)]
     o = [group(blade, rot=(0, 35, 0), loc=(0, 0, 0.4))]
-    o.append(prim('torus', (0, 0.1, 0.55), (1.5, 1.5, 1.5), (90, 0, 0), m=white, verts=24))
+    # Two thin streaks trail behind the cut
+    for dx, dz, len_ in ((-0.55, 0.95, 0.9), (-0.7, 0.6, 0.7)):
+        o.append(prim('cube', (dx, 0.05, dz), (len_, 0.03, 0.05), (0, -35, 0), m=white))
     return o
 
 
@@ -505,8 +508,8 @@ def icon_throw():
     blade = [prim('cube', (0.1, 0, 0.5), (0.9, 0.05, 0.2), m=steel), prim('cone', (0.66, 0, 0.5), (0.2, 0.05, 0.3), (0, 90, 0), m=steel, verts=4),
              prim('cube', (-0.34, 0, 0.5), (0.08, 0.1, 0.5), m=gold)]
     o = [group(blade, rot=(0, -30, 0), loc=(0, 0, 0.1))]
-    for r in (1.3, 1.0):
-        o.append(prim('torus', (0, 0.1, 0.6), (r, r, r), (90, 0, 0), m=C('#9fd0ff', 0.4, 3), verts=24))
+    for dx, dz, len_ in ((-0.9, 0.62, 0.8), (-0.8, 0.38, 0.6)):
+        o.append(prim('cube', (dx, 0.05, dz), (len_, 0.03, 0.05), (0, 30, 0), m=C('#9fd0ff', 0.4, 3)))
     return o
 
 
@@ -608,7 +611,8 @@ def icon_ricochet():
              prim('cone', (0.65, 0, 0.5), (0.2, 0.18, 0.36), (0, 90, 0), m=steel, verts=4),
              prim('cube', (-0.5, 0, 0.5), (0.26, 0.22, 0.03), m=red)]
     o = [group(parts, rot=(0, -50, 0), loc=(0.3, 0, 0.6))]
-    o.append(prim('torus', (-0.4, 0, 0.2), (1.0, 1.0, 1.0), (90, 0, 0), m=white, verts=16))
+    for dx, dz in ((-0.35, 0.1), (-0.15, -0.05)):
+        o.append(prim('ico', (dx, 0, dz), (0.12, 0.12, 0.12), m=white, verts=6))   # spark where it bounced
     return o
 
 
@@ -938,7 +942,7 @@ def imp():
 
 
 def slime():
-    gel, deep, eye = C('#5ad26a', 0.2, 1.6), C('#2a8a3a', 0.3, 1.0), C('#10281a', 0.5)
+    gel, deep, eye = C('#36a046', 0.25, 0.2), C('#1f7a2e', 0.3, 0.1), C('#10281a', 0.5)
     o = [prim('sphere', (0, 0, 0.5), (1.3, 1.2, 1.0), m=gel), prim('sphere', (0, 0.05, 0.38), (0.8, 0.7, 0.5), m=deep)]
     o += eyes(0.62, -0.5, 0.2, 0.14, '#10281a', 0)
     o.append(prim('sphere', (0.35, -0.1, 0.55), (0.14, 0.14, 0.14), m=C('#eaffea', 0.2, 3), verts=6))
@@ -961,9 +965,9 @@ def frog():
 
 def wisp():
     glow, core, trail = C('#7ae8c0', 0.3, 5), C('#ffffff', 0.3, 10), C('#2a8a70', 0.4, 2)
-    o = [prim('ico', (0, 0, 0.9), (0.9, 0.9, 0.9), m=glow), prim('ico', (0, -0.1, 0.92), (0.45, 0.45, 0.45), m=core)]
+    o = [prim('sphere', (0, 0, 0.9), (0.9, 0.9, 0.9), m=glow, verts=14), prim('sphere', (0, -0.1, 0.92), (0.45, 0.45, 0.45), m=core, verts=10)]
     for k, (x, y, z, s) in enumerate(((0, 0.5, 0.75, 0.5), (0.1, 0.9, 0.6, 0.36), (-0.1, 1.2, 0.5, 0.24))):
-        o.append(prim('ico', (x, y, z), (s, s * 1.3, s), m=trail))
+        o.append(prim('sphere', (x, y, z), (s, s * 1.3, s), m=trail, verts=8))
     o += eyes(0.98, -0.4, 0.16, 0.1, '#103a30', 0)
     return o
 
@@ -1358,9 +1362,9 @@ def icon_magnet():
 
 def icon_heart():
     red = C('#d8323c', 0.35)
-    return [prim('sphere', (-0.24, 0, 0.78), (0.62, 0.5, 0.62), m=red), prim('sphere', (0.24, 0, 0.78), (0.62, 0.5, 0.62), m=red),
-            prim('cone', (0, 0, 0.42), (0.98, 0.5, 0.8), (180, 0, 0), m=red, verts=16),
-            prim('ico', (-0.28, -0.22, 0.95), (0.18, 0.1, 0.12), m=C('#ffb0b0', 0.2))]
+    return [prim('sphere', (-0.27, 0, 0.82), (0.76, 0.56, 0.76), m=red), prim('sphere', (0.27, 0, 0.82), (0.76, 0.56, 0.76), m=red),
+            prim('cone', (0, 0, 0.45), (1.2, 0.56, 1.0), (180, 0, 0), m=red, verts=16),
+            prim('ico', (-0.34, -0.26, 1.0), (0.2, 0.1, 0.13), m=C('#ffc8c8', 0.2))]
 
 
 def icon_armor():
