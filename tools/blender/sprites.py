@@ -643,25 +643,14 @@ def icon_trap():
 
 
 def icon_ricochet():
-    steel, wood, red = C('#e4eaf0', 0.2), C('#c8924a'), C('#d83a2a', 0.9)
-    spark, hot = C('#ffd23a', 0.3, 6), C('#ffffff', 0.3, 9)
-    start, bounce, end = (-1.2, 1.3), (-0.2, 0.0), (1.0, 1.3)
-    o = []
-    # One arrow with a kink in it: down from the top left, off the spark, and up to the right
-    for (x0, z0), (x1, z1) in ((start, bounce), (bounce, end)):
-        length = math.hypot(x1 - x0, z1 - z0)
-        o.append(prim('cube', ((x0 + x1) / 2, 0, (z0 + z1) / 2), (length, 0.14, 0.2), (0, -math.degrees(math.atan2(z1 - z0, x1 - x0)), 0), m=wood))
-    o.append(prim('sphere', (bounce[0], 0, bounce[1]), (0.24, 0.24, 0.24), m=wood, verts=8))   # smooths the kink
-    dx, dz = end[0] - bounce[0], end[1] - bounce[1]
-    o.append(group([prim('cone', (0, 0, 0), (0.55, 0.22, 0.8), m=steel, verts=4)], rot=(0, math.degrees(math.atan2(dx, dz)), 0), loc=(end[0] + dx * 0.1, 0, end[1] + dz * 0.1)))
-    sx, sz = bounce[0] - start[0], bounce[1] - start[1]
-    for k in (0.0, 0.16):   # fletching at the tail
-        f = group([prim('cube', (0, 0, 0), (0.5, 0.06, 0.28), m=red)], rot=(0, math.degrees(math.atan2(sx, sz)), 0), loc=(start[0] + sx * k * 0.9 + 0.05, 0, start[1] + sz * k * 0.9))
-        o.append(f)
-    # A spark where it turns
-    for a_ in (35, 145):
-        o.append(streak(bounce[0], bounce[1] - 0.15, 1.1, 0.26, a_, spark, y=0.2))
-    o.append(prim('sphere', (bounce[0], 0.25, bounce[1] - 0.15), (0.3, 0.3, 0.3), m=hot, verts=10))
+    steel, wood, red, ice = C('#e4eaf0', 0.2), C('#c8924a'), C('#d83a2a', 0.9), C('#8fd8ff', 0.3, 7)
+    # The path of a bounce: a swoop down and back up, and the arrow leaving it at the far end
+    o = [crescent(-0.3, 1.0, 1.3, 205, 335, 0.34, ice, thick=0.06, y=0.15)]
+    o.append(prim('sphere', (-0.3 + 1.3 * math.cos(math.radians(205)), 0.15, 1.0 + 1.3 * math.sin(math.radians(205))), (0.22, 0.22, 0.22), m=ice, verts=8))
+    ex, ez = -0.3 + 1.3 * math.cos(math.radians(335)), 1.0 + 1.3 * math.sin(math.radians(335))
+    arrow = [prim('cube', (0, 0, 0.8), (0.16, 0.12, 1.6), m=wood), prim('cone', (0, 0, 1.78), (0.5, 0.2, 0.7), m=steel, verts=4),
+             prim('cube', (0, 0, 0.14), (0.46, 0.06, 0.34), m=red), prim('cube', (0, 0, 0.42), (0.46, 0.06, 0.28), m=red)]
+    o.append(group(arrow, rot=(0, 30, 0), loc=(ex, -0.1, ez)))
     return o
 
 
