@@ -533,14 +533,16 @@ def icon_slash():
 
 
 def icon_throw():
-    steel, edge, gold, ice = C('#e4eaf0', 0.2), C('#9aa8b8', 0.3), C('#d4a93a', 0.35), C('#9fe0ff', 0.4, 5)
-    blade = [prim('cube', (0.2, 0, 0), (1.5, 0.08, 0.36), m=edge), prim('cube', (0.2, -0.03, 0.03), (1.44, 0.08, 0.18), m=steel),
-             prim('cone', (1.18, 0, 0), (0.36, 0.08, 0.5), (0, 90, 0), m=steel, verts=4),
-             prim('cube', (-0.6, 0, 0), (0.16, 0.18, 0.9), m=gold), prim('cyl', (-0.9, 0, 0), (0.15, 0.15, 0.5), (0, 90, 0), m=C('#6a4426'), verts=8)]
-    o = [group(blade, rot=(0, -12, 0), loc=(0.35, 0, 0.55))]
-    # Three tapering streaks of speed behind the blade
-    for dz, length, x in ((0.55, 1.1, -0.95), (0.0, 1.5, -1.2), (-0.55, 1.0, -0.9)):
-        o.append(group([prim('cone', (0, 0, 0), (0.16, 0.06, length), m=ice, verts=4)], rot=(0, -90, 0), loc=(x - length / 2 + 0.3, 0.02, 0.55 + dz)))
+    steel, edge, gold, ice = C('#e4eaf0', 0.2), C('#9aa8b8', 0.3), C('#d4a93a', 0.35), C('#8fd8ff', 0.3, 7)
+    blade = [prim('cube', (0, 0, 0.8), (0.4, 0.1, 1.6), m=edge), prim('cube', (0.04, -0.04, 0.8), (0.2, 0.1, 1.56), m=steel),
+             prim('cone', (0, 0, 1.78), (0.4, 0.1, 0.5), m=steel, verts=4),
+             prim('cube', (0, 0, 0.0), (0.9, 0.2, 0.18), m=gold), prim('cyl', (0, 0, -0.3), (0.16, 0.16, 0.5), m=C('#6a4426'), verts=8),
+             prim('sphere', (0, 0, -0.6), (0.24, 0.24, 0.24), m=gold, verts=8)]
+    # Flying up and to the right, with a trail of shrinking glints behind the grip
+    o = [group(blade, rot=(0, 40, 0), loc=(0.3, -0.2, -0.3))]
+    dx, dz = math.sin(math.radians(40)), math.cos(math.radians(40))
+    for back, size in ((1.1, 0.42), (1.7, 0.3), (2.2, 0.2), (2.6, 0.12)):
+        o.append(prim('sphere', (0.3 - dx * back, -0.2, -0.3 - dz * back + 0.1), (size, size, size), m=ice, verts=10))
     return o
 
 
