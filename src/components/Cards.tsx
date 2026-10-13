@@ -28,7 +28,7 @@ export function Cards() {
                 whileHover={{ y: -10, scale: 1.05 }}
                 whileTap={{ scale: 0.97 }}
                 onClick={() => {
-                  sfx('select')
+                  sfx(card.name.startsWith('Awakened') ? 'awaken' : 'select')
                   choose(card)
                 }}
               >

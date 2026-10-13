@@ -3,7 +3,7 @@ import { persist } from 'zustand/middleware'
 import { CLASSES, DEFAULT_CLASS } from '../data/classes'
 import { CAMERA, CRATE, DEFAULT_KEYS, PLAYER, xpToNext } from './config'
 import type { Action, Keys } from './config'
-import { HEAL_CARD, maxHpOf, maxShieldOf, rollCards, withMystery } from './upgrades'
+import { HEAL_CARD, maxHpOf, maxShieldOf, rollCards, setHero, withMystery } from './upgrades'
 import { world } from './world'
 import type { Card, Levels } from './upgrades'
 
@@ -148,7 +148,10 @@ export const useGame = create<GameStore>()(
       ...freshRun(),
       status: 'menu',
       classId: DEFAULT_CLASS,
-      setClass: (classId) => set({ classId }),
+      setClass: (classId) => {
+        setHero(classId)
+        set({ classId })
+      },
       board: [],
       muted: false,
       volume: 0.8,
@@ -157,7 +160,10 @@ export const useGame = create<GameStore>()(
       reduceEffects: prefersReducedMotion(),
       hintsSeen: false,
 
-      start: (seed) => set((state) => freshRun(seed, state.classId)),
+      start: (seed) => {
+        setHero(useGame.getState().classId)
+        set((state) => freshRun(seed, state.classId))
+      },
 
       toMenu: () => set({ status: 'menu' }),
 

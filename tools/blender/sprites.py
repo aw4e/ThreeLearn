@@ -846,15 +846,6 @@ def icon_orb():
     return o
 
 
-def icon_lance():
-    wood, steel, red = C('#8a5a2a'), C('#b8c0c8', 0.3), C('#b3262e', 0.9)
-    shaft = [prim('cyl', (0, 0, 0), (0.12, 0.12, 1.6), m=wood, verts=8),
-             prim('cone', (0, 0, 0.96), (0.26, 0.2, 0.5), m=steel, verts=4),
-             prim('cyl', (0, 0, 0.66), (0.2, 0.2, 0.1), m=C('#d4a93a', 0.4), verts=8),
-             poly([(0, 0, 0.55), (0.5, 0, 0.45), (0.38, 0, 0.3), (0.5, 0, 0.15), (0, 0, 0.3)], [(0, 1, 2, 3, 4)], red, 0.03)]
-    return [group(shaft, rot=(0, 45, 0), loc=(0, 0, 0.8))]
-
-
 def icon_blades():
     steel, hilt, gold = C('#c8d0d8', 0.25), C('#5a3a22'), C('#d4a93a', 0.4)
     o = []
@@ -1011,13 +1002,6 @@ def fx_pulse():
             prim('cone', (-0.05, 0, 0.5), (0.5, 0.5, 1.0), (0, -90, 0), m=deep, verts=8)]
 
 
-def fx_lance():
-    wood, steel, gold = C('#8a5a2a'), C('#d0d8e0', 0.25), C('#d4a93a', 0.4)
-    return [prim('cyl', (0, 0, 0.5), (0.1, 0.1, 1.6), (0, 90, 0), m=wood, verts=8),
-            prim('cone', (0.95, 0, 0.5), (0.22, 0.16, 0.5), (0, 90, 0), m=steel, verts=4),
-            prim('cyl', (0.62, 0, 0.5), (0.18, 0.18, 0.08), (0, 90, 0), m=gold, verts=8)]
-
-
 def fx_sword():
     steel, hilt, gold = C('#d8e0e8', 0.25), C('#5a3a22'), C('#d4a93a', 0.4)
     return [prim('cube', (0.15, 0, 0.5), (0.9, 0.05, 0.2), m=steel), prim('cone', (0.72, 0, 0.5), (0.2, 0.05, 0.3), (0, 90, 0), m=steel, verts=4),
@@ -1025,7 +1009,7 @@ def fx_sword():
 
 
 ICONS = {
-    'icon-pulse': icon_pulse, 'icon-orb': icon_orb, 'icon-lance': icon_lance, 'icon-blades': icon_blades,
+    'icon-pulse': icon_pulse, 'icon-orb': icon_orb, 'icon-blades': icon_blades,
     'icon-wave': icon_wave, 'icon-pool': icon_pool, 'icon-meteor': icon_meteor, 'icon-might': icon_might,
     'icon-haste': icon_haste, 'icon-area': icon_area, 'icon-boots': icon_boots, 'icon-magnet': icon_magnet,
     'icon-heart': icon_heart, 'icon-armor': icon_armor, 'icon-herb': icon_herb, 'icon-aegis': icon_aegis,
@@ -1055,14 +1039,14 @@ ASSETS = {
 }
 
 ASSETS.update({name: (build, 128) for name, build in ICONS.items()})
-ASSETS.update({'fx-pulse': (fx_pulse, 128), 'fx-lance': (fx_lance, 256), 'fx-sword': (fx_sword, 128), 'fx-orb': (icon_orb, 128),
+ASSETS.update({'fx-pulse': (fx_pulse, 128), 'fx-sword': (fx_sword, 128), 'fx-orb': (icon_orb, 128),
                'fx-arrow': (fx_arrow, 128)})
 
 # Characters are 3D models, exported with --glb, and are not rendered to pictures
 DIRECTIONAL = {'knight', 'wizard', 'archer', 'grunt', 'runner', 'swarmer', 'bat', 'brute', 'bull', 'elite',
                'boss-ogre', 'boss-lich', 'boss-demon'}
 # Weapon effects, pickups and props are 3D models too. Weapons lie along +x so the game can point them anywhere
-FLYERS = {'fx-pulse', 'fx-orb', 'fx-lance', 'fx-sword', 'fx-arrow', 'icon-meteor', 'crate', 'chest',
+FLYERS = {'fx-pulse', 'fx-orb', 'fx-sword', 'fx-arrow', 'icon-meteor', 'crate', 'chest',
           'gem-1', 'gem-3', 'gem-8', 'gem-50'}
 FLYERS |= {name for name in ASSETS if name.startswith('prop-')}
 

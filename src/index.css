@@ -408,3 +408,8 @@ button:disabled {
 .hero-weapons .icon {
   font-size: 1.3rem;
 }
+
+.hero small.trait {
+  color: #bfb4ff;
+  opacity: 1;
+}

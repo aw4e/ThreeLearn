@@ -296,6 +296,18 @@ export function Scene() {
         max={MAX_EFFECTS}
       />
       <Hero />
+      {/* A ring on the ground keeps the hero findable when a crowd covers it */}
+      <SpriteLayer
+        name="fx-wave"
+        flat={0.06}
+        soft
+        additive
+        size={1.5}
+        animate={() => ({ fade: 0.35 })}
+        source={() => [world.player]}
+        color="white"
+        max={1}
+      />
       <HealthBars />
     </Canvas>
   )

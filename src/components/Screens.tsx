@@ -44,6 +44,7 @@ function Heroes() {
           <Icon icon={hero.icon} />
           <strong>{hero.name}</strong>
           <small>{hero.description}</small>
+          <small className="trait">{hero.traitText}</small>
           <span className="hero-weapons">
             {hero.weapons.map((weapon) => (
               <Icon key={weapon} icon={UPGRADES[weapon].icon} />

@@ -1,3 +1,5 @@
+import type { StatKey } from './upgrades'
+
 // A hero: which model it plays, the weapon it starts with and every weapon it can ever be offered.
 // Items are shared by all heroes.
 export interface ClassDef {
@@ -7,6 +9,9 @@ export interface ClassDef {
   model: string
   start: string
   weapons: string[]
+  // Added to the player stats for the whole run, on top of items
+  traits: Partial<Record<StatKey, number>>
+  traitText: string
 }
 
 export const CLASSES: Record<string, ClassDef> = {
@@ -17,6 +22,8 @@ export const CLASSES: Record<string, ClassDef> = {
     model: 'knight',
     start: 'slash',
     weapons: ['slash', 'bash', 'blades', 'wave', 'swordthrow', 'banner'],
+    traits: { maxHp: 0.3, armor: -0.1 },
+    traitText: '+30% HP, takes 10% less damage'
   },
   wizard: {
     name: 'Wizard',
@@ -25,6 +32,8 @@ export const CLASSES: Record<string, ClassDef> = {
     model: 'wizard',
     start: 'pulse',
     weapons: ['pulse', 'orb', 'chain', 'frost', 'pool', 'meteor'],
+    traits: { area: 0.2, damage: 0.1, maxHp: -0.15 },
+    traitText: '+20% area, +10% damage, -15% HP'
   },
   archer: {
     name: 'Archer',
@@ -33,6 +42,8 @@ export const CLASSES: Record<string, ClassDef> = {
     model: 'archer',
     start: 'arrow',
     weapons: ['arrow', 'ricochet', 'barrage', 'poison', 'trap', 'rain'],
+    traits: { speed: 0.15, cooldown: -0.1 },
+    traitText: '+15% speed, weapons 10% faster'
   },
 }
 

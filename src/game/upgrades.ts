@@ -5,7 +5,7 @@ import type {
   WeaponDef,
   WeaponStats,
 } from '../data/upgrades'
-import { CLASSES } from '../data/classes'
+import { CLASSES, DEFAULT_CLASS } from '../data/classes'
 import { CRATE, MYSTERY_CHANCE, PLAYER, SLOTS } from './config'
 import { random } from './rng'
 import { shuffle } from './utils'
@@ -79,6 +79,13 @@ export function weaponStats(def: WeaponDef, level: number): WeaponStats {
   return stats
 }
 
+// The hero of the current run, whose traits count in every stat. Kept here, since stats are read from
+// everywhere and the store is what picks the hero.
+let hero = DEFAULT_CLASS
+export const setHero = (classId: string) => {
+  hero = classId
+}
+
 // Every stat is a multiplier that starts at 1 and grows with owned items
 export function playerStats(levels: Levels) {
   const stats: Record<StatKey, number> = {
@@ -93,6 +100,7 @@ export function playerStats(levels: Levels) {
     regen: 1,
     shield: 0,
   }
+  for (const [stat, value] of Object.entries(CLASSES[hero].traits)) stats[stat as StatKey] += value
   for (const { def, level } of owned(levels, 'item')) {
     stats[def.stat] += def.perLevel * level
   }

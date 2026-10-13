@@ -18,6 +18,13 @@ export type Sound =
   | 'death'
   | 'whistle'
   | 'boom'
+  | 'zap'
+  | 'frost'
+  | 'bash'
+  | 'plant'
+  | 'ricochet'
+  | 'swing'
+  | 'awaken'
 
 const VOLUME = 0.4
 
@@ -125,6 +132,14 @@ const SOUNDS: Record<Sound, { gap: number; play: () => void }> = {
   },
   stage: { gap: 0, play: () => arpeggio([392, 523, 659, 784], 'square', 0.07) },
   death: { gap: 0, play: () => tone(300, 40, 0.9, 'sawtooth', 0.2) },
+  // Lightning crackles, higher with every leap
+  zap: { gap: 60, play: () => { noise(0.12, 0.1, 6000); tone(1800, 700, 0.1, 'sawtooth', 0.05) } },
+  frost: { gap: 120, play: () => { noise(0.35, 0.09, 5000); tone(1400, 2200, 0.3, 'sine', 0.05) } },
+  bash: { gap: 80, play: () => { noise(0.1, 0.18, 900); tone(180, 70, 0.14, 'square', 0.09) } },
+  plant: { gap: 100, play: () => { noise(0.08, 0.1, 1500); tone(260, 140, 0.1, 'triangle', 0.08) } },
+  ricochet: { gap: 50, play: () => tone(2400, 1500, 0.07, 'triangle', 0.05) },
+  swing: { gap: 90, play: () => noise(0.12, 0.07, 2200) },
+  awaken: { gap: 0, play: () => { arpeggio([392, 523, 659, 784, 1047], 'triangle', 0.1); tone(110, 220, 0.6, 'sawtooth', 0.08) } },
   // A meteor coming down, then the blast
   whistle: { gap: 0, play: () => tone(1500, 260, 0.7, 'sine', 0.07) },
   boom: {

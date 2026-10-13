@@ -518,11 +518,11 @@ const melee: WeaponBehavior = (id, weapon, dt) => {
   if (!target) return
   const aim = Math.atan2(target.z - player.z, target.x - player.x)
   cast(id, aim)
-  sfx('shoot')
+  sfx(id === 'bash' ? 'bash' : 'shoot')
   swing(id, weapon, aim)
   for (let k = 1; k <= weapon.echo; k++) {
     later(0.22 * k, () => {
-      sfx('shoot')
+      sfx(id === 'bash' ? 'bash' : 'shoot')
       swing(id, weapon, aim)
     })
   }
@@ -544,7 +544,7 @@ function zap(weapon: WeaponStats, first: Mortal) {
     target = nearest(hittable().filter((t) => !hit.has(t)), target, weapon.size)
   }
   world.beams.push({ points, life: 0.28, maxLife: 0.28 })
-  sfx('hit')
+  sfx('zap')
 }
 
 const chain: WeaponBehavior = (id, weapon, dt) => {
@@ -569,16 +569,17 @@ const plant: WeaponBehavior = (id, weapon, dt) => {
 
   const { player } = world
   cast(id, player.angle ?? 0)
+  sfx('plant')
   for (let i = 0; i < weapon.count; i++) {
     let x = player.x
     let z = player.z
     if (id === 'trap') {
-      const angle = (player.angle ?? 0) + Math.PI + (Math.random() - 0.5) * 1.8
-      const far = 1.2 + Math.random() * 1.6
+      const angle = (player.angle ?? 0) + Math.PI + (random() - 0.5) * 1.8
+      const far = 1.2 + random() * 1.6
       x += Math.cos(angle) * far
       z += Math.sin(angle) * far
     } else if (i > 0) {
-      const angle = Math.random() * Math.PI * 2
+      const angle = random() * Math.PI * 2
       x += Math.cos(angle) * 3.5
       z += Math.sin(angle) * 3.5
     }
@@ -597,7 +598,8 @@ const aura: WeaponBehavior = (id, weapon, dt) => {
   if (!ready(id, dt, weapon.cooldown)) return
 
   cast(id, world.player.angle ?? 0)
-  const ring = (grow: number) =>
+  const ring = (grow: number) => {
+    if (id === 'frost') sfx('frost')
     addZone(world.player.x, world.player.z, {
       radius: weapon.size * grow,
       damage: weapon.damage,
@@ -605,6 +607,7 @@ const aura: WeaponBehavior = (id, weapon, dt) => {
       color: ZONE_COLORS[id],
       slow: weapon.slow || undefined,
     })
+  }
   ring(1)
   for (let k = 1; k <= weapon.echo; k++) later(0.35 * k, () => ring(1 + 0.2 * k))
 }
@@ -626,8 +629,8 @@ const pool: WeaponBehavior = (id, weapon, dt) => {
     addZone(x, z, options)
     // Small fires start up around the main one
     for (let k = 0; k < weapon.cluster; k++) {
-      const angle = Math.random() * Math.PI * 2
-      const far = weapon.size * (1 + Math.random())
+      const angle = random() * Math.PI * 2
+      const far = weapon.size * (1 + random())
       addZone(x + Math.cos(angle) * far, z + Math.sin(angle) * far, {
         ...options,
         radius: weapon.size * 0.55,
@@ -657,8 +660,8 @@ const strike: WeaponBehavior = (id, weapon, dt) => {
     addZone(x, z, options)
     // Fragments land around it a little later
     for (let k = 0; k < weapon.cluster; k++) {
-      const angle = Math.random() * Math.PI * 2
-      const far = weapon.size * (0.9 + Math.random() * 1.2)
+      const angle = random() * Math.PI * 2
+      const far = weapon.size * (0.9 + random() * 1.2)
       addZone(x + Math.cos(angle) * far, z + Math.sin(angle) * far, {
         ...options,
         radius: weapon.size * 0.5,
@@ -860,6 +863,7 @@ function resolveHits() {
     if (next) {
       bullet.bounce--
       const speed = Math.hypot(bullet.vx, bullet.vz)
+      sfx('ricochet')
       bullet.angle = Math.atan2(next.z - bullet.z, next.x - bullet.x)
       bullet.vx = Math.cos(bullet.angle) * speed
       bullet.vz = Math.sin(bullet.angle) * speed
