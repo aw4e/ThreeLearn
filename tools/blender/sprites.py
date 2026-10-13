@@ -1072,16 +1072,16 @@ def boss_demon():
     o.append(prim('cube', (0, -0.44, 2.04), (0.58, 0.04, 0.2), m=C('#120e16')))             # visor
     for sx in (-1, 1):
         o.append(prim('cube', (sx * 0.17, -0.47, 2.06), (0.26, 0.05, 0.11), m=glow))         # eyes
-    # The grip is in the fist, then the guard, then the blade with its point up
+    # The grip is in the fist, then the guard, then a shorter blade, tipped forward and a little out
     blade = [prim('cyl', (0, 0, 0.0), (0.1, 0.1, 0.5), m=horn, verts=8),
              prim('sphere', (0, 0, -0.28), (0.18, 0.18, 0.18), m=horn, verts=8),
-             prim('cube', (0, 0, 0.3), (0.84, 0.12, 0.14), m=horn),
-             prim('cube', (0, 0, 1.4), (0.3, 0.06, 2.1), m=steel, smooth=False),
-             prim('cone', (0, 0, 2.7), (0.3, 0.06, 0.5), m=steel, verts=4),
-             prim('cube', (0, -0.04, 1.4), (0.06, 0.04, 2.0), m=glow)]
+             prim('cube', (0, 0, 0.3), (0.8, 0.14, 0.14), m=horn),
+             prim('cube', (0, 0, 1.15), (0.34, 0.08, 1.7), m=steel, smooth=False),
+             prim('cone', (0, 0, 2.15), (0.34, 0.08, 0.4), m=steel, verts=4),
+             prim('cube', (0, -0.05, 1.15), (0.08, 0.04, 1.6), m=glow)]
     for part in blade:
         hold(part, -1, 1.7)
-    o.append(group(blade, rot=(16, 0, 0), loc=(1.0, -0.14, 0.52)))
+    o.append(group(blade, rot=(22, 38, 0), loc=(1.05, -0.2, 0.52)))
     return o
 
 
