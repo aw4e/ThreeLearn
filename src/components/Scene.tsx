@@ -166,7 +166,7 @@ function Hero() {
 
 export function Scene() {
   return (
-    <Canvas className="canvas" camera={{ fov: useGame.getState().fov }}>
+    <Canvas className="canvas" camera={{ fov: useGame.getState().fov }} gl={{ stencil: true }}>
       <color attach="background" args={[STAGES[0].background]} />
       <Sky />
       <ambientLight intensity={1.7} />
@@ -180,6 +180,7 @@ export function Scene() {
           key={name}
           name={name}
           fly={{ height: 0, grounded: true, scatter: true }}
+          shadow
           source={() => drawnProps().filter((b) => b.color === name)}
           max={MAX_TERRAIN}
         />

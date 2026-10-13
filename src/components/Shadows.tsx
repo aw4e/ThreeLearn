@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber'
 import { Object3D } from 'three'
 import type { InstancedMesh } from 'three'
 import { CRATE, ENEMY } from '../game/config'
-import { drawnProps } from '../game/scenery'
 import { drawX, drawZ, world } from '../game/world'
 
 const MAX_SHADOWS = ENEMY.maxCount + CRATE.max + 800
@@ -15,7 +14,7 @@ export function Shadows() {
 
   useFrame(() => {
     let count = 0
-    for (const list of [world.enemies, world.crates, [world.player], world.bullets, world.blades, drawnProps()]) {
+    for (const list of [world.enemies, world.crates, [world.player], world.bullets, world.blades]) {
       for (const body of list) {
         if (count >= MAX_SHADOWS) break
         dummy.position.set(drawX(body), 0.02, drawZ(body) + body.radius * 0.2)

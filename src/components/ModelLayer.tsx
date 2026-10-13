@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
-import { BackSide, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Mesh, Object3D } from 'three'
+import { BackSide, NotEqualStencilFunc, ReplaceStencilOp, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Mesh, Object3D } from 'three'
 import type { InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -13,6 +13,8 @@ import type { Look } from './EntityLayer'
 
 interface ModelLayerProps {
   name: string
+  // Casts a shadow shaped like the model, laid on the ground away from the light
+  shadow?: boolean
   source: () => Body[]
   max: number
   // Drawn size relative to the body, the same scale a sprite of this body would get
@@ -134,13 +136,29 @@ function build(root: Object3D) {
   return { geometry, unit, floor: box.min.y, mid: (box.min.y + box.max.y) / 2 }
 }
 
+// The shadow is the model itself, squashed onto the ground and leaning away from the sun at (-6, 10, 5)
+function shadowPatch(shader: WebGLProgramParametersWithUniforms) {
+  shader.vertexShader = shader.vertexShader.replace(
+    '#include <project_vertex>',
+    [
+      'vec4 wp = modelMatrix * instanceMatrix * vec4(transformed, 1.0);',
+      'wp.x += wp.y * 0.6;',
+      'wp.z -= wp.y * 0.5;',
+      'wp.y = 0.03;',
+      'vec4 mvPosition = viewMatrix * wp;',
+      'gl_Position = projectionMatrix * mvPosition;',
+    ].join('\n'),
+  )
+}
+
 // Draws every body as a lit 3D model that turns smoothly towards where it walks and
 // swings its limbs while it moves. A dark shell around it gives the outline.
-export function ModelLayer({ name, source, max, size = 1, fly, attacker }: ModelLayerProps) {
+export function ModelLayer({ name, source, max, size = 1, fly, attacker, shadow }: ModelLayerProps) {
   const gltf = useLoader(GLTFLoader, modelUrl(name))
   const model = useMemo(() => build(gltf.scene), [gltf])
   const body = useRef<InstancedMesh>(null!)
   const shell = useRef<InstancedMesh>(null!)
+  const shade = useRef<InstancedMesh>(null!)
   const gaitAttribute = useRef<InstancedBufferAttribute>(null!)
   const gait = useMemo(() => new Float32Array(max * 3), [max])
 
@@ -225,6 +243,7 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
     const bodies = source()
     const count = Math.min(bodies.length, max)
     body.current.count = shell.current.count = count
+    if (shadow) shade.current.count = count
     if (!count) return
 
     for (let i = 0; i < count; i++) {
@@ -246,6 +265,7 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
         dummy.updateMatrix()
         body.current.setMatrixAt(i, dummy.matrix)
         shell.current.setMatrixAt(i, dummy.matrix)
+        if (shadow) shade.current.setMatrixAt(i, dummy.matrix)
         if (b.color === FEEL.flashColor) tint.copy(FLASH)
         else tint.set('white')
         body.current.setColorAt(i, tint)
@@ -319,6 +339,7 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
 
     body.current.instanceMatrix.needsUpdate = true
     shell.current.instanceMatrix.needsUpdate = true
+    if (shadow) shade.current.instanceMatrix.needsUpdate = true
     body.current.instanceColor!.needsUpdate = true
     gaitAttribute.current.needsUpdate = true
   })
@@ -342,6 +363,23 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker }: Model
           customProgramCacheKey={() => 'model-outline'}
         />
       </instancedMesh>
+      {shadow && (
+        <instancedMesh ref={shade} args={[model.geometry, undefined, max]} frustumCulled={false} renderOrder={-1}>
+          <meshBasicMaterial
+            color="#050a05"
+            transparent
+            opacity={0.34}
+            depthWrite={false}
+            toneMapped={false}
+            stencilWrite
+            stencilFunc={NotEqualStencilFunc}
+            stencilRef={1}
+            stencilZPass={ReplaceStencilOp}
+            onBeforeCompile={shadowPatch}
+            customProgramCacheKey={() => 'model-shadow'}
+          />
+        </instancedMesh>
+      )}
       <primitive object={model.geometry}>
         <instancedBufferAttribute ref={gaitAttribute} attach="attributes-aGait" args={[gait, 3]} />
       </primitive>
