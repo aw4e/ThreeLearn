@@ -249,6 +249,30 @@ def hand(parts, arm, hx, z, limb, skin, sx):
     parts.append(arm(prim('taper', (hx - sx * w * 0.5, -limb * 0.2, z - limb * 0.2), (limb * 0.42, limb * 0.42, limb * 0.55), (28, sx * 38, 0), m=skin, verts=5, top=0.8)))   # thumb
 
 
+def big_arm(o, sx, x, z_top, length, w, mat, skin, tag, lean=8):
+    """A big creature's arm from the same tapered parts as a person's: upper arm, elbow plate, forearm, wrist and a shaped hand.
+    tag marks every piece for the walk and for swings, and w is how thick the upper arm is."""
+    up, fore = length * 0.48, length * 0.4
+    rot = (0, sx * lean, 0)
+    o.append(tag(prim('taper', (x, 0, z_top - up / 2), (w * 0.82, w * 0.82, up), rot, m=mat, verts=8, top=1.3)))
+    o.append(tag(prim('ico', (x + sx * 0.02, w * 0.08, z_top - up), (w * 0.88, w * 0.74, w * 0.6), m=mat)))
+    o.append(tag(prim('taper', (x + sx * 0.04, 0, z_top - up - fore / 2), (w * 0.62, w * 0.62, fore), rot, m=mat, verts=8, top=1.42)))
+    zw = z_top - up - fore
+    o.append(tag(prim('taper', (x + sx * 0.05, 0, zw - 0.02), (w * 0.5, w * 0.46, 0.06), rot, m=skin, verts=6, top=0.9)))
+    hand(o, tag, x + sx * 0.06, zw - 0.1, w * 0.46, skin, sx)
+
+
+def big_leg(o, sx, x, y, pivot, w, height, mat, foot, tag, kneepivot=None):
+    """A thick leg: tapered thigh, a knee plate, a tapered shin and a block foot. kneepivot makes the shin bend."""
+    half = height * 0.5
+    sign = sx
+    o.append(tag(prim('taper', (x, y, height - half / 2 - 0.02), (w * 0.95, w * 0.95, half), m=mat, verts=8, top=1.28), sign, pivot))
+    o.append(tag(prim('ico', (x, y - w * 0.12, half), (w * 0.95, w * 0.68, w * 0.5), m=mat), sign, pivot))
+    shin = prim('taper', (x, y, half / 2 - 0.02), (w * 0.72, w * 0.72, half), m=mat, verts=8, top=1.3)
+    o.append(knee(shin, sign, pivot, kneepivot) if kneepivot else tag(shin, sign, pivot))
+    o.append((knee if kneepivot else tag)(prim('cube', (x, y - w * 0.2, 0.05), (w * 1.0, w * 1.5, 0.1), m=foot), sign, pivot, *(( kneepivot,) if kneepivot else ())))
+
+
 def figure(skin, body, legs, arms, head=0.46, bulk=1.0, hunch=0, limb=0.17, holds=0):
     """Humanoid built from tapered forms and not from balls: legs and arms narrow towards the ankle and the wrist, the chest
     narrows to a waist, hands have a palm, four fingers and a thumb, and the joints are small plates and not spheres."""
@@ -476,26 +500,24 @@ def bat():
 
 
 def brute():
-    bone, iron, purple = C('#cfc9ae'), C('#6a6f78', 0.5), C('#8a3fd6')
-    o = [prim('sphere', (0, 0, 0.7), (1.0, 0.62, 0.7), m=bone)]
+    bone, iron, purple, cloth = C('#cfc9ae'), C('#6a6f78', 0.5), C('#8a3fd6'), C('#4a3a2a')
+    o = [prim('taper', (0, 0, 0.69), (0.82, 0.58, 0.5), m=bone, verts=12, top=1.4)]
+    o.append(prim('taper', (0, 0, 0.45), (0.74, 0.5, 0.2), m=bone, verts=10, top=0.9))
     for sx in (-1, 1):
-        o.append(swing(prim('cyl', (sx * 0.22, 0, 0.36), (0.3, 0.3, 0.26), m=bone, verts=10), sx, 0.48))   # thighs
-        o.append(swing(prim('sphere', (sx * 0.22, 0, 0.24), (0.31, 0.31, 0.31), m=bone, verts=8), sx, 0.48))
-        o.append(knee(prim('cyl', (sx * 0.22, 0, 0.11), (0.28, 0.28, 0.24), m=bone, verts=10), sx, 0.48, 0.24))   # shins
+        big_leg(o, sx, sx * 0.22, 0, 0.48, 0.3, 0.5, bone, iron, swing, kneepivot=0.24)
         grip = hold if sx == 1 else swing
-        o.append(grip(prim('cyl', (sx * 0.64, 0, 0.64), (0.26, 0.26, 0.56), (0, sx * 8, 0), m=bone, verts=10), -sx, 0.95))
-        o.append(grip(prim('cyl', (sx * 0.66, 0, 0.48), (0.3, 0.3, 0.14), m=iron, verts=10), -sx, 0.95))   # bracers
-        o += fist(sx * 0.68, -0.1, 0.3, 0.34, bone, lambda part, grip=grip, sx=sx: grip(part, -sx, 0.95))   # fists
-        o.append(prim('sphere', (sx * 0.52, 0, 1.0), (0.46, 0.42, 0.3), m=iron))          # pauldrons
+        big_arm(o, sx, sx * 0.64, 0.92, 0.62, 0.3, bone, bone, lambda part, grip=grip, sx=sx: grip(part, -sx, 0.95))
+        o.append(prim('ico', (sx * 0.52, 0, 1.0), (0.5, 0.44, 0.3), m=iron))          # pauldrons
         o.append(prim('cone', (sx * 0.56, 0, 1.2), (0.12, 0.12, 0.22), m=iron, verts=8))
     o.append(hold(prim('cyl', (0.68, -0.3, 0.72), (0.18, 0.18, 0.9), (30, 0, 0), m=C('#6a4a2a'), verts=8), -1, 0.95))   # club in the right fist
-    o.append(hold(prim('cyl', (0.68, -0.46, 1.1), (0.4, 0.4, 0.34), (30, 0, 0), m=C('#5a3a1e'), verts=8), -1, 0.95))
+    o.append(hold(prim('taper', (0.68, -0.46, 1.1), (0.36, 0.36, 0.38), (30, 0, 0), m=C('#5a3a1e'), verts=8, top=1.4), -1, 0.95))
     o.append(prim('sphere', (0, -0.04, 1.08), (0.44, 0.4, 0.44), m=bone))                 # skull
+    o.append(prim('cyl', (0, 0, 0.93), (0.2, 0.18, 0.08), m=bone, verts=8))               # neck
     o.append(prim('cube', (0, -0.2, 0.92), (0.26, 0.05, 0.06), m=C('#2a2420')))           # jaw
-    o.append(prim('cube', (0, -0.12, 0.5), (1.0, 0.5, 0.1), m=C('#4a3a2a')))              # belt
-    o.append(prim('cube', (0, -0.38, 0.44), (0.3, 0.06, 0.24), m=purple))                 # sash
-    for z in (0.74, 0.86):
-        o.append(prim('cube', (0, -0.28, z), (0.5, 0.05, 0.05), m=C('#a8a288')))          # ribs
+    o.append(prim('cube', (0, -0.12, 0.5), (0.84, 0.46, 0.1), m=cloth))                   # belt
+    o.append(prim('cube', (0, -0.3, 0.44), (0.3, 0.06, 0.24), m=purple))                  # sash
+    for z in (0.7, 0.82):
+        o.append(prim('cube', (0, -0.33, z), (0.5, 0.05, 0.05), m=C('#a8a288')))          # ribs
     o += eyes(1.1, -0.22, 0.1, 0.1, '#b86bff', 8)
     return o
 
@@ -897,15 +919,13 @@ def prop_keep_brazier():
 def boss_yeti():
     fur, light, ice, dark = C('#dfe9f2', 0.95), C('#f4f8fc', 0.95), C('#8fd8ff', 0.2, 2.5), C('#2a3440', 0.9)
     skin, bone = C('#7aa0c0', 0.8), C('#f0e6c8')
-    o = [prim('sphere', (0, 0, 0.95), (1.7, 1.2, 1.5), m=fur), prim('sphere', (0, -0.3, 0.8), (1.1, 0.6, 1.0), m=light)]
+    o = [prim('taper', (0, 0.05, 1.05), (1.3, 0.86, 1.0), m=fur, verts=12, top=1.28), prim('ico', (0, -0.36, 0.84), (1.05, 0.5, 0.9), m=light)]
     for sx in (-1, 1):
-        o.append(swing(prim('cyl', (sx * 0.4, 0, 0.3), (0.55, 0.55, 0.6), m=fur, verts=10), sx, 0.6))
-        o.append(swing(prim('cyl', (sx * 0.5, 0, 0.05), (0.62, 0.62, 0.2), m=dark, verts=10), sx, 0.6))
-        o.append(swing(prim('cyl', (sx * 1.05, -0.05, 1.0), (0.5, 0.5, 1.1), (0, sx * 8, 0), m=fur, verts=10), -sx, 1.5))
-        o += fist(sx * 1.1, -0.15, 0.4, 0.62, light, lambda part, sx=sx: swing(part, -sx, 1.5))
+        big_leg(o, sx, sx * 0.5, 0, 0.6, 0.6, 0.62, fur, dark, swing, kneepivot=0.3)
+        big_arm(o, sx, sx * 1.1, 1.55, 1.1, 0.55, fur, light, lambda part, sx=sx: swing(part, -sx, 1.5))
         o.append(prim('cone', (sx * 0.45, -0.1, 2.15), (0.16, 0.16, 0.6), (0, sx * 22, 0), m=ice, verts=6))
     o.append(prim('sphere', (0, -0.15, 1.75), (0.95, 0.8, 0.8), m=fur))
-    o.append(prim('sphere', (0, -0.5, 1.68), (0.6, 0.3, 0.46), m=skin))
+    o.append(prim('ico', (0, -0.5, 1.68), (0.62, 0.32, 0.46), m=skin))
     o += eyes(1.8, -0.5, 0.2, 0.12, '#7ae8ff', 8)
     o.append(prim('cube', (0, -0.62, 1.52), (0.4, 0.06, 0.08), m=dark))
     for sx in (-1, 1):
@@ -937,22 +957,23 @@ def boss_golem():
 def boss_troll():
     skin, belly, moss, wood = C('#6a8a4a', 0.9), C('#8aa65a', 0.9), C('#3f6a30', 0.95), C('#5a3a22')
     cloth, bone = C('#6a4a2a', 0.9), C('#f0e6c8')
-    o = [prim('sphere', (0, 0, 0.95), (1.6, 1.2, 1.4), m=skin), prim('sphere', (0, -0.3, 0.8), (1.0, 0.5, 0.9), m=belly)]
+    o = [prim('taper', (0, 0.05, 0.95), (1.12, 0.84, 0.85), m=skin, verts=12, top=1.3), prim('ico', (0, -0.34, 0.74), (0.95, 0.48, 0.8), m=belly)]
     for sx in (-1, 1):
-        o.append(swing(prim('cyl', (sx * 0.4, 0, 0.3), (0.5, 0.5, 0.6), m=skin, verts=10), sx, 0.6))
-        o.append(prim('sphere', (sx * 0.95, 0, 1.45), (0.7, 0.62, 0.5), m=moss))
-        o.append((hold if sx == 1 else swing)(prim('cyl', (sx * 1.05, -0.05, 0.95), (0.46, 0.46, 1.1), (0, sx * 8, 0), m=skin, verts=10), -sx, 1.5))
-        o += fist(sx * 1.1, -0.15, 0.4, 0.6, skin, lambda part, sx=sx: (hold if sx == 1 else swing)(part, -sx, 1.5))
-        o.append(prim('sphere', (sx * 0.62, 0.0, 1.85), (0.22, 0.12, 0.32), m=skin, verts=6))
+        big_leg(o, sx, sx * 0.4, 0, 0.6, 0.5, 0.6, skin, C('#4a5a30'), swing, kneepivot=0.3)
+        grip = hold if sx == 1 else swing
+        big_arm(o, sx, sx * 1.05, 1.4, 1.0, 0.48, skin, skin, lambda part, grip=grip, sx=sx: grip(part, -sx, 1.5))
+        o.append(prim('ico', (sx * 0.95, 0, 1.45), (0.72, 0.64, 0.5), m=moss))
+        o.append(prim('ico', (sx * 0.62, 0.0, 1.85), (0.22, 0.12, 0.32), m=skin))
     o.append(prim('sphere', (0, -0.15, 1.8), (0.9, 0.8, 0.78), m=skin))
-    o.append(prim('sphere', (0, -0.6, 1.72), (0.3, 0.24, 0.3), m=belly))
+    o.append(prim('cyl', (0, 0, 1.45), (0.46, 0.4, 0.1), m=skin, verts=8))
+    o.append(prim('ico', (0, -0.6, 1.72), (0.32, 0.26, 0.32), m=belly))
     o += eyes(1.86, -0.52, 0.2, 0.13, '#ffe27a', 7)
     o.append(prim('cube', (0, -0.55, 1.5), (0.5, 0.06, 0.1), m=C('#2a2018')))
     for sx in (-1, 1):
         o.append(prim('cone', (sx * 0.2, -0.55, 1.58), (0.09, 0.09, 0.3), m=bone, verts=5))
-    o.append(prim('cube', (0, -0.5, 0.78), (1.6, 0.14, 0.4), m=cloth))
+    o.append(prim('cube', (0, -0.5, 0.78), (1.3, 0.14, 0.4), m=cloth))
     club = [prim('cyl', (1.15, -0.4, 1.0), (0.22, 0.22, 1.7), (25, 0, 0), m=wood, verts=7),
-            prim('sphere', (1.15, -0.78, 1.72), (0.62, 0.62, 0.62), m=wood, verts=7)]
+            prim('taper', (1.15, -0.78, 1.5), (0.48, 0.48, 0.7), (25, 0, 0), m=wood, verts=7, top=1.5)]
     for part in club:
         hold(part, 1, 1.5)
     o += club
@@ -990,8 +1011,11 @@ def boss_dragon():
     # legs
     for sx in (-1, 1):
         for y in (-0.5, 1.1):
-            o.append(swing(prim('cyl', (sx * 0.7, y, 0.4), (0.34, 0.34, 0.8), m=scale, verts=8), sx if y < 0 else -sx, 0.8))
-            o.append(swing(prim('cube', (sx * 0.7, y - 0.12, 0.06), (0.4, 0.5, 0.12), m=horn), sx if y < 0 else -sx, 0.8))
+            leg = sx if y < 0 else -sx
+            o.append(swing(prim('taper', (sx * 0.7, y, 0.58), (0.4, 0.44, 0.44), m=scale, verts=8, top=1.3), leg, 0.8))      # thigh
+            o.append(swing(prim('taper', (sx * 0.7, y - 0.04, 0.2), (0.26, 0.3, 0.42), m=scale, verts=8, top=1.3), leg, 0.8))   # shin
+            for k in (-1, 0, 1):   # three claws
+                o.append(swing(prim('cone', (sx * 0.7 + k * 0.13, y - 0.32, 0.05), (0.1, 0.1, 0.28), (90, 0, 0), m=horn, verts=4), leg, 0.8))
     return o
 
 
@@ -1028,12 +1052,13 @@ def frostwolf():
 
 def gargoyle():
     stone, dark, eye = C('#7a7a84', 0.95), C('#4a4a54', 0.95), C('#ff3a2a', 0.4, 8)
-    o = [prim('sphere', (0, 0, 0.75), (0.9, 0.7, 1.0), m=stone), prim('sphere', (0, -0.05, 1.45), (0.62, 0.56, 0.56), m=stone)]
+    o = [prim('taper', (0, 0.03, 0.66), (0.66, 0.46, 0.7), m=stone, verts=10, top=1.35), prim('sphere', (0, -0.05, 1.45), (0.62, 0.56, 0.56), m=stone)]
     for sx in (-1, 1):
         o.append(prim('cone', (sx * 0.24, -0.02, 1.85), (0.14, 0.14, 0.4), (0, sx * 20, 0), m=dark, verts=5))
-        o.append(swing(prim('cyl', (sx * 0.24, 0, 0.25), (0.22, 0.22, 0.5), m=stone, verts=8), sx, 0.5))
-        o.append(swing(prim('cyl', (sx * 0.55, -0.05, 0.8), (0.17, 0.17, 0.7), (0, sx * 10, 0), m=stone, verts=8), -sx, 1.1))
-        o.append(swing(prim('cone', (sx * 0.58, -0.2, 0.42), (0.16, 0.1, 0.3), (180, 0, 0), m=dark, verts=4), -sx, 1.1))
+        o.append(swing(prim('taper', (sx * 0.24, 0, 0.25), (0.2, 0.2, 0.5), m=stone, verts=7, top=1.35), sx, 0.5))
+        o.append(swing(prim('taper', (sx * 0.55, -0.05, 0.8), (0.16, 0.16, 0.7), (0, sx * 10, 0), m=stone, verts=7, top=1.5), -sx, 1.1))
+        for k in (-1, 0, 1):   # claws
+            o.append(swing(prim('cone', (sx * 0.58 + k * 0.06, -0.12, 0.4), (0.06, 0.06, 0.2), (180, 0, 0), m=dark, verts=4), -sx, 1.1))
     for sx in (-1, 1):
         pts = [(sx * 0.4, 0.3, 1.15), (sx * 1.5, 0.45, 1.75), (sx * 1.35, 0.5, 1.2), (sx * 1.0, 0.55, 0.9), (sx * 0.4, 0.4, 0.7)]
         ids = list(range(len(pts)))
@@ -1149,9 +1174,12 @@ def whelp():
         ids = list(range(len(pts)))
         o.append(poly(pts, [ids if sx > 0 else ids[::-1]], wing, 0.05))
         for y in (-0.35, 0.6):
-            o.append(prim('sphere', (sx * 0.38, y, 0.5), (0.34, 0.4, 0.34), m=scale, verts=8))
-            o.append(swing(prim('cyl', (sx * 0.4, y, 0.28), (0.25, 0.25, 0.56), m=scale, verts=8), sx if y < 0 else -sx, 0.56))
-            o.append(swing(prim('sphere', (sx * 0.4, y - 0.05, 0.05), (0.3, 0.4, 0.12), m=horn, verts=7), sx if y < 0 else -sx, 0.56))
+            leg = sx if y < 0 else -sx
+            o.append(prim('ico', (sx * 0.38, y, 0.5), (0.38, 0.44, 0.34), m=scale))          # hip
+            o.append(swing(prim('taper', (sx * 0.4, y, 0.38), (0.22, 0.24, 0.3), m=scale, verts=7, top=1.35), leg, 0.56))   # thigh
+            o.append(swing(prim('taper', (sx * 0.4, y - 0.04, 0.14), (0.16, 0.18, 0.26), m=scale, verts=7, top=1.3), leg, 0.56))   # shin
+            for k in (-1, 0, 1):   # three claws
+                o.append(swing(prim('cone', (sx * 0.4 + k * 0.08, y - 0.2, 0.03), (0.07, 0.07, 0.18), (90, 0, 0), m=horn, verts=4), leg, 0.56))
     o += [prim('sphere', (sx * 0.2, -1.12, 1.28), (0.1, 0.08, 0.1), m=glow, verts=5) for sx in (-1, 1)]
     return o
 
@@ -1161,20 +1189,19 @@ def boss_ogre():
     skin, belly, fur = C('#8f8a54'), C('#aaa56a'), C('#5c4a3a', 0.95)
     iron, dark, orange = C('#6a6f76', 0.5), C('#3a2a1a'), C('#e8761e', 0.6, 1.5)
     bone = C('#f0e6c8')
-    o = [prim('sphere', (0, 0, 0.85), (1.5, 1.1, 1.35), m=skin)]
-    o.append(prim('sphere', (0, -0.3, 0.72), (0.95, 0.5, 0.9), m=belly))
+    o = [prim('taper', (0, 0.05, 0.92), (1.15, 0.86, 0.85), m=skin, verts=12, top=1.3)]
+    o.append(prim('ico', (0, -0.34, 0.66), (1.0, 0.5, 0.8), m=belly))                        # belly
     for sx in (-1, 1):
-        o.append(swing(prim('cyl', (sx * 0.34, 0, 0.37), (0.46, 0.46, 0.26), m=skin, verts=12), sx, 0.49))   # thighs
-        o.append(swing(prim('sphere', (sx * 0.34, 0, 0.25), (0.47, 0.47, 0.47), m=skin, verts=10), sx, 0.49))
-        o.append(knee(prim('cyl', (sx * 0.34, 0, 0.11), (0.42, 0.42, 0.24), m=skin, verts=12), sx, 0.49, 0.25))   # shins
-        o.append(prim('sphere', (sx * 0.9, 0, 1.05), (0.62, 0.62, 0.62), m=skin))
-        o.append(prim('sphere', (sx * 0.92, 0, 1.32), (0.7, 0.62, 0.4), m=fur))        # fur mantle
-        o += fist(sx * 0.94, -0.18, 0.42, 0.46, skin, lambda part, sx=sx: (hold if sx == -1 else swing)(part, -sx, 1.25))   # fists
-        o.append(prim('sphere', (sx * 0.5, 0.0, 1.68), (0.18, 0.12, 0.26), m=skin, verts=8))  # ears
+        big_leg(o, sx, sx * 0.34, 0, 0.49, 0.46, 0.5, skin, dark, swing, kneepivot=0.25)
+        grip = hold if sx == -1 else swing
+        big_arm(o, sx, sx * 0.95, 1.3, 0.95, 0.5, skin, skin, lambda part, grip=grip, sx=sx: grip(part, -sx, 1.25))
+        o.append(prim('ico', (sx * 0.92, 0, 1.34), (0.74, 0.64, 0.42), m=fur))        # fur mantle
+        o.append(prim('ico', (sx * 0.5, 0.0, 1.68), (0.2, 0.12, 0.28), m=skin))  # ears
     o.append(prim('sphere', (0, -0.12, 1.64), (0.84, 0.72, 0.72), m=skin))              # head
+    o.append(prim('cyl', (0, 0, 1.36), (0.4, 0.34, 0.1), m=skin, verts=8))              # neck
     o.append(prim('cube', (0, -0.42, 1.78), (0.62, 0.1, 0.12), m=dark))                 # brow
     o += eyes(1.68, -0.43, 0.18, 0.12, '#ff8a1e', 8)
-    o.append(prim('sphere', (0, -0.5, 1.56), (0.18, 0.14, 0.16), m=skin, verts=8))      # nose
+    o.append(prim('ico', (0, -0.5, 1.56), (0.2, 0.16, 0.18), m=skin))      # nose
     o.append(prim('cube', (0, -0.47, 1.4), (0.46, 0.05, 0.09), m=dark))                 # mouth
     for sx in (-1, 1):
         o.append(prim('cone', (sx * 0.17, -0.48, 1.46), (0.09, 0.09, 0.22), m=bone, verts=6))  # tusks
@@ -1182,10 +1209,10 @@ def boss_ogre():
     for i in range(5):
         a = (i - 2) * 0.27
         o.append(prim('cone', (a, -0.12 - (0.3 - abs(a)) * 0.6, 2.12), (0.12, 0.12, 0.3), m=iron, verts=6))
-    o.append(prim('cube', (0, -0.52, 0.8), (1.5, 0.12, 0.16), m=dark))                  # belt
-    o.append(prim('cube', (0, -0.6, 0.8), (0.3, 0.08, 0.26), m=orange))
+    o.append(prim('cube', (0, -0.5, 0.8), (1.2, 0.12, 0.16), m=dark))                  # belt
+    o.append(prim('cube', (0, -0.58, 0.8), (0.3, 0.08, 0.26), m=orange))
     club = [prim('cyl', (0, 0, 0), (0.2, 0.2, 1.4), m=C('#6a4a2a'), verts=8),
-            prim('cyl', (0, 0, 0.62), (0.42, 0.42, 0.6), m=C('#5a3a1e'), verts=8)]
+            prim('taper', (0, 0, 0.4), (0.34, 0.34, 0.6), m=C('#5a3a1e'), verts=8, top=1.5)]
     for i in range(6):
         club.append(prim('cone', (0.22 * (1 if i % 2 else -1), -0.12 + 0.12 * (i // 2), 0.5 + 0.2 * (i // 2)),
                          (0.1, 0.1, 0.22), (0, 90 if i % 2 else -90, 0), m=iron, verts=6))
@@ -1200,7 +1227,7 @@ def boss_lich():
     o = [prim('cone', (0, 0, 0.8), (1.7, 1.2, 1.6), m=robe, verts=20)]
     o.append(prim('cyl', (0, 0, 0.1), (1.72, 1.22, 0.16), m=trim, verts=20))
     o.append(prim('cyl', (0, 0, 0.95), (0.9, 0.62, 0.12), m=blue, verts=14))              # glowing sash
-    o.append(prim('sphere', (0, 0, 1.2), (1.0, 0.72, 0.82), m=robe))                      # chest
+    o.append(prim('taper', (0, 0.05, 1.1), (0.8, 0.55, 0.5), m=robe, verts=12, top=1.3))     # chest
     o.append(prim('sphere', (0, 0.1, 1.64), (0.86, 0.68, 0.8), m=trim))                   # hood
     o.append(prim('sphere', (0, -0.12, 1.6), (0.56, 0.48, 0.58), m=bone))                 # skull
     o.append(prim('cube', (0, -0.3, 1.38), (0.28, 0.08, 0.12), m=bone))                   # jaw
@@ -1210,14 +1237,14 @@ def boss_lich():
     for i in range(7):
         a = (i - 3) * 0.16
         o.append(prim('cone', (a, -0.04 - (0.3 - abs(a)) * 0.2, 2.1 + (0.1 if i % 2 else 0)), (0.1, 0.1, 0.3 + (0.12 if i % 2 else 0)), m=bone, verts=6))
-    o.append(prim('sphere', (-0.82, 0, 1.3), (0.5, 0.44, 0.42), m=robe))                        # left shoulder
-    o.append(prim('cyl', (-0.95, -0.05, 0.98), (0.3, 0.3, 0.7), (0, 8, 0), m=robe, verts=10))    # left sleeve
+    o.append(prim('ico', (-0.82, 0, 1.3), (0.52, 0.46, 0.36), m=robe))                          # left shoulder
+    o.append(prim('taper', (-0.95, -0.05, 0.98), (0.26, 0.26, 0.7), (0, 8, 0), m=robe, verts=8, top=1.5))    # left sleeve, wide at the cuff
     o.append(prim('cyl', (-0.97, -0.05, 0.66), (0.4, 0.4, 0.1), (0, 8, 0), m=blue, verts=10))    # glowing cuff
-    o.append(prim('sphere', (-0.98, -0.05, 0.5), (0.22, 0.22, 0.22), m=bone, verts=8))
-    o.append(prim('sphere', (0.82, 0, 1.3), (0.5, 0.44, 0.42), m=robe))                         # right shoulder
-    o.append(prim('cyl', (0.97, -0.1, 1.5), (0.26, 0.26, 0.7), (0, 30, 0), m=robe, verts=10))
+    hand(o, lambda part: part, -0.98, 0.58, 0.2, bone, -1)
+    o.append(prim('ico', (0.82, 0, 1.3), (0.52, 0.46, 0.36), m=robe))                           # right shoulder
+    o.append(prim('taper', (0.97, -0.1, 1.5), (0.22, 0.22, 0.7), (0, 30, 0), m=robe, verts=8, top=1.5))
     o.append(prim('cyl', (1.1, -0.1, 1.78), (0.34, 0.34, 0.1), (0, 30, 0), m=blue, verts=10))   # glowing cuff
-    o.append(prim('sphere', (1.16, -0.1, 1.9), (0.22, 0.22, 0.22), m=bone, verts=8))
+    hand(o, lambda part: part, 1.16, 1.86, 0.2, bone, 1)
     o.append(prim('ico', (1.16, -0.12, 2.25), (0.44, 0.44, 0.44), m=blue))
     o.append(prim('cone', (1.16, -0.12, 2.62), (0.32, 0.32, 0.56), m=blue, verts=8))
     return o
@@ -1240,7 +1267,7 @@ def boss_demon():
             o.append(prim('cone', (sx * (0.82 + k * 0.17), -0.02, 1.98 - k * 0.06), (0.11, 0.11, 0.32), (0, sx * (18 + k * 20), 0), m=steel, verts=6))
         grip = hold if sx == 1 else swing
         o.append(grip(prim('cube', (sx * 1.0, -0.1, 1.0), (0.38, 0.4, 0.8), m=trim), -sx, 1.7))             # arms
-        o.append(grip(prim('cube', (sx * 1.0, -0.14, 0.52), (0.46, 0.46, 0.34), m=armor), -sx, 1.7))        # fists
+        hand(o, lambda part, grip=grip, sx=sx: grip(part, -sx, 1.7), sx * 1.0, 0.6, 0.3, armor, sx)        # fists
         o.append(prim('cube', (sx * 0.44, -0.43, 1.18), (0.05, 0.04, 0.5), (0, 0, sx * 18), m=glow))   # cracks
         o.append(prim('cone', (sx * 0.4, 0, 2.3), (0.22, 0.22, 0.8), (0, sx * 34, 0), m=horn, verts=8))
         o.append(prim('cone', (sx * 0.66, 0, 2.62), (0.15, 0.15, 0.5), (0, sx * 68, 0), m=horn, verts=8))
