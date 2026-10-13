@@ -161,6 +161,19 @@ def poly(points, faces, m, thick=0.05):
     return o
 
 
+def crescent(cx, cz, radius, a0, a1, width, m, thick=0.05, y=0.0):
+    """A thin curved swoosh in the camera plane: an arc from a0 to a1 degrees, widest in the middle and sharp at both ends."""
+    steps = 14
+    ts = [math.radians(a0 + (a1 - a0) * i / steps) for i in range(steps + 1)]
+    outer = [(cx + radius * math.cos(t), y, cz + radius * math.sin(t)) for t in ts]
+    inner = []
+    for i, t in enumerate(ts):
+        r = radius - width * math.sin(math.pi * i / steps)
+        inner.append((cx + r * math.cos(t), y, cz + r * math.sin(t)))
+    pts = outer + inner[::-1]
+    return poly(pts, [list(range(len(pts)))], m, thick)
+
+
 def group(objs, rot=(0, 0, 0), loc=(0, 0, 0), scale=1.0):
     e = bpy.data.objects.new('group', None)
     scene.collection.objects.link(e)
@@ -189,6 +202,8 @@ def figure(skin, body, legs, arms, head=0.46, bulk=1.0, hunch=0, limb=0.17, hold
         parts.append(grip(prim('cyl', (sx * 0.34 * bulk, 0, 0.66), (limb - 0.02, limb - 0.02, 0.42), (0, sx * 10, 0), m=arms, verts=10), -sx, 0.87))
         parts.append(grip(prim('sphere', (sx * 0.38 * bulk, 0, 0.42), (limb, limb, limb), m=arms, verts=8), -sx, 0.87))   # hands
     parts.append(prim('sphere', (0, 0, 0.64), (0.52 * bulk, 0.36, 0.46), (hunch, 0, 0), m=body))
+    for sx in (-1, 1):
+        parts.append(prim('sphere', (sx * 0.28 * bulk, 0, 0.84), (limb * 2.0, limb * 2.0, limb * 1.7), m=arms, verts=8))   # shoulder joins arm to body
     parts.append(prim('sphere', (0, -0.02, 1.0 - hunch * 0.004), (head, head * 0.95, head), m=skin))
     return parts
 
@@ -494,23 +509,24 @@ def fx_arrow():
 
 
 def icon_slash():
-    steel, gold, white = C('#d8e0e8', 0.25), C('#d4a93a', 0.4), C('#eaf6ff', 0.3, 5)
-    blade = [prim('cube', (0, 0, 0.6), (0.14, 0.05, 1.1), m=steel), prim('cone', (0, 0, 1.2), (0.14, 0.05, 0.3), m=steel, verts=4),
-             prim('cube', (0, 0, 0.02), (0.5, 0.08, 0.08), m=gold), prim('cyl', (0, 0, -0.2), (0.08, 0.08, 0.34), m=C('#5a3a22'), verts=8)]
-    o = [group(blade, rot=(0, 35, 0), loc=(0, 0, 0.4))]
-    # Two thin streaks trail behind the cut
-    for dx, dz, len_ in ((-0.55, 0.95, 0.9), (-0.7, 0.6, 0.7)):
-        o.append(prim('cube', (dx, 0.05, dz), (len_, 0.03, 0.05), (0, -35, 0), m=white))
+    steel, gold, white = C('#d8e0e8', 0.25), C('#d4a93a', 0.4), C('#eaf6ff', 0.3, 6)
+    blade = [prim('cube', (0, 0, 0.62), (0.2, 0.06, 1.2), m=steel), prim('cone', (0, 0, 1.3), (0.2, 0.06, 0.34), m=steel, verts=4),
+             prim('cube', (0, 0, 0.03), (0.6, 0.1, 0.1), m=gold), prim('cyl', (0, 0, -0.2), (0.1, 0.1, 0.36), m=C('#5a3a22'), verts=8),
+             prim('sphere', (0, 0, -0.42), (0.15, 0.15, 0.15), m=gold, verts=8)]
+    o = [group(blade, rot=(0, 40, 0), loc=(-0.2, 0, 0.1))]
+    # A bright arc where the blade has just cut through the air
+    o.append(crescent(-0.15, 0.45, 1.25, -35, 60, 0.3, white))
     return o
 
 
 def icon_throw():
-    steel, gold = C('#d8e0e8', 0.25), C('#d4a93a', 0.4)
-    blade = [prim('cube', (0.1, 0, 0.5), (0.9, 0.05, 0.2), m=steel), prim('cone', (0.66, 0, 0.5), (0.2, 0.05, 0.3), (0, 90, 0), m=steel, verts=4),
-             prim('cube', (-0.34, 0, 0.5), (0.08, 0.1, 0.5), m=gold)]
-    o = [group(blade, rot=(0, -30, 0), loc=(0, 0, 0.1))]
-    for dx, dz, len_ in ((-0.9, 0.62, 0.8), (-0.8, 0.38, 0.6)):
-        o.append(prim('cube', (dx, 0.05, dz), (len_, 0.03, 0.05), (0, 30, 0), m=C('#9fd0ff', 0.4, 3)))
+    steel, gold, ice = C('#d8e0e8', 0.25), C('#d4a93a', 0.4), C('#9fd8ff', 0.4, 5)
+    blade = [prim('cube', (0.14, 0, 0), (1.0, 0.06, 0.22), m=steel), prim('cone', (0.74, 0, 0), (0.22, 0.06, 0.34), (0, 90, 0), m=steel, verts=4),
+             prim('cube', (-0.4, 0, 0), (0.1, 0.1, 0.62), m=gold), prim('cyl', (-0.58, 0, 0), (0.11, 0.11, 0.3), (0, 90, 0), m=C('#5a3a22'), verts=8)]
+    o = [group(blade, rot=(0, -28, 0), loc=(0.2, 0, 0.55))]
+    # Two arcs trail behind the spinning blade
+    o.append(crescent(0.55, 0.5, 1.3, 138, 222, 0.22, ice, y=0.04))
+    o.append(crescent(0.55, 0.5, 1.02, 145, 218, 0.16, ice, y=0.04))
     return o
 
 
@@ -543,11 +559,13 @@ def icon_poison():
 
 
 def icon_rain():
-    cloud, steel, wood = C('#6a7080', 0.95), C('#d0d8e0', 0.25), C('#8a5a2a')
-    o = [prim('ico', (-0.3, 0, 1.15), (0.7, 0.6, 0.45), m=cloud), prim('ico', (0.25, 0, 1.2), (0.8, 0.6, 0.5), m=cloud)]
-    for x in (-0.5, 0.0, 0.5):
-        parts = [prim('cyl', (0, 0, 0.5), (0.06, 0.06, 0.8), m=wood, verts=6), prim('cone', (0, 0, 0.0), (0.16, 0.14, 0.26), (180, 0, 0), m=steel, verts=4)]
-        o.append(group(parts, loc=(x, 0, 0.1)))
+    cloud, shade, steel, wood, red = C('#8a92a4', 0.95), C('#6a7080', 0.95), C('#d0d8e0', 0.25), C('#b8843e'), C('#b3262e', 0.9)
+    o = [prim('sphere', (-0.42, 0, 1.12), (0.62, 0.5, 0.5), m=shade), prim('sphere', (0.4, 0, 1.12), (0.66, 0.5, 0.52), m=shade),
+         prim('sphere', (0, 0, 1.25), (0.85, 0.6, 0.66), m=cloud)]
+    for x, tilt in ((-0.5, 12), (0.0, 12), (0.5, 12)):
+        parts = [prim('cyl', (0, 0, 0.5), (0.1, 0.1, 0.8), m=wood, verts=6), prim('cone', (0, 0, -0.02), (0.26, 0.2, 0.36), (180, 0, 0), m=steel, verts=4),
+                 prim('cube', (0, 0, 0.88), (0.3, 0.05, 0.22), m=red)]
+        o.append(group(parts, rot=(0, tilt, 0), loc=(x, 0, 0.1 + (0.12 if x == 0 else 0))))
     return o
 
 
