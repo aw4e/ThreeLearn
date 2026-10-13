@@ -8,6 +8,10 @@ const MODES = [
   { root: 146.83, scale: [0, 2, 3, 5, 7, 9, 10] }, // dorian
   { root: 164.81, scale: [0, 1, 3, 5, 7, 8, 10] }, // phrygian
   { root: 110, scale: [0, 2, 3, 5, 7, 8, 11] }, // harmonic minor
+  { root: 130.81, scale: [0, 2, 4, 7, 9] }, // pentatonic, cold and open
+  { root: 123.47, scale: [0, 1, 4, 5, 7, 8, 10] }, // phrygian dominant, hot
+  { root: 98, scale: [0, 2, 3, 5, 6, 8, 9, 11] }, // diminished, uneasy
+  { root: 87.31, scale: [0, 1, 3, 4, 6, 7, 9, 10] }, // octatonic, grand and dark
 ]
 const TEMPO = { calm: 84, boss: 112 }
 const LEVEL = 0.5

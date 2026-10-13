@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CLASSES } from '../data/classes'
 import { UPGRADES } from '../data/upgrades'
@@ -11,7 +12,7 @@ import { Settings } from './Settings'
 
 function Leaderboard() {
   const { board, lastRank } = useGame()
-  if (!board.length) return <p>No runs yet. Survive as long as you can.</p>
+  if (!board.length) return <p className="empty">No tales yet. Survive as long as you can.</p>
 
   return (
     <ol className="board">
@@ -20,14 +21,14 @@ function Leaderboard() {
           <span>#{i + 1}</span>
           <span>{formatTime(score.time)}</span>
           <span>Lv {score.level}</span>
-          <span>{score.kills} kills</span>
+          <span>{score.kills} slain</span>
         </li>
       ))}
     </ol>
   )
 }
 
-// Pick who to play: each hero has its own weapons
+// Pick who to play: each hero has its own weapons and a trait
 function Heroes() {
   const classId = useGame((s) => s.classId)
   const setClass = useGame((s) => s.setClass)
@@ -43,10 +44,15 @@ function Heroes() {
           onClick={() => setClass(id)}
           {...PRESS}
         >
-          <Icon icon={hero.icon} />
+          <img
+            className="portrait"
+            src={`${import.meta.env.BASE_URL}sprites/portrait-${hero.model}.png`}
+            alt=""
+            draggable={false}
+          />
           <strong>{hero.name}</strong>
-          <small>{hero.description}</small>
           <small className="trait">{hero.traitText}</small>
+          <small>{hero.description}</small>
           <span className="hero-weapons">
             {hero.weapons.map((weapon) => (
               <Icon key={weapon} icon={UPGRADES[weapon].icon} />
@@ -59,18 +65,41 @@ function Heroes() {
 }
 
 function Menu() {
+  const [panel, setPanel] = useState<'hall' | 'options' | null>(null)
+  const toggle = (name: 'hall' | 'options') => setPanel((now) => (now === name ? null : name))
+
   return (
-    <motion.div className="overlay" {...FADE}>
-      <h1>ThreeLearn Survivors</h1>
-      <p>Move with WASD or arrow keys. Weapons fire on their own. Esc pauses, M mutes.</p>
+    <motion.div className="overlay menu" {...FADE}>
+      <header className="title">
+        <small>~ A tale of steel and sorcery ~</small>
+        <h1>ThreeLearn</h1>
+        <h2>Survivors</h2>
+      </header>
       <Heroes />
       <div className="actions">
-        <motion.button onClick={startRun} {...PRESS}>
-          Play
+        <motion.button className="primary" onClick={startRun} {...PRESS}>
+          Begin the hunt
+        </motion.button>
+        <motion.button onClick={() => toggle('hall')} {...PRESS}>
+          Hall of fame
+        </motion.button>
+        <motion.button onClick={() => toggle('options')} {...PRESS}>
+          Options
         </motion.button>
       </div>
-      <Leaderboard />
-      <Settings />
+      {panel === 'hall' && (
+        <section className="panel">
+          <h3>Hall of fame</h3>
+          <Leaderboard />
+        </section>
+      )}
+      {panel === 'options' && (
+        <section className="panel">
+          <h3>Options</h3>
+          <Settings />
+        </section>
+      )}
+      <p className="controls">WASD or arrows to move · weapons strike on their own · Esc pauses · M mutes</p>
     </motion.div>
   )
 }
@@ -80,9 +109,11 @@ function Pause() {
 
   return (
     <motion.div className="overlay" {...FADE}>
-      <h1>Paused</h1>
+      <h1 className="scroll-title">Paused</h1>
       <p>Press Esc or P to resume.</p>
-      <Settings />
+      <section className="panel">
+        <Settings />
+      </section>
       <div className="actions">
         <motion.button onClick={togglePause} {...PRESS}>
           Resume
@@ -100,14 +131,17 @@ function Result() {
 
   return (
     <motion.div className="overlay" {...FADE}>
-      <h1>Game Over</h1>
+      <h1 className="scroll-title fallen">You have fallen</h1>
       <p>
         Level {level}, {kills} kills, {formatTime(time)} in {STAGES[stage].name}
         {lastRank !== null && ` - rank #${lastRank + 1}`}
       </p>
-      <Leaderboard />
+      <section className="panel">
+        <h3>Hall of fame</h3>
+        <Leaderboard />
+      </section>
       <div className="actions">
-        <motion.button onClick={startRun} {...PRESS}>
+        <motion.button className="primary" onClick={startRun} {...PRESS}>
           Retry
         </motion.button>
         <motion.button onClick={exitToMenu} {...PRESS}>

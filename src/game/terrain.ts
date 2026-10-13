@@ -35,6 +35,22 @@ const SOLID: Record<string, number> = {
   'prop-grave-tree': 0.25,
   'prop-grave-cross': 0.2,
   'prop-grave-lantern': 0.15,
+  'prop-snow-pine': 0.25,
+  'prop-snow-crystal': 0.45,
+  'prop-snow-boulder': 0.8,
+  'prop-snow-snowman': 0.4,
+  'prop-ember-deadtree': 0.25,
+  'prop-ember-lavarock': 0.8,
+  'prop-ember-spike': 0.4,
+  'prop-ember-brazier': 0.35,
+  'prop-swamp-tree': 0.25,
+  'prop-swamp-reeds': 0.15,
+  'prop-swamp-mushroom': 0.3,
+  'prop-swamp-log': 0.6,
+  'prop-keep-pillar': 0.4,
+  'prop-keep-spire': 0.5,
+  'prop-keep-skulls': 0.5,
+  'prop-keep-brazier': 0.3,
 }
 
 // The circles around the player that bodies cannot walk into

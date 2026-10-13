@@ -150,6 +150,68 @@ def band(r, lo, hi, soft=0.03):
     return np.clip((r - lo) / soft, 0, 1) * np.clip((hi - r) / soft, 0, 1)
 
 
+def snow():
+    rng = np.random.default_rng(4)
+    base = mix(hexrgb('#dce8f2'), hexrgb('#f6fafd'), fbm(rng, 5))
+    shade = np.clip((fbm(rng, 3) - 0.5) * 4, 0, 1)
+    img = mix(base, mix(hexrgb('#9fb8d0'), hexrgb('#b8cde0'), fbm(rng, 8)), shade * 0.7)
+    ice = np.clip((fbm(rng, 4) - 0.66) * 7, 0, 1)
+    img = mix(img, mix(hexrgb('#8fcdf0'), hexrgb('#c0e8fa'), fbm(rng, 10)), ice * 0.8)
+    strokes(img, rng, 700, hexrgb('#b4c8da'), 5, 1)
+    dots(img, rng, 40, hexrgb('#ffffff'), 2)
+    return img
+
+
+def ember():
+    rng = np.random.default_rng(5)
+    f1, f2, cell = voronoi(rng, 22)
+    rock = mix(hexrgb('#262022'), hexrgb('#3c3032'), fbm(rng, 8))
+    shade = rng.random(22).astype(np.float32)
+    rock = mix(rock, rock * 1.25, shade[cell])
+    crack = np.clip(1 - (f2 - f1) / 7.0, 0, 1)
+    heat = np.clip(crack ** 2.2, 0, 1) * np.clip(fbm(rng, 6) * 1.6, 0.3, 1)
+    img = mix(rock, hexrgb('#ff6a1a'), heat)
+    img = mix(img, hexrgb('#ffd27a'), np.clip((heat - 0.7) * 3, 0, 1))
+    strokes(img, rng, 500, hexrgb('#4a3c3c'), 4, 1)
+    dots(img, rng, 30, hexrgb('#ff8a2a'), 1)
+    return img
+
+
+def swamp():
+    rng = np.random.default_rng(6)
+    mud = mix(hexrgb('#3a3a22'), hexrgb('#4c4a2c'), fbm(rng, 5))
+    water = np.clip((fbm(rng, 3) - 0.52) * 7, 0, 1)
+    pool = mix(hexrgb('#2c4a3a'), hexrgb('#4a7a58'), fbm(rng, 9))
+    img = mix(mud, pool, water)
+    grass = np.clip((fbm(rng, 6) - 0.55) * 5, 0, 1) * (1 - water)
+    img = mix(img, hexrgb('#5a7a34'), grass * 0.8)
+    strokes(img, rng, 1100, hexrgb('#6e8a3c'), 5, 1)
+    strokes(img, rng, 600, hexrgb('#262a16'), 4, 1)
+    dots(img, rng, 18, hexrgb('#cfe890'), 2)
+    return img
+
+
+def keep():
+    rng = np.random.default_rng(7)
+    f1, f2, cell = voronoi(rng, 16)
+    shade = rng.random(16).astype(np.float32)
+    stone = mix(hexrgb('#241e30'), hexrgb('#3a3050'), shade[cell])
+    stone = mix(stone, stone * 0.8, fbm(rng, 9))
+    seam = np.clip(1 - (f2 - f1) / 4.5, 0, 1)
+    img = mix(stone, hexrgb('#120e1a'), seam * 0.9)
+    gold = np.clip(1 - np.abs((f2 - f1) - 6.5) / 1.4, 0, 1) * 0.55
+    img = mix(img, hexrgb('#b08a3a'), gold)
+    strokes(img, rng, 400, hexrgb('#4a3e62'), 4, 1)
+    for _ in range(6):
+        x, y = rng.integers(0, N, 2)
+        dots(img, rng, 0, hexrgb('#b04dff'), 1)
+        for ox in range(-3, 4):
+            for oy in range(-3, 4):
+                if abs(ox) + abs(oy) <= 3:
+                    img[(y + oy) % N, (x + ox) % N] = hexrgb('#b04dff')
+    return img
+
+
 def fx_wave():
     r = disc()
     ring = band(r, 0.84, 0.99, 0.05)
@@ -248,6 +310,10 @@ if ONLY is None:
     save('ground-meadow', meadow())
     save('ground-courtyard', courtyard())
     save('ground-graveyard', graveyard())
+    save('ground-snow', snow())
+    save('ground-ember', ember())
+    save('ground-swamp', swamp())
+    save('ground-keep', keep())
 for name, build in (('fx-wave', fx_wave), ('fx-oil', fx_oil), ('fx-strike', fx_strike), ('fx-slash', fx_slash), ('fx-poison', fx_poison), ('fx-trap', fx_trap)):
     if ONLY is None or name in ONLY:
         save(name, *build())

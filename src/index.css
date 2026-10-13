@@ -426,3 +426,421 @@ button:disabled {
   pointer-events: none;
   z-index: 50;
 }
+
+/* ------------------------------------------------------------------ Medieval theme */
+:root {
+  --gold: #d9b24a;
+  --gold-dim: #8a6a22;
+  --gold-hi: #fff0b8;
+  --ink: #17110d;
+  --wood: #2b1e15;
+  --wood-hi: #4a3424;
+  --stone: #25222a;
+  --parchment: #ead9ad;
+  --parchment-lo: #cdb887;
+  --blood: #b02a32;
+  --serif: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Times New Roman', serif;
+}
+
+body,
+button {
+  font-family: var(--serif);
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* Buttons are forged plates: dark wood, a gold rim and a lit top edge */
+.actions button {
+  padding: 0.7rem 1.6rem;
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  color: var(--gold-hi);
+  text-shadow: 0 1px 2px #000;
+  background: linear-gradient(#5a3f2a, #2e2016);
+  border: 2px solid var(--gold-dim);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 #ffffff30, inset 0 0 0 2px #00000050, 0 4px 14px #000a;
+}
+
+.actions button:hover {
+  border-color: var(--gold);
+  filter: brightness(1.15);
+}
+
+.actions button.primary {
+  padding: 0.85rem 2.4rem;
+  font-size: 1.25rem;
+  color: #2a1a05;
+  text-shadow: 0 1px 0 #ffffff60;
+  background: linear-gradient(#f2d77a, #c99a34);
+  border-color: #fff0b8;
+}
+
+/* Screens: the world stays visible behind a dark vignette instead of a flat black */
+.overlay {
+  background: radial-gradient(ellipse at center, #120c08aa 0%, #060302f0 85%);
+  color: var(--parchment);
+}
+
+.overlay h1 {
+  color: var(--gold-hi);
+  text-shadow: 0 3px 0 #5a3a10, 0 6px 24px #000;
+}
+
+.menu {
+  overflow-y: auto;
+  justify-content: flex-start;
+  padding-top: clamp(1rem, 5vh, 3rem);
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.title small {
+  font-style: italic;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+}
+
+.title h1 {
+  font-size: clamp(2.6rem, 9vw, 5.5rem);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.title h2 {
+  margin-top: 0.2rem;
+  font-size: clamp(1.2rem, 4vw, 2rem);
+  font-weight: 400;
+  letter-spacing: 0.7em;
+  text-transform: uppercase;
+  color: var(--parchment);
+  text-shadow: 0 2px 8px #000;
+}
+
+.title h2::before,
+.title h2::after {
+  content: '\2014';
+  margin: 0 0.6em;
+  color: var(--gold);
+}
+
+.controls {
+  max-width: 40rem;
+  font-size: 0.85rem;
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.empty {
+  font-style: italic;
+  opacity: 0.8;
+}
+
+/* A framed panel with a gold double border, used for options and the hall of fame */
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 1rem 1.6rem 1.2rem;
+  background: linear-gradient(#2b1e15f0, #170f0af0);
+  border: 2px solid var(--gold-dim);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 4px #00000060, inset 0 0 0 5px var(--gold-dim), 0 8px 30px #000b;
+}
+
+.panel h3 {
+  font-size: 1rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.board li {
+  background: #ffffff0d;
+  border-left: 3px solid var(--gold-dim);
+  border-radius: 4px;
+}
+
+.board li.mine {
+  outline: none;
+  border-left-color: var(--gold-hi);
+  background: #d9b24a30;
+}
+
+.keybinds button {
+  color: var(--parchment);
+  background: #00000060;
+  border: 1px solid var(--gold-dim);
+  border-radius: 4px;
+}
+
+.settings input[type='range'] {
+  accent-color: var(--gold);
+}
+
+.settings input[type='checkbox'] {
+  accent-color: var(--gold);
+}
+
+/* Hero cards */
+.heroes {
+  gap: 1rem;
+}
+
+.hero {
+  width: 210px;
+  gap: 0.3rem;
+  padding: 0.6rem 0.8rem 0.8rem;
+  color: var(--parchment);
+  background: linear-gradient(#2b1e15, #130c08);
+  border: 2px solid var(--gold-dim);
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 3px #00000060, 0 6px 18px #000a;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.hero:hover {
+  border-color: var(--gold);
+}
+
+.hero.picked {
+  background: linear-gradient(#4a3424, #20140c);
+  border-color: var(--gold-hi);
+  box-shadow: inset 0 0 0 3px #00000060, 0 0 0 2px var(--gold), 0 0 26px #d9b24a66;
+}
+
+.hero .portrait {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px #000);
+}
+
+.hero strong {
+  font-size: 1.3rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold-hi);
+}
+
+.hero small.trait {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.hero small {
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.hero-weapons {
+  margin-top: 0.2rem;
+  padding: 0.25rem 0.5rem;
+  background: #00000070;
+  border-radius: 6px;
+}
+
+/* Level-up cards read like parchment scrolls */
+.scroll-title {
+  text-transform: uppercase;
+  letter-spacing: 0.25em;
+}
+
+.scroll-title::before,
+.scroll-title::after {
+  content: '\2726';
+  margin: 0 0.5em;
+  color: var(--gold);
+  font-size: 0.6em;
+  vertical-align: middle;
+}
+
+.scroll-title.fallen {
+  color: #ff8a8a;
+  text-shadow: 0 3px 0 #4a0a10, 0 6px 24px #000;
+}
+
+.card {
+  color: #2a1a0a;
+  background: linear-gradient(#f0e2b8, #cdb887);
+  border: 3px solid var(--gold-dim);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 3px #8a6a2260, inset 0 0 30px #8a6a2250, 0 10px 28px #000c;
+}
+
+.card:hover {
+  border-color: var(--gold);
+}
+
+.card h2 {
+  font-size: 1.15rem;
+  color: #3a2208;
+}
+
+.card p {
+  font-size: 0.9rem;
+  line-height: 1.35;
+  opacity: 1;
+  color: #4a3320;
+}
+
+.card .icon {
+  padding: 0.35rem;
+  background: radial-gradient(#3a2a1c, #1a110a);
+  border: 2px solid var(--gold-dim);
+  border-radius: 50%;
+  box-shadow: inset 0 0 8px #000;
+}
+
+.tag {
+  color: #fff0b8;
+  background: linear-gradient(#7a5a22, #4a3410);
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  letter-spacing: 0.08em;
+}
+
+.card.awakened {
+  background: linear-gradient(#fff2c0, #e0b24a);
+  border-color: #fff;
+  box-shadow: inset 0 0 0 3px #fff6, 0 0 36px #ffd24acc, 0 10px 28px #000c;
+}
+
+/* HUD: framed gauges, a level badge, and stone slots with a gold rim */
+.hud {
+  gap: 0.45rem;
+  text-shadow: 0 1px 3px #000;
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bar-row .icon {
+  font-size: 1.5rem;
+  filter: drop-shadow(0 2px 2px #000);
+}
+
+.bar-row .bar-text {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.bar {
+  height: 18px;
+  background: #0b0705;
+  border: 2px solid var(--gold-dim);
+  border-radius: 4px;
+  box-shadow: inset 0 0 6px #000, 0 2px 6px #0008;
+}
+
+.bar-fill.hp {
+  background: linear-gradient(#ff6a74, #b0202e);
+}
+
+.bar-fill.xp {
+  background: linear-gradient(#7ac8ff, #2a6ab0);
+}
+
+.bar-fill.boss {
+  background: linear-gradient(#ff5a4a, #8a0f18);
+}
+
+.bar-row .bar {
+  width: min(300px, 50vw);
+}
+
+.level-badge {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  font-weight: 700;
+  color: #2a1a05;
+  background: radial-gradient(#fff0b8, #c99a34);
+  border: 2px solid var(--gold-dim);
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #000a;
+  text-shadow: none;
+}
+
+.slot {
+  background: linear-gradient(#34303a, #1c1920);
+  border: 2px solid var(--gold-dim);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #000a, 0 2px 6px #0008;
+}
+
+.slot small {
+  padding: 0 3px;
+  color: var(--gold-hi);
+  background: #000a;
+  border-radius: 3px;
+}
+
+.timer {
+  color: var(--gold-hi);
+  letter-spacing: 0.05em;
+}
+
+.kills {
+  color: var(--gold-hi);
+}
+
+.boss-hud span {
+  color: #ff8a7a;
+  letter-spacing: 0.4em;
+}
+
+.boss-hud .bar {
+  width: min(520px, 70vw);
+  height: 16px;
+  border-color: #8a2a2a;
+}
+
+.hint {
+  color: var(--parchment);
+  background: #1a110acc;
+  border: 1px solid var(--gold-dim);
+  border-radius: 6px;
+  font-style: italic;
+}
+
+/* The chapter banner: small caps over the name, with a rule under it */
+.banner small {
+  color: var(--gold);
+  letter-spacing: 0.35em;
+}
+
+.banner h2 {
+  color: var(--gold-hi);
+  letter-spacing: 0.1em;
+  text-shadow: 0 3px 0 #4a3010, 0 6px 22px #000;
+}
+
+.banner .flourish {
+  display: block;
+  width: min(420px, 70vw);
+  height: 2px;
+  margin: 0.5rem auto 0;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+.pause-btn {
+  color: var(--gold-hi);
+  background: linear-gradient(#5a3f2a, #2e2016);
+  border: 2px solid var(--gold-dim);
+}

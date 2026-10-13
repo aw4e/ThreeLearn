@@ -55,11 +55,17 @@ function HealthBar() {
   const max = maxHpOf(levels)
 
   return (
-    <Bar
-      value={hp / max}
-      variant="hp"
-      shield={maxShieldOf(levels) > 0 ? Math.min(1, shield / max) : undefined}
-    />
+    <div className="bar-row">
+      <Icon icon="icon-heart" />
+      <Bar
+        value={hp / max}
+        variant="hp"
+        shield={maxShieldOf(levels) > 0 ? Math.min(1, shield / max) : undefined}
+      />
+      <span className="bar-text">
+        {Math.ceil(hp)}/{Math.round(max)}
+      </span>
+    </div>
   )
 }
 
@@ -67,10 +73,12 @@ function XpBar() {
   const xp = useGame((s) => s.xp)
   const level = useGame((s) => s.level)
   return (
-    <>
+    <div className="bar-row">
+      <span className="level-badge" aria-label={`Level ${level}`}>
+        {level}
+      </span>
       <Bar value={xp / xpToNext(level)} variant="xp" />
-      <span className="level">Lv {level}</span>
-    </>
+    </div>
   )
 }
 
@@ -93,7 +101,7 @@ function Corner() {
   const muted = useGame((s) => s.muted)
   return (
     <span className="kills">
-      {muted ? '🔇' : '🔊'} 💀 {kills}
+      <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span> <span aria-hidden="true">💀</span> {kills}
     </span>
   )
 }

@@ -22,10 +22,11 @@ export function StageBanner() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
           >
-            <small>Stage {stage + 1}</small>
+            <small>Chapter {stage + 1} of {STAGES.length}</small>
             <h2>
-              {icon} {name}
+              <span aria-hidden="true">{icon}</span> {name}
             </h2>
+            <i className="flourish" aria-hidden="true" />
           </motion.div>
         )}
       </AnimatePresence>

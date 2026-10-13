@@ -16,12 +16,12 @@ export function Cards() {
     <AnimatePresence>
       {offer && (
         <motion.div className="overlay" {...FADE}>
-          <h1>{offer.title}</h1>
+          <h1 className="scroll-title">{offer.title}</h1>
           <div className="cards">
             {offer.cards.map((card, i) => (
               <motion.button
                 key={card.id}
-                className="card"
+                className={card.name.startsWith('Awakened') ? 'card awakened' : 'card'}
                 aria-label={`${card.name}, level ${card.level}. ${card.description}`}
                 initial={{ y: 60, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
@@ -51,7 +51,7 @@ export function Cards() {
                 }}
                 {...PRESS}
               >
-                🎲 Reroll ({rerolls})
+                Reroll the fates ({rerolls})
               </motion.button>
             </div>
           )}
