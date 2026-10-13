@@ -509,24 +509,26 @@ def fx_arrow():
 
 
 def icon_slash():
-    steel, gold, white = C('#d8e0e8', 0.25), C('#d4a93a', 0.4), C('#eaf6ff', 0.3, 6)
-    blade = [prim('cube', (0, 0, 0.62), (0.2, 0.06, 1.2), m=steel), prim('cone', (0, 0, 1.3), (0.2, 0.06, 0.34), m=steel, verts=4),
-             prim('cube', (0, 0, 0.03), (0.6, 0.1, 0.1), m=gold), prim('cyl', (0, 0, -0.2), (0.1, 0.1, 0.36), m=C('#5a3a22'), verts=8),
-             prim('sphere', (0, 0, -0.42), (0.15, 0.15, 0.15), m=gold, verts=8)]
-    o = [group(blade, rot=(0, 40, 0), loc=(-0.2, 0, 0.1))]
-    # A bright arc where the blade has just cut through the air
-    o.append(crescent(-0.15, 0.45, 1.25, -35, 60, 0.3, white))
+    steel, edge, gold, white = C('#e4eaf0', 0.2), C('#9aa8b8', 0.3), C('#d4a93a', 0.35), C('#ffffff', 0.3, 8)
+    # One big, bold blade swung down across the frame, with a single thick arc of light behind it
+    blade = [prim('cube', (0, 0, 0.8), (0.4, 0.08, 1.6), m=edge), prim('cube', (0.04, -0.03, 0.8), (0.2, 0.08, 1.56), m=steel),
+             prim('cone', (0, 0, 1.78), (0.4, 0.08, 0.5), m=steel, verts=4),
+             prim('cube', (0, 0, 0.0), (0.9, 0.18, 0.16), m=gold), prim('cyl', (0, 0, -0.3), (0.16, 0.16, 0.5), m=C('#6a4426'), verts=8),
+             prim('sphere', (0, 0, -0.6), (0.24, 0.24, 0.24), m=gold, verts=8)]
+    o = [group(blade, rot=(0, 42, 0), loc=(-0.6, 0, -0.2))]
+    o.append(crescent(-0.45, 0.45, 1.45, -45, 55, 0.5, white, thick=0.06, y=0.12))
     return o
 
 
 def icon_throw():
-    steel, gold, ice = C('#d8e0e8', 0.25), C('#d4a93a', 0.4), C('#9fd8ff', 0.4, 5)
-    blade = [prim('cube', (0.14, 0, 0), (1.0, 0.06, 0.22), m=steel), prim('cone', (0.74, 0, 0), (0.22, 0.06, 0.34), (0, 90, 0), m=steel, verts=4),
-             prim('cube', (-0.4, 0, 0), (0.1, 0.1, 0.62), m=gold), prim('cyl', (-0.58, 0, 0), (0.11, 0.11, 0.3), (0, 90, 0), m=C('#5a3a22'), verts=8)]
-    o = [group(blade, rot=(0, -28, 0), loc=(0.2, 0, 0.55))]
-    # Two arcs trail behind the spinning blade
-    o.append(crescent(0.55, 0.5, 1.3, 138, 222, 0.22, ice, y=0.04))
-    o.append(crescent(0.55, 0.5, 1.02, 145, 218, 0.16, ice, y=0.04))
+    steel, edge, gold, ice = C('#e4eaf0', 0.2), C('#9aa8b8', 0.3), C('#d4a93a', 0.35), C('#7fd0ff', 0.4, 6)
+    blade = [prim('cube', (0.2, 0, 0), (1.5, 0.08, 0.36), m=edge), prim('cube', (0.2, -0.03, 0.03), (1.44, 0.08, 0.18), m=steel),
+             prim('cone', (1.18, 0, 0), (0.36, 0.08, 0.5), (0, 90, 0), m=steel, verts=4),
+             prim('cube', (-0.6, 0, 0), (0.16, 0.18, 0.9), m=gold), prim('cyl', (-0.9, 0, 0), (0.15, 0.15, 0.5), (0, 90, 0), m=C('#6a4426'), verts=8)]
+    o = [group(blade, rot=(0, -20, 0), loc=(0.1, 0, 0.55))]
+    # Two bold arcs chase each other round the blade: it is spinning as it flies
+    o.append(crescent(0.1, 0.55, 1.15, 20, 130, 0.38, ice, thick=0.06, y=0.12))
+    o.append(crescent(0.1, 0.55, 1.15, 200, 310, 0.38, ice, thick=0.06, y=0.12))
     return o
 
 
@@ -559,13 +561,15 @@ def icon_poison():
 
 
 def icon_rain():
-    cloud, shade, steel, wood, red = C('#8a92a4', 0.95), C('#6a7080', 0.95), C('#d0d8e0', 0.25), C('#b8843e'), C('#b3262e', 0.9)
-    o = [prim('sphere', (-0.42, 0, 1.12), (0.62, 0.5, 0.5), m=shade), prim('sphere', (0.4, 0, 1.12), (0.66, 0.5, 0.52), m=shade),
-         prim('sphere', (0, 0, 1.25), (0.85, 0.6, 0.66), m=cloud)]
-    for x, tilt in ((-0.5, 12), (0.0, 12), (0.5, 12)):
-        parts = [prim('cyl', (0, 0, 0.5), (0.1, 0.1, 0.8), m=wood, verts=6), prim('cone', (0, 0, -0.02), (0.26, 0.2, 0.36), (180, 0, 0), m=steel, verts=4),
-                 prim('cube', (0, 0, 0.88), (0.3, 0.05, 0.22), m=red)]
-        o.append(group(parts, rot=(0, tilt, 0), loc=(x, 0, 0.1 + (0.12 if x == 0 else 0))))
+    cloud, shade, steel, wood, red, ring = C('#7a8296', 0.95), C('#565c70', 0.95), C('#f0d890', 0.25), C('#c8924a'), C('#d83a2a', 0.9), C('#ff5a3a', 0.4, 5)
+    o = [prim('sphere', (-0.5, 0, 1.45), (0.7, 0.55, 0.55), m=shade), prim('sphere', (0.5, 0, 1.45), (0.74, 0.55, 0.58), m=shade),
+         prim('sphere', (0, 0, 1.6), (0.95, 0.65, 0.72), m=cloud)]
+    # Three fat arrows fall from the cloud on to a marked spot
+    for x, tilt in ((-0.5, -10), (0.0, 0), (0.5, 10)):
+        parts = [prim('cyl', (0, 0, 0.55), (0.14, 0.14, 0.9), m=wood, verts=6), prim('cone', (0, 0, -0.04), (0.34, 0.26, 0.46), (180, 0, 0), m=steel, verts=4),
+                 prim('cube', (0, 0, 1.02), (0.4, 0.06, 0.26), m=red)]
+        o.append(group(parts, rot=(0, tilt, 0), loc=(x, 0, 0.3 + (0.1 if x == 0 else 0))))
+    o.append(prim('torus', (0, 0.05, 0.12), (1.5, 0.5, 0.2), (90, 0, 0), m=ring, verts=24))
     return o
 
 
