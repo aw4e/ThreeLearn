@@ -31,7 +31,7 @@ import {
   damage,
 } from './combat'
 import type { Point } from './combat'
-import { updateEnemyAttacks } from './enemyfire'
+import { flash, updateEnemyAttacks } from './enemyfire'
 import { runWeapons } from './weapons'
 import { readAxis } from './input'
 import { meteorPose } from './meteor'
@@ -300,8 +300,33 @@ function moveEnemies(dt: number) {
   separate(world.enemies.filter((enemy) => !marching(enemy)))
 }
 
+// What each shot leaves behind it as it flies: a rolling boulder kicks up dust, a thrown blade sheds glints, bolts shed sparks
+const TRAILS: Record<string, { color: string[]; size: number; rate: number }> = {
+  orb: { color: ['#a89880', '#7d6f60', '#c4b49c'], size: 0.1, rate: 0.6 },
+  swordthrow: { color: ['#e8f0f8', '#9fd0ff'], size: 0.12, rate: 0.7 },
+  pulse: { color: ['#8fe8ff', '#ffffff'], size: 0.1, rate: 0.5 },
+  arrow: { color: ['#ffe9b0'], size: 0.07, rate: 0.35 },
+  ricochet: { color: ['#ffb070'], size: 0.08, rate: 0.5 },
+  barrage: { color: ['#ffe9b0'], size: 0.06, rate: 0.25 },
+}
+
+function trail(bullet: Bullet) {
+  const look = TRAILS[bullet.kind]
+  if (!look || world.particles.length >= FEEL.maxParticles || Math.random() > look.rate) return
+  const life = 0.3 + Math.random() * 0.25
+  const size = look.size * (0.7 + Math.random() * 0.6)
+  const back = 1.5 + Math.random()
+  world.particles.push({
+    x: bullet.x - Math.cos(bullet.angle) * bullet.radius * 0.8 + (Math.random() - 0.5) * 0.25,
+    z: bullet.z - Math.sin(bullet.angle) * bullet.radius * 0.8 + (Math.random() - 0.5) * 0.25,
+    vx: -Math.cos(bullet.angle) * back * 0.4 + (Math.random() - 0.5), vz: -Math.sin(bullet.angle) * back * 0.4 + (Math.random() - 0.5),
+    life, maxLife: life, size, radius: size, color: look.color[Math.floor(Math.random() * look.color.length)],
+  })
+}
+
 function updateEffects(dt: number) {
   for (const bullet of world.bullets) {
+    trail(bullet)
     if (bullet.boomerang) comeBack(bullet)
     if (bullet.homing > 0) steer(bullet, dt)
     bullet.x += bullet.vx * dt
@@ -498,7 +523,13 @@ function resolveHits() {
     } else if (bullet.pierce-- <= 0) {
       // A shot that cannot pierce any more breaks on the enemy it hit
       bullet.life = 0
-      burst(bullet.x, bullet.z, COLORS.shard, 7)
+      if (bullet.kind === 'orb') {
+        // A boulder bursts into rock and a ring of dust, and the ground jolts
+        burst(bullet.x, bullet.z, '#8a7f74', 14)
+        burst(bullet.x, bullet.z, '#c4b49c', 8)
+        flash(bullet.x, bullet.z, 'ring', Math.max(1.2, bullet.splash * 0.9))
+        world.shake = Math.max(world.shake, FEEL.crateShake * 0.8)
+      } else burst(bullet.x, bullet.z, COLORS.shard, 7)
     }
   }
 

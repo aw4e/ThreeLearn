@@ -42,9 +42,9 @@ const ZONE_SPRITES: { key: string; name: string; color: string; look: (zone: Zon
   { key: 'rainblast', name: 'fx-wave', color: COLORS.rain, look: blastLook, flat: true, glow: true },
 ]
 // Projectile models by weapon id: a size that suits how thin it is, and how fast it spins along its length
-const BULLET_MODELS: { kind: string; model: string; size: number; fly: { roll?: number; pitch?: number; spin?: number } }[] = [
+const BULLET_MODELS: { kind: string; model: string; size: number; fly: { height?: number; roll?: number; pitch?: number; spin?: number; look?: (b: Bullet) => Look } }[] = [
   { kind: 'pulse', model: 'fx-pulse', size: 3, fly: {} },
-  { kind: 'orb', model: 'fx-orb', size: 1.0, fly: {} },
+  { kind: 'orb', model: 'fx-orb', size: 1.0, fly: { height: 0.45, roll: 9, look: (b: Bullet) => ({ lift: Math.abs(Math.sin(b.life * 8)) * 0.4 }) } },
   { kind: 'arrow', model: 'fx-arrow', size: 3.2, fly: {} },
   { kind: 'ricochet', model: 'fx-arrow', size: 3.2, fly: {} },
   { kind: 'barrage', model: 'fx-arrow', size: 3, fly: {} },
