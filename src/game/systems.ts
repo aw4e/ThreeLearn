@@ -302,6 +302,7 @@ function moveEnemies(dt: number) {
 
 function updateEffects(dt: number) {
   for (const bullet of world.bullets) {
+    if (bullet.boomerang) comeBack(bullet)
     if (bullet.homing > 0) steer(bullet, dt)
     bullet.x += bullet.vx * dt
     bullet.z += bullet.vz * dt
@@ -348,11 +349,39 @@ function updateEffects(dt: number) {
     if (zone.slow) {
       for (const target of caught) if (isEnemy(target)) target.slow = Math.max(target.slow ?? 0, zone.slow)
     }
+    if (zone.stun) {
+      for (const target of caught) {
+        if (!isEnemy(target)) continue
+        // A boss cannot be held still, it is only slowed
+        if (target.def.boss) target.slow = Math.max(target.slow ?? 0, zone.stun)
+        else target.pause = Math.max(target.pause ?? 0, zone.stun)
+      }
+    }
   }
   world.zones = world.zones.filter((zone) => zone.life > 0)
 
   for (const beam of world.beams) beam.life -= dt
   world.beams = world.beams.filter((beam) => beam.life > 0)
+}
+
+// A thrown blade turns round half way and flies back to the hero, cutting the same enemies again
+function comeBack(bullet: Bullet) {
+  if (bullet.life > (bullet.span ?? 0) / 2) return
+  if (!bullet.back) {
+    bullet.back = true
+    bullet.hit.clear()
+    bullet.bounce = 0
+    bullet.pierce = 99
+  }
+  const { player } = world
+  if (distance(bullet, player) < 0.7) {
+    bullet.life = 0
+    return
+  }
+  const speed = Math.hypot(bullet.vx, bullet.vz)
+  bullet.angle = Math.atan2(player.z - bullet.z, player.x - bullet.x)
+  bullet.vx = Math.cos(bullet.angle) * speed
+  bullet.vz = Math.sin(bullet.angle) * speed
 }
 
 // Bolts that find their way: the heading turns a little towards the closest enemy it has not hit
@@ -440,7 +469,9 @@ function resolveHits() {
     const target = targets.find((t) => !bullet.hit.has(t) && touching(bullet, t))
     if (!target) continue
 
-    damage(target, bullet.damage, bullet)
+    // A far shot hits harder: a sniper's arrow gains up to its ramp over twelve units of flight
+    const flown = bullet.ramp ? Math.min(1, Math.hypot(bullet.x - (bullet.ox ?? bullet.x), bullet.z - (bullet.oz ?? bullet.z)) / 12) : 0
+    damage(target, bullet.damage * (1 + (bullet.ramp ?? 0) * flown), bullet)
     bullet.hit.add(target)
     if (bullet.splash > 0) {
       hurtEnemies(

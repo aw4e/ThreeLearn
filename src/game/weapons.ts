@@ -7,6 +7,7 @@ import {
   game,
   hittable,
   hurtEnemies,
+  inRange,
   later,
   randomTargets,
   ready,
@@ -23,34 +24,81 @@ import { owned, weaponStats } from './upgrades'
 type WeaponBehavior = (id: string, stats: WeaponStats, dt: number) => void
 
 // Every weapon behavior, and the loop that runs the weapons the hero owns
+// What makes each shot weapon its own: who it aims at, how its shots leave and how far they fly
+interface Style {
+  aim?: 'strongest' | 'random'
+  // Shots leave one after another in a line instead of a fan
+  volley?: boolean
+  spread?: number
+  life?: number
+  pierce?: number
+  ramp?: number
+  boomerang?: boolean
+}
+
+const STYLES: Record<string, Style> = {
+  pulse: { volley: true },
+  orb: { aim: 'strongest', pierce: 4 },
+  arrow: { ramp: 0.8 },
+  ricochet: { aim: 'random' },
+  barrage: { spread: 0.3, life: 0.7 },
+  swordthrow: { boomerang: true, life: 1.6, pierce: 99 },
+}
+
+function pickTarget(style: Style): Mortal | undefined {
+  const near = inRange(hittable())
+  if (style.aim === 'random') return near[Math.floor(random() * near.length)]
+  if (style.aim === 'strongest') return near.reduce<Mortal | undefined>((top, t) => (!top || t.hp > top.hp ? t : top), undefined)
+  return nearest(hittable(), world.player, WEAPON.range)
+}
+
+function fireBullet(id: string, weapon: WeaponStats, style: Style, angle: number) {
+  const { player } = world
+  const life = style.life ?? WEAPON.bulletLife
+  const x = player.x + Math.cos(angle) * 0.5
+  const z = player.z + Math.sin(angle) * 0.5
+  world.bullets.push({
+    x,
+    z,
+    radius: weapon.size,
+    kind: id,
+    angle,
+    vx: Math.cos(angle) * weapon.speed,
+    vz: Math.sin(angle) * weapon.speed,
+    life,
+    damage: weapon.damage,
+    pierce: Math.max(weapon.pierce, style.pierce ?? 0),
+    bounce: weapon.bounce,
+    homing: weapon.homing,
+    splash: weapon.splash * stats().area,
+    hit: new Set(),
+    boomerang: style.boomerang,
+    span: life,
+    ramp: style.ramp,
+    ox: x,
+    oz: z,
+  })
+}
+
 const projectile: WeaponBehavior = (id, weapon, dt) => {
   if (!ready(id, dt, weapon.cooldown)) return
 
   const { player } = world
-  const target = nearest(hittable(), player, WEAPON.range)
+  const style = STYLES[id] ?? {}
+  const target = pickTarget(style)
   if (!target) return
   sfx('shoot')
 
   const aim = Math.atan2(target.z - player.z, target.x - player.x)
   cast(id, aim)
   for (let i = 0; i < weapon.count; i++) {
-    const angle = aim + (i - (weapon.count - 1) / 2) * WEAPON.spread
-    world.bullets.push({
-      x: player.x + Math.cos(angle) * 0.5,
-      z: player.z + Math.sin(angle) * 0.5,
-      radius: weapon.size,
-      kind: id,
-      angle,
-      vx: Math.cos(angle) * weapon.speed,
-      vz: Math.sin(angle) * weapon.speed,
-      life: WEAPON.bulletLife,
-      damage: weapon.damage,
-      pierce: weapon.pierce,
-      bounce: weapon.bounce,
-      homing: weapon.homing,
-      splash: weapon.splash * stats().area,
-      hit: new Set(),
-    })
+    if (style.volley) {
+      // The first leaves now, the rest follow a breath apart along the same line
+      if (i === 0) fireBullet(id, weapon, style, aim)
+      else later(0.09 * i, () => fireBullet(id, weapon, style, aim))
+    } else {
+      fireBullet(id, weapon, style, aim + (i - (weapon.count - 1) / 2) * (style.spread ?? WEAPON.spread))
+    }
   }
 }
 
@@ -103,7 +151,9 @@ function swing(id: string, weapon: WeaponStats, aim: number) {
       life: 0.35,
       color: ZONE_COLORS[id],
       angle,
-      slow: weapon.slow || undefined,
+      // A bash daze holds enemies still, a slash only cuts
+      slow: id === 'bash' ? undefined : weapon.slow || undefined,
+      stun: id === 'bash' ? weapon.slow * 0.7 : undefined,
     })
   }
   for (let i = 0; i < weapon.wave; i++) {
@@ -230,10 +280,23 @@ const aura: WeaponBehavior = (id, weapon, dt) => {
   for (let k = 1; k <= weapon.echo; k++) later(0.35 * k, () => ring(1 + 0.2 * k))
 }
 
+// The enemies with the most others around them, each a little way from the ones already picked
+function crowded(count: number): Mortal[] {
+  const near = inRange(hittable())
+  const score = (t: Mortal) => near.filter((o) => Math.hypot(o.x - t.x, o.z - t.z) < 3).length
+  const picked: Mortal[] = []
+  for (const t of [...near].sort((a, b) => score(b) - score(a))) {
+    if (picked.length >= count) break
+    if (picked.every((p) => Math.hypot(p.x - t.x, p.z - t.z) > 3)) picked.push(t)
+  }
+  return picked
+}
+
 const pool: WeaponBehavior = (id, weapon, dt) => {
   if (!ready(id, dt, weapon.cooldown)) return
 
-  const targets = randomTargets(weapon.count)
+  // Poison settles where enemies are packed, fire lands on whoever the dice pick
+  const targets = id === 'poison' ? crowded(weapon.count) : randomTargets(weapon.count)
   if (targets.length) cast(id, Math.atan2(targets[0].z - world.player.z, targets[0].x - world.player.x))
   targets.forEach(({ x, z }) => {
     const options = {

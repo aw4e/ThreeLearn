@@ -36,6 +36,14 @@ export interface Bullet extends Body {
   homing: number
   splash: number
   hit: Set<Mortal>
+  // A thrown blade flies out and comes back to the hero, back marks the way home
+  boomerang?: boolean
+  back?: boolean
+  span?: number
+  // Damage grows the farther the shot has flown, up to this extra share
+  ramp?: number
+  ox?: number
+  oz?: number
 }
 
 export interface Gem extends Body {
@@ -63,6 +71,8 @@ export interface Zone extends Body {
   // Enemies it hits are slowed for this long, and a minor one is a fragment of a bigger blast
   slow?: number
   minor?: boolean
+  // Enemies it hits stand dazed for this long, bosses only slow down
+  stun?: number
 }
 
 // A shot fired by an enemy, which hurts the player on touch

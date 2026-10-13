@@ -4,7 +4,7 @@ import { STAGES } from '../data/stages'
 import { xpToNext } from '../game/config'
 import { isTouch } from '../game/input'
 import { useGame } from '../game/store'
-import { maxHpOf, maxShieldOf, owned } from '../game/upgrades'
+import { maxHpOf, maxShieldOf, owned, slotInfo } from '../game/upgrades'
 import { formatTime } from '../game/utils'
 import { Icon } from './Icon'
 
@@ -86,12 +86,27 @@ function Slots({ kind }: { kind: 'weapon' | 'item' }) {
   const levels = useGame((s) => s.levels)
   return (
     <div className="slots">
-      {owned(levels, kind).map(({ id, def, level }) => (
-        <div key={id} className="slot" title={def.name}>
-          <Icon icon={def.icon} />
-          <small>{level}</small>
-        </div>
-      ))}
+      {owned(levels, kind).map(({ id, def, level }) => {
+        const info = slotInfo(def, level, levels)
+        return (
+          <div key={id} className="slot" tabIndex={0} aria-label={`${info.name}, ${info.level}. ${info.description}`}>
+            <Icon icon={def.icon} />
+            <small>{level}</small>
+            <div className="tip" role="tooltip">
+              <h3>{info.name}</h3>
+              <span className="tip-level">{info.level}</span>
+              <p>{info.description}</p>
+              <p className="tip-stats">{info.lines.join(' · ')}</p>
+              {info.perks.map((perk) => (
+                <p key={perk} className="tip-perk">
+                  ✦ {perk}
+                </p>
+              ))}
+              {info.next && <p className="tip-next">Next: {info.next}</p>}
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }

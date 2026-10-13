@@ -87,7 +87,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   pulse: weapon({
     name: "Arcane Bolt",
     icon: 'icon-pulse',
-    description: 'Fires magic bolts at the nearest enemy.',
+    description: 'Fires a quick volley of bolts, one after another, at the nearest enemy.',
     behavior: 'projectile',
     evolve: 'wisdom',
     base: { damage: 1.5, cooldown: 0.7, count: 1, size: 0.2, speed: 14 },
@@ -105,7 +105,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   orb: weapon({
     name: "Rune Boulder",
     icon: 'icon-orb',
-    description: 'Conjures slow boulders that hit very hard.',
+    description: 'Heaves a slow boulder at the toughest enemy in range. It rolls through the crowd.',
     behavior: 'projectile',
     evolve: 'area',
     base: { damage: 5, cooldown: 1.6, count: 1, size: 0.5, speed: 6 },
@@ -214,7 +214,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   bash: weapon({
     name: "Shield Bash",
     icon: 'icon-bash',
-    description: 'Smashes the nearest enemies back and stuns them.',
+    description: 'Smashes the nearest enemies back and leaves them dazed, unable to move.',
     behavior: 'melee',
     evolve: 'armor',
     base: { damage: 5, cooldown: 2.4, count: 1, size: 1.6, slow: 1.2 },
@@ -268,7 +268,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   swordthrow: weapon({
     name: "Thrown Sword",
     icon: 'icon-throw',
-    description: 'Hurls a spinning sword that cuts through several enemies.',
+    description: 'Hurls a spinning sword that cuts through enemies, then flies back to you and cuts them again.',
     behavior: 'projectile',
     evolve: 'boots',
     base: { damage: 4, cooldown: 1.3, count: 1, size: 0.35, speed: 15, pierce: 3 },
@@ -305,7 +305,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   arrow: weapon({
     name: "Arrow Shot",
     icon: 'icon-arrow',
-    description: 'Looses a fast arrow at the nearest enemy.',
+    description: 'Looses a fast arrow at the nearest enemy. The farther it flies, the harder it hits.',
     behavior: 'projectile',
     evolve: 'boots',
     base: { damage: 2.2, cooldown: 0.55, count: 1, size: 0.2, speed: 22, pierce: 1 },
@@ -323,7 +323,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   ricochet: weapon({
     name: "Ricochet Arrow",
     icon: 'icon-ricochet',
-    description: 'An arrow that bounces from enemy to enemy.',
+    description: 'Aims at a random enemy in range, then bounces from enemy to enemy.',
     behavior: 'projectile',
     evolve: 'might',
     base: { damage: 2.5, cooldown: 1.5, count: 1, size: 0.2, speed: 20, bounce: 3 },
@@ -341,7 +341,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   barrage: weapon({
     name: "Arrow Barrage",
     icon: 'icon-barrage',
-    description: 'A fan of arrows flies out towards the nearest enemy.',
+    description: 'A close range shotgun fan of arrows. Deadly up close, short lived at range.',
     behavior: 'projectile',
     evolve: 'haste',
     base: { damage: 2, cooldown: 1.6, count: 5, size: 0.18, speed: 18 },
@@ -359,7 +359,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   poison: weapon({
     name: "Poison Cloud",
     icon: 'icon-poison',
-    description: 'A cloud of poison settles on enemies and hurts over time.',
+    description: 'A cloud of poison settles on the thickest crowd and hurts over time.',
     behavior: 'pool',
     evolve: 'herb',
     base: { damage: 1.2, cooldown: 2.8, count: 1, size: 2, duration: 4, slow: 1 },

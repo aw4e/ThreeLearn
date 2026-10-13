@@ -796,6 +796,67 @@ h3 {
   box-shadow: inset 0 0 0 1px #000a, 0 2px 6px #0008;
 }
 
+/* The card that opens under a skill on hover */
+.slot {
+  pointer-events: auto;
+}
+
+.slot .tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 5;
+  display: none;
+  width: 250px;
+  padding: 0.6rem 0.8rem;
+  font-family: var(--serif);
+  font-size: 0.9rem;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--parchment);
+  background: linear-gradient(#2e2218f2, #170f0af2);
+  border: 2px solid var(--gold-dim);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 3px #00000060, 0 8px 24px #000c;
+}
+
+.slot:hover .tip,
+.slot:focus-visible .tip {
+  display: block;
+}
+
+.tip h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: var(--gold-hi);
+}
+
+.tip p {
+  margin: 0.3rem 0 0;
+}
+
+.tip .tip-level {
+  font-family: var(--caps);
+  letter-spacing: 0.1em;
+  color: var(--gold);
+}
+
+.tip .tip-stats {
+  font-family: var(--caps);
+  color: var(--gold-hi);
+}
+
+.tip .tip-perk {
+  color: #9fe0a8;
+}
+
+.tip .tip-next {
+  font-style: italic;
+  color: #b8a888;
+}
+
 .slot small {
   padding: 0 3px;
   color: var(--gold-hi);

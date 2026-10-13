@@ -24,6 +24,7 @@ export interface ZoneOptions {
   angle?: number
   slow?: number
   minor?: boolean
+  stun?: number
 }
 
 export const game = () => useGame.getState()
@@ -110,8 +111,8 @@ export function explode(x: number, z: number, radius: number) {
 
 // Delay waits before the first hit, tick repeats it, and no tick means a single hit
 export function addZone(x: number, z: number, options: ZoneOptions) {
-  const { radius, damage, life, color, delay = 0, tick = Infinity, angle, slow, minor } = options
-  world.zones.push({ x, z, radius, damage, life, color, timer: delay, tick, age: 0, span: life, wait: delay, angle, slow, minor })
+  const { radius, damage, life, color, delay = 0, tick = Infinity, angle, slow, minor, stun } = options
+  world.zones.push({ x, z, radius, damage, life, color, timer: delay, tick, age: 0, span: life, wait: delay, angle, slow, minor, stun })
 }
 
 export const cast = (kind: string, angle: number) => {

@@ -137,6 +137,59 @@ function describe(def: UpgradeDef, level: number) {
     .join(', ')
 }
 
+export interface SlotInfo {
+  name: string
+  level: string
+  description: string
+  // Current numbers, perks already earned, and what the next level brings
+  lines: string[]
+  perks: string[]
+  next?: string
+}
+
+const NUMBERS: [keyof WeaponStats, string, (v: number) => string][] = [
+  ['damage', 'Damage', (v) => v.toFixed(1)],
+  ['cooldown', 'Every', (v) => `${v.toFixed(2)}s`],
+  ['count', 'Count', (v) => String(v)],
+  ['pierce', 'Pierce', (v) => String(v)],
+  ['bounce', 'Bounces', (v) => String(v)],
+  ['duration', 'Lasts', (v) => `${v.toFixed(1)}s`],
+  ['slow', 'Slow', (v) => `${v.toFixed(1)}s`],
+]
+
+// What the hover card of an owned skill shows
+export function slotInfo(def: UpgradeDef, level: number, levels: Levels): SlotInfo {
+  if (def.kind === 'item') {
+    const total = def.perLevel * level
+    const shown = def.stat === 'shield' ? `+${Math.round(total)}` : `+${Math.round(total * 100)}%`
+    return {
+      name: def.name,
+      level: `Lv ${level}/${def.maxLevel}`,
+      description: def.description,
+      lines: [`${LABEL[def.stat]} ${shown}`],
+      perks: [],
+      next: level < def.maxLevel ? describe(def, level + 1) : undefined,
+    }
+  }
+
+  const bonus = playerStats(levels)
+  const stats = weaponStats(def, level)
+  const lines = NUMBERS.filter(([key]) => stats[key] > 0 || key === 'damage').map(([key, label, show]) => {
+    const value = key === 'damage' ? stats.damage * bonus.damage : key === 'cooldown' ? stats.cooldown * bonus.cooldown : stats[key]
+    return `${label} ${show(value)}`
+  })
+  const perks = def.upgrades.slice(0, level - 1).flatMap((u) => (u.note ? [u.note] : []))
+  const top = maxLevel(def)
+  return {
+    name: def.name,
+    level: isAwakened(def, level) ? 'Awakened' : `Lv ${level}/${top}`,
+    description: def.description,
+    lines,
+    perks,
+    next: level < top ? describe(def, level + 1) : undefined,
+  }
+}
+
 // Upgrades that can still be offered: owned and not maxed, or new with a free slot
 function canOffer(id: string, def: UpgradeDef, levels: Levels, classId: string) {
   // A hero is only ever offered its own weapons
