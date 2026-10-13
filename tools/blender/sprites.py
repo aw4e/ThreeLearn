@@ -1072,7 +1072,7 @@ def boss_demon():
              prim('cube', (0, -0.04, 1.4), (0.06, 0.04, 2.0), m=glow)]
     for part in blade:
         hold(part, -1, 1.7)
-    o.append(group(blade, rot=(-12, 0, 0), loc=(1.0, -0.2, 0.52)))
+    o.append(group(blade, rot=(16, 0, 0), loc=(1.0, -0.14, 0.52)))
     return o
 
 
