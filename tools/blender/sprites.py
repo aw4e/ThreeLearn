@@ -643,23 +643,25 @@ def icon_trap():
 
 
 def icon_ricochet():
-    steel, edge, wood, red = C('#e4eaf0', 0.2), C('#9aa8b8', 0.3), C('#c8924a'), C('#d83a2a', 0.9)
-    ice, spark, hot = C('#8fd8ff', 0.3, 7), C('#ffd23a', 0.3, 6), C('#ffffff', 0.3, 9)
-    start, bounce = (-1.15, 1.25), (-0.15, 0.05)
+    steel, wood, red = C('#e4eaf0', 0.2), C('#c8924a'), C('#d83a2a', 0.9)
+    spark, hot = C('#ffd23a', 0.3, 6), C('#ffffff', 0.3, 9)
+    start, bounce, end = (-1.2, 1.3), (-0.2, 0.0), (1.0, 1.3)
     o = []
-    # In from the top left as three dashes, then off the target and away as a big arrow
-    dx, dz = bounce[0] - start[0], bounce[1] - start[1]
-    length = math.hypot(dx, dz)
-    ang = -math.degrees(math.atan2(dz, dx))
-    for t in (0.1, 0.42, 0.74):
-        o.append(prim('cube', (start[0] + dx * t, 0.1, start[1] + dz * t), (length * 0.2, 0.1, 0.2), (0, ang, 0), m=ice))
-    arrow = [prim('cube', (0, 0, 0.9), (0.14, 0.12, 1.8), m=wood), prim('cone', (0, 0, 2.0), (0.5, 0.2, 0.7), m=steel, verts=4),
-             prim('cube', (0, 0, 0.22), (0.44, 0.06, 0.4), m=red), prim('cube', (0, 0, 0.5), (0.44, 0.06, 0.3), m=red)]
-    o.append(group(arrow, rot=(0, 38, 0), loc=(bounce[0], -0.1, bounce[1])))
-    # A spark where it hit
-    for a_ in (40, 130):
-        o.append(streak(bounce[0], bounce[1], 1.5, 0.3, a_, spark, y=0.2))
-    o.append(prim('sphere', (bounce[0], 0.1, bounce[1]), (0.42, 0.42, 0.42), m=hot, verts=10))
+    # One arrow with a kink in it: down from the top left, off the spark, and up to the right
+    for (x0, z0), (x1, z1) in ((start, bounce), (bounce, end)):
+        length = math.hypot(x1 - x0, z1 - z0)
+        o.append(prim('cube', ((x0 + x1) / 2, 0, (z0 + z1) / 2), (length, 0.14, 0.2), (0, -math.degrees(math.atan2(z1 - z0, x1 - x0)), 0), m=wood))
+    o.append(prim('sphere', (bounce[0], 0, bounce[1]), (0.24, 0.24, 0.24), m=wood, verts=8))   # smooths the kink
+    dx, dz = end[0] - bounce[0], end[1] - bounce[1]
+    o.append(group([prim('cone', (0, 0, 0), (0.55, 0.22, 0.8), m=steel, verts=4)], rot=(0, math.degrees(math.atan2(dx, dz)), 0), loc=(end[0] + dx * 0.1, 0, end[1] + dz * 0.1)))
+    sx, sz = bounce[0] - start[0], bounce[1] - start[1]
+    for k in (0.0, 0.16):   # fletching at the tail
+        f = group([prim('cube', (0, 0, 0), (0.5, 0.06, 0.28), m=red)], rot=(0, math.degrees(math.atan2(sx, sz)), 0), loc=(start[0] + sx * k * 0.9 + 0.05, 0, start[1] + sz * k * 0.9))
+        o.append(f)
+    # A spark where it turns
+    for a_ in (35, 145):
+        o.append(streak(bounce[0], bounce[1] - 0.15, 1.1, 0.26, a_, spark, y=0.2))
+    o.append(prim('sphere', (bounce[0], 0.25, bounce[1] - 0.15), (0.3, 0.3, 0.3), m=hot, verts=10))
     return o
 
 
