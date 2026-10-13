@@ -32,6 +32,7 @@ ONLY = arg('--only')
 ONLY = set(ONLY.split(',')) if ONLY else None
 # Inspection: render at another size, and from several turns about the vertical axis (degrees), to check a model from every side
 RES = int(arg('--res', 0))
+INSPECT = '--inspect' in argv   # render every model, directional ones too, as pictures
 TURNS = [float(t) for t in arg('--turn', '').split(',') if t] or [None]
 os.makedirs(OUT, exist_ok=True)
 
@@ -199,6 +200,27 @@ def group(objs, rot=(0, 0, 0), loc=(0, 0, 0), scale=1.0):
     return e
 
 
+def fist(x, y, z, r, m, tag):
+    """A clenched hand: a block of a fist with a row of knuckles on the front and a thumb on top. tag marks each piece for the walk."""
+    parts = [tag(prim('sphere', (x, y, z), (r, r * 0.95, r * 0.9), m=m, verts=8))]
+    for k in (-1.5, -0.5, 0.5, 1.5):
+        parts.append(tag(prim('sphere', (x + k * r * 0.22, y - r * 0.42, z - r * 0.12), (r * 0.26, r * 0.26, r * 0.3), m=m, verts=6)))
+    parts.append(tag(prim('sphere', (x, y - r * 0.2, z + r * 0.45), (r * 0.5, r * 0.3, r * 0.22), m=m, verts=6)))
+    return parts
+
+
+def branch(x, z, length, angle, thick, m, forks=0):
+    """A limb of a bare tree that starts at (x, z) on the trunk and grows out and up at the given angle (degrees from straight up)."""
+    a = math.radians(angle)
+    cx, cz = x + math.sin(a) * length / 2, z + math.cos(a) * length / 2
+    o = [prim('cone', (cx, 0, cz), (thick, thick, length), (0, angle, 0), m=m, verts=6)]
+    if forks:
+        ex, ez = x + math.sin(a) * length * 0.7, z + math.cos(a) * length * 0.7
+        o += branch(ex, ez, length * 0.55, angle + 38 * (1 if angle >= 0 else -1), thick * 0.6, m, forks - 1)
+        o += branch(ex, ez, length * 0.5, angle - 28 * (1 if angle >= 0 else -1), thick * 0.55, m, forks - 1)
+    return o
+
+
 def eyes(z, y, spread, size, color, glow=6.0):
     m = C(color, 0.5, glow)
     return [prim('sphere', (sx * spread, y, z), (size, size * 0.8, size), m=m, verts=8) for sx in (-1, 1)]
@@ -339,7 +361,8 @@ def player():
     o.append(prim('cube', (0, 0, 0.46), (0.54, 0.34, 0.08), m=leather))        # belt
     o.append(prim('cube', (0, -0.18, 0.62), (0.1, 0.04, 0.3), m=red))          # tabard
     for sx in (-1, 1):
-        o.append(prim('sphere', (sx * 0.32, 0, 0.9), (0.26, 0.24, 0.2), m=steel))   # pauldrons
+        o.append(prim('cyl', (sx * 0.33, 0, 0.9), (0.3, 0.28, 0.12), (0, sx * 55, 0), m=steel, verts=8))   # pauldrons: plates, not balls
+        o.append(prim('cyl', (sx * 0.38, 0, 0.84), (0.34, 0.32, 0.05), (0, sx * 55, 0), m=gold, verts=8))   # gold rim
         o.append(knee(prim('cube', (sx * 0.14, -0.04, 0.06), (0.2, 0.3, 0.1), m=leather), sx, 0.44, 0.22))  # boots
     # The sword is in the left fist, held up and forward; the shield sits on the other arm
     o.append(slanted([
@@ -431,7 +454,7 @@ def brute():
         grip = hold if sx == 1 else swing
         o.append(grip(prim('cyl', (sx * 0.64, 0, 0.64), (0.26, 0.26, 0.56), (0, sx * 8, 0), m=bone, verts=10), -sx, 0.95))
         o.append(grip(prim('cyl', (sx * 0.66, 0, 0.48), (0.3, 0.3, 0.14), m=iron, verts=10), -sx, 0.95))   # bracers
-        o.append(grip(prim('sphere', (sx * 0.68, -0.1, 0.3), (0.34, 0.34, 0.34), m=bone), -sx, 0.95))      # fists
+        o += fist(sx * 0.68, -0.1, 0.3, 0.34, bone, lambda part, grip=grip, sx=sx: grip(part, -sx, 0.95))   # fists
         o.append(prim('sphere', (sx * 0.52, 0, 1.0), (0.46, 0.42, 0.3), m=iron))          # pauldrons
         o.append(prim('cone', (sx * 0.56, 0, 1.2), (0.12, 0.12, 0.22), m=iron, verts=8))
     o.append(hold(prim('cyl', (0.68, -0.3, 0.72), (0.18, 0.18, 0.9), (30, 0, 0), m=C('#6a4a2a'), verts=8), -1, 0.95))   # club in the right fist
@@ -717,10 +740,10 @@ def prop_snow_snowman():
 
 def prop_ember_deadtree():
     char, glow = C('#1e1a1a', 0.95), C('#ff7a1e', 0.4, 5)
-    o = [prim('cone', (0, 0, 0.9), (0.5, 0.5, 1.8), m=char, verts=7)]
-    for loc, rot, ln in (((-0.45, 0, 1.5), (0, 42, 0), 1.0), ((0.5, 0, 1.7), (0, -46, 0), 1.0), ((-0.1, 0, 2.15), (0, 12, 0), 0.8)):
-        o.append(prim('cone', loc, (0.16, 0.16, ln), rot, m=char, verts=6))
-    for z in (0.5, 1.1):
+    o = [prim('cone', (0, 0, 0.9), (0.55, 0.5, 1.8), m=char, verts=7)]
+    for x, z, ln, ang in ((-0.1, 1.0, 1.1, -48), (0.1, 1.2, 1.1, 50), (0.0, 1.55, 0.8, 8)):
+        o += branch(x, z, ln, ang, 0.2, char, forks=1)
+    for z in (0.45, 0.95):
         o.append(prim('cube', (0, -0.22, z), (0.06, 0.04, 0.3), m=glow))
     return o
 
@@ -824,7 +847,7 @@ def boss_yeti():
         o.append(swing(prim('cyl', (sx * 0.4, 0, 0.3), (0.55, 0.55, 0.6), m=fur, verts=10), sx, 0.6))
         o.append(swing(prim('cyl', (sx * 0.5, 0, 0.05), (0.62, 0.62, 0.2), m=dark, verts=10), sx, 0.6))
         o.append(swing(prim('cyl', (sx * 1.05, -0.05, 1.0), (0.5, 0.5, 1.1), (0, sx * 8, 0), m=fur, verts=10), -sx, 1.5))
-        o.append(swing(prim('sphere', (sx * 1.1, -0.15, 0.4), (0.62, 0.62, 0.62), m=light, verts=8), -sx, 1.5))
+        o += fist(sx * 1.1, -0.15, 0.4, 0.62, light, lambda part, sx=sx: swing(part, -sx, 1.5))
         o.append(prim('cone', (sx * 0.45, -0.1, 2.15), (0.16, 0.16, 0.6), (0, sx * 22, 0), m=ice, verts=6))
     o.append(prim('sphere', (0, -0.15, 1.75), (0.95, 0.8, 0.8), m=fur))
     o.append(prim('sphere', (0, -0.5, 1.68), (0.6, 0.3, 0.46), m=skin))
@@ -838,7 +861,7 @@ def boss_yeti():
 
 
 def boss_golem():
-    stone, dark, lava, core = C('#4a4448', 0.95), C('#2a2628', 0.95), C('#ff6a1a', 0.4, 6), C('#ffd27a', 0.4, 9)
+    stone, dark, lava, core = C('#6a6470', 0.95), C('#3c383e', 0.95), C('#ff6a1a', 0.4, 6), C('#ffd27a', 0.4, 9)
     o = [prim('cube', (0, 0, 1.15), (1.5, 1.0, 1.4), m=stone), prim('sphere', (0, -0.52, 1.2), (0.5, 0.2, 0.5), m=core)]
     for sx in (-1, 1):
         o.append(swing(prim('cube', (sx * 0.42, 0, 0.4), (0.6, 0.7, 0.55), m=dark), sx, 0.7))
@@ -864,7 +887,7 @@ def boss_troll():
         o.append(swing(prim('cyl', (sx * 0.4, 0, 0.3), (0.5, 0.5, 0.6), m=skin, verts=10), sx, 0.6))
         o.append(prim('sphere', (sx * 0.95, 0, 1.45), (0.7, 0.62, 0.5), m=moss))
         o.append((hold if sx == 1 else swing)(prim('cyl', (sx * 1.05, -0.05, 0.95), (0.46, 0.46, 1.1), (0, sx * 8, 0), m=skin, verts=10), -sx, 1.5))
-        o.append((hold if sx == 1 else swing)(prim('sphere', (sx * 1.1, -0.15, 0.4), (0.6, 0.6, 0.6), m=skin, verts=8), -sx, 1.5))
+        o += fist(sx * 1.1, -0.15, 0.4, 0.6, skin, lambda part, sx=sx: (hold if sx == 1 else swing)(part, -sx, 1.5))
         o.append(prim('sphere', (sx * 0.62, 0.0, 1.85), (0.22, 0.12, 0.32), m=skin, verts=6))
     o.append(prim('sphere', (0, -0.15, 1.8), (0.9, 0.8, 0.78), m=skin))
     o.append(prim('sphere', (0, -0.6, 1.72), (0.3, 0.24, 0.3), m=belly))
@@ -965,8 +988,9 @@ def gargoyle():
 def ghoul():
     skin, rag, eye = C('#8a9a78', 0.95), C('#4a4034', 0.95), C('#d8ff6a', 0.4, 7)
     o = figure(skin, skin, rag, skin, head=0.46, hunch=34, limb=0.12, bulk=0.9)
-    o.append(prim('cube', (0, -0.2, 0.55), (0.6, 0.06, 0.34), (0, 0, 6), m=rag))
-    o.append(prim('cube', (0, 0.0, 0.34), (0.58, 0.4, 0.26), m=rag))
+    o.append(prim('cone', (0, -0.02, 0.42), (0.62, 0.4, 0.4), (180, 0, 0), m=rag, verts=7))   # a torn loincloth
+    for x, ln in ((-0.2, 0.28), (0.0, 0.34), (0.2, 0.26)):
+        o.append(prim('cube', (x, -0.19, 0.4 - ln / 2 + 0.1), (0.1, 0.04, ln), (0, 0, x * 40), m=rag))
     for sx in (-1, 1):
         for k in range(3):
             o.append(prim('cone', (sx * 0.4 + (k - 1) * 0.05, -0.12, 0.28), (0.04, 0.04, 0.2), (180, 0, 0), m=C('#e8e0c0'), verts=4))
@@ -978,14 +1002,14 @@ def ghoul():
 def wraith():
     robe, dark, eye = C('#4a5a8a', 0.9, 0.4), C('#1a1e3a', 0.9), C('#9fe8ff', 0.4, 9)
     sleeve, wisp = C('#3a4876', 0.9, 0.3), C('#cfd8ff', 0.6, 2)
-    o = [prim('cone', (0, 0, 0.8), (1.1, 0.95, 1.5), (180, 0, 0), m=robe, verts=16),
+    o = [prim('cone', (0, 0, 0.85), (1.0, 0.86, 1.6), m=robe, verts=16),
          prim('sphere', (0, 0, 1.52), (0.82, 0.74, 0.86), m=dark, verts=14),                     # hood
          prim('sphere', (0, -0.2, 1.48), (0.54, 0.34, 0.5), m=C('#0a0a14', 0.9), verts=12),      # empty face
          prim('cone', (0, 0.22, 1.5), (0.4, 0.4, 0.5), (-55, 0, 0), m=dark, verts=8)]            # hood tip
     # A ragged hem: soft tatters round the bottom, each a different length
     for k in range(8):
         a = k / 8 * math.tau
-        o.append(prim('cone', (math.cos(a) * 0.46, math.sin(a) * 0.4, 0.14), (0.2, 0.2, 0.34 + 0.12 * ((k * 3) % 4)), (180, 0, 0), m=robe, verts=6))
+        o.append(prim('cone', (math.cos(a) * 0.44, math.sin(a) * 0.38, 0.1), (0.24, 0.24, 0.36 + 0.14 * ((k * 3) % 4)), (180, 0, 0), m=robe, verts=6))
     for sx in (-1, 1):
         o.append(prim('cone', (sx * 0.56, -0.12, 0.92), (0.34, 0.3, 0.8), (0, sx * 150, 0), m=sleeve, verts=8))   # wide sleeve
         o.append(prim('sphere', (sx * 0.8, -0.22, 0.6), (0.22, 0.22, 0.22), m=wisp, verts=8))                    # ghostly hand
@@ -1087,7 +1111,7 @@ def boss_ogre():
         o.append(knee(prim('cyl', (sx * 0.34, 0, 0.11), (0.42, 0.42, 0.24), m=skin, verts=12), sx, 0.49, 0.25))   # shins
         o.append(prim('sphere', (sx * 0.9, 0, 1.05), (0.62, 0.62, 0.62), m=skin))
         o.append(prim('sphere', (sx * 0.92, 0, 1.32), (0.7, 0.62, 0.4), m=fur))        # fur mantle
-        o.append((hold if sx == -1 else swing)(prim('sphere', (sx * 0.94, -0.18, 0.42), (0.46, 0.46, 0.46), m=skin), -sx, 1.25))  # fists
+        o += fist(sx * 0.94, -0.18, 0.42, 0.46, skin, lambda part, sx=sx: (hold if sx == -1 else swing)(part, -sx, 1.25))   # fists
         o.append(prim('sphere', (sx * 0.5, 0.0, 1.68), (0.18, 0.12, 0.26), m=skin, verts=8))  # ears
     o.append(prim('sphere', (0, -0.12, 1.64), (0.84, 0.72, 0.72), m=skin))              # head
     o.append(prim('cube', (0, -0.42, 1.78), (0.62, 0.1, 0.12), m=dark))                 # brow
@@ -1297,10 +1321,9 @@ def prop_grave_tombstone():
 
 def prop_grave_tree():
     bark = C('#3a2f3a', 0.95)
-    o = [prim('cone', (0, 0, 0.8), (0.5, 0.5, 1.6), m=bark, verts=7)]
-    for loc, rot, ln in (((-0.4, 0, 1.5), (0, 40, 0), 1.0), ((0.45, 0, 1.7), (0, -45, 0), 1.0), ((-0.15, 0, 2.0), (0, 16, 0), 0.8), ((0.2, 0, 2.2), (0, -20, 0), 0.7)):
-        o.append(prim('cone', loc, (0.16, 0.16, ln), rot, m=bark, verts=6))
-    o.append(prim('cone', (-0.9, 0, 1.95), (0.1, 0.1, 0.6), (0, 70, 0), m=bark, verts=5))
+    o = [prim('cone', (0, 0, 0.8), (0.52, 0.48, 1.6), m=bark, verts=7)]
+    for x, z, ln, ang in ((-0.1, 0.9, 1.1, -52), (0.1, 1.1, 1.2, 50), (-0.05, 1.4, 0.9, -20), (0.05, 1.5, 0.8, 24)):
+        o += branch(x, z, ln, ang, 0.2, bark, forks=1)
     return o
 
 
@@ -1339,6 +1362,12 @@ def icon_orb():
     o = [prim('ico', (0, 0, 0.5), (1.0, 1.0, 1.0), m=stone), prim('ico', (0.2, -0.3, 0.7), (0.4, 0.3, 0.3), m=dark)]
     o.append(prim('torus', (0, 0, 0.5), (1.04, 1.04, 0.9), (90, 0, 20), m=band, verts=20))
     return o
+
+
+def fx_boulder():
+    stone, dark, light = C('#7d8084', 0.95), C('#55585d', 0.95), C('#9a9da2', 0.95)
+    return [prim('ico', (0, 0, 0.5), (1.0, 0.95, 0.9), (10, 20, 0), m=stone), prim('ico', (0.28, -0.3, 0.7), (0.5, 0.36, 0.4), m=dark),
+            prim('ico', (-0.3, -0.22, 0.32), (0.4, 0.3, 0.3), m=dark), prim('ico', (-0.1, -0.15, 0.88), (0.46, 0.36, 0.3), m=light)]
 
 
 def icon_blades():
@@ -1538,7 +1567,7 @@ ASSETS.update({'prop-snow-pine': (prop_snow_pine, 256), 'prop-snow-crystal': (pr
                'boss-yeti': (boss_yeti, 512), 'boss-golem': (boss_golem, 512), 'boss-troll': (boss_troll, 512), 'boss-dragon': (boss_dragon, 512),
                'portrait-knight': (player, 256), 'portrait-wizard': (wizard, 256), 'portrait-archer': (archer, 256)})
 ASSETS.update({name: (build, 128) for name, build in ICONS.items()})
-ASSETS.update({'fx-pulse': (fx_pulse, 128), 'fx-sword': (fx_sword, 128), 'fx-orb': (icon_orb, 128),
+ASSETS.update({'fx-pulse': (fx_pulse, 128), 'fx-sword': (fx_sword, 128), 'fx-orb': (fx_boulder, 128),
                'fx-arrow': (fx_arrow, 128)})
 
 # Characters are 3D models, exported with --glb, and are not rendered to pictures
@@ -1556,7 +1585,7 @@ for name, (build, res) in ASSETS.items():
         continue
     if GLB and name not in DIRECTIONAL | FLYERS:
         continue
-    if not GLB and (name in DIRECTIONAL or name in FLYERS - {'icon-meteor'}):
+    if not GLB and not INSPECT and (name in DIRECTIONAL or name in FLYERS - {'icon-meteor'}):
         continue
     if not GLB:
         for turn in TURNS:
