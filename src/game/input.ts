@@ -1,4 +1,5 @@
 import type { Keys } from './config'
+import { padAxis } from './gamepad'
 import { useGame } from './store'
 
 type Direction = [number, number]
@@ -62,6 +63,8 @@ export function bindInput() {
 // Unit-length movement direction so diagonals are not faster
 export function readAxis() {
   if (stick.x || stick.z) return { x: stick.x, z: stick.z }
+  const pad = padAxis()
+  if (pad.x || pad.z) return { x: pad.x, z: pad.z }
 
   const table = directionsFor(useGame.getState().keys)
   let x = 0

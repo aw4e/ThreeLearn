@@ -1,7 +1,8 @@
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist } from 'zustand/middleware'
+import type { StateStorage } from 'zustand/middleware'
 import { CLASSES, DEFAULT_CLASS } from '../data/classes'
-import { CAMERA, CRATE, DEFAULT_KEYS, xpToNext } from './config'
+import { CAMERA, CRATE, DEFAULT_KEYS, SKIP_HEAL, xpToNext } from './config'
 import type { Action, Keys } from './config'
 import { HEAL_CARD, maxHpOf, maxShieldOf, rollCards, setHero, withMystery } from './upgrades'
 import { world } from './world'
@@ -23,10 +24,68 @@ export interface Score {
   time: number
   level: number
   kills: number
+  hero?: string
+  stage?: number
 }
+
+// The best a hero has done, shown on its card
+export interface Best {
+  time: number
+  kills: number
+  level: number
+  stage: number
+}
+
+// How a run ended: what dealt the last blow and how much each weapon did
+export interface Summary {
+  by: string
+  damage: Record<string, number>
+}
+
+// Enough of a run to pick it up again after the tab was closed. Enemies and pickups are not
+// kept, the hero comes back with everything it had earned to a fresh field.
+export interface Checkpoint {
+  classId: string
+  seed: number
+  levels: Levels
+  level: number
+  xp: number
+  time: number
+  stage: number
+  stageSince: number
+  kills: number
+  hp: number
+  shield: number
+  rerolls: number
+}
+
+export type Quality = 'auto' | 'low' | 'medium' | 'high'
 
 const BOARD_SIZE = 10
 const RUN_REROLLS = 2
+
+// Writes settings to disk at most once a second. Health changes every frame while regenerating,
+// and saving all of it every time would cost more than the game itself.
+function throttledStorage(): StateStorage {
+  if (typeof localStorage === 'undefined') return { getItem: () => null, setItem: () => {}, removeItem: () => {} }
+  let pending: [string, string] | null = null
+  let timer = 0
+  const flush = () => {
+    if (pending) localStorage.setItem(pending[0], pending[1])
+    pending = null
+    timer = 0
+  }
+  window.addEventListener('pagehide', flush)
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush())
+  return {
+    getItem: (name) => localStorage.getItem(name),
+    setItem: (name, value) => {
+      pending = [name, value]
+      timer ||= window.setTimeout(flush, 1000)
+    },
+    removeItem: (name) => localStorage.removeItem(name),
+  }
+}
 
 // Starts reduced effects on for players whose system asks for less motion
 const prefersReducedMotion = () =>
@@ -50,6 +109,15 @@ interface GameStore {
   volume: number
   reduceEffects: boolean
   hintsSeen: boolean
+  showNumbers: boolean
+  shake: boolean
+  hudScale: number
+  quality: Quality
+  // The tier auto quality has settled on, 0 to 2, lowered while the frame rate stays low
+  autoTier: number
+  records: Record<string, Best>
+  checkpoint: Checkpoint | null
+  summary: Summary | null
   lastRank: number | null
   seed: number
   kills: number
@@ -75,6 +143,14 @@ interface GameStore {
   toggleMute: () => void
   setVolume: (volume: number) => void
   toggleReduceEffects: () => void
+  toggleNumbers: () => void
+  toggleShake: () => void
+  setHudScale: (scale: number) => void
+  setQuality: (quality: Quality) => void
+  dropTier: () => void
+  skip: () => void
+  saveCheckpoint: () => void
+  resume: () => void
   markHintsSeen: () => void
   hurt: (amount: number) => void
   heal: (amount: number) => void
@@ -106,6 +182,7 @@ const freshRun = (seed = 0, classId = DEFAULT_CLASS) => {
   levels,
   offer: null as Offer | null,
   queue: [] as Pending[],
+  summary: null as Summary | null,
   }
 }
 
@@ -164,6 +241,13 @@ export const useGame = create<GameStore>()(
       keys: DEFAULT_KEYS,
       reduceEffects: prefersReducedMotion(),
       hintsSeen: false,
+      showNumbers: true,
+      shake: true,
+      hudScale: 1,
+      quality: 'auto' as Quality,
+      autoTier: 2,
+      records: {},
+      checkpoint: null,
 
       start: (seed) => {
         setHero(useGame.getState().classId)
@@ -208,7 +292,38 @@ export const useGame = create<GameStore>()(
       toggleReduceEffects: () =>
         set((state) => ({ reduceEffects: !state.reduceEffects })),
 
+      toggleNumbers: () => set((state) => ({ showNumbers: !state.showNumbers })),
+
+      toggleShake: () => set((state) => ({ shake: !state.shake })),
+
+      setHudScale: (hudScale) => set({ hudScale }),
+
+      setQuality: (quality) => set({ quality, autoTier: 2 }),
+
+      dropTier: () => set((state) => ({ autoTier: Math.max(0, state.autoTier - 1) })),
+
       markHintsSeen: () => set({ hintsSeen: true }),
+
+      // Gives up the offer for a little health
+      skip: () =>
+        set((state) => ({
+          hp: Math.min(maxHpOf(state.levels), state.hp + maxHpOf(state.levels) * SKIP_HEAL),
+          ...afterPick(state.queue, state.levels, state.classId),
+        })),
+
+      saveCheckpoint: () =>
+        set((state) => {
+          if (state.status !== 'playing' && state.status !== 'choosing') return {}
+          const { classId, seed, levels, level, xp, time, stage, stageSince, kills, hp, shield, rerolls } = state
+          return { checkpoint: { classId, seed, levels, level, xp, time, stage, stageSince, kills, hp, shield, rerolls } }
+        }),
+
+      resume: () => {
+        const cp = useGame.getState().checkpoint
+        if (!cp) return
+        setHero(cp.classId)
+        set({ ...freshRun(cp.seed, cp.classId), ...cp, classId: cp.classId })
+      },
 
       togglePause: () =>
         set((state) => {
@@ -227,11 +342,18 @@ export const useGame = create<GameStore>()(
           const hp = Math.max(0, state.hp - (amount - absorbed))
           if (hp > 0) return { hp, shield }
 
-          const score = { time: state.time, level: state.level, kills: world.kills }
+          const score = { time: state.time, level: state.level, kills: world.kills, hero: state.classId, stage: state.stage }
           const board = [...state.board, score].sort(byBest)
+          const best = state.records[state.classId]
+          const better = !best || byBest(score, best) < 0
           return {
             hp,
             status: 'dead',
+            checkpoint: null,
+            summary: { by: world.lastHitBy, damage: { ...world.damageBy } },
+            records: better
+              ? { ...state.records, [state.classId]: { time: score.time, kills: score.kills, level: score.level, stage: state.stage } }
+              : state.records,
             board: board.slice(0, BOARD_SIZE),
             lastRank: board.indexOf(score) < BOARD_SIZE ? board.indexOf(score) : null,
           }
@@ -277,7 +399,7 @@ export const useGame = create<GameStore>()(
           return { levels, hp: state.hp + bonusHp, shield, ...afterPick(state.queue, levels, state.classId) }
         }),
     }),
-    { name: 'threelearn', partialize: (state) => ({
+    { name: 'threelearn', storage: createJSONStorage(throttledStorage), partialize: (state) => ({
         board: state.board,
         classId: state.classId,
         muted: state.muted,
@@ -286,6 +408,12 @@ export const useGame = create<GameStore>()(
         keys: state.keys,
         reduceEffects: state.reduceEffects,
         hintsSeen: state.hintsSeen,
+        showNumbers: state.showNumbers,
+        shake: state.shake,
+        hudScale: state.hudScale,
+        quality: state.quality,
+        records: state.records,
+        checkpoint: state.checkpoint,
       }),
     },
   ),

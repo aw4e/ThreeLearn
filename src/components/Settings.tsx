@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { RESERVED_KEYS } from '../game/config'
 import type { Action } from '../game/config'
 import { useGame } from '../game/store'
+import type { Quality } from '../game/store'
 
 const ACTIONS: { action: Action; label: string }[] = [
   { action: 'up', label: 'Up' },
@@ -10,11 +11,26 @@ const ACTIONS: { action: Action; label: string }[] = [
   { action: 'right', label: 'Right' },
 ]
 
+const QUALITIES: { id: Quality; name: string }[] = [
+  { id: 'auto', name: 'Auto' },
+  { id: 'low', name: 'Low' },
+  { id: 'medium', name: 'Medium' },
+  { id: 'high', name: 'High' },
+]
+
 const label = (code: string) => code.replace(/^(Key|Digit)/, '')
 
 export function Settings() {
   const reduceEffects = useGame((s) => s.reduceEffects)
   const toggleReduceEffects = useGame((s) => s.toggleReduceEffects)
+  const showNumbers = useGame((s) => s.showNumbers)
+  const toggleNumbers = useGame((s) => s.toggleNumbers)
+  const shake = useGame((s) => s.shake)
+  const toggleShake = useGame((s) => s.toggleShake)
+  const hudScale = useGame((s) => s.hudScale)
+  const setHudScale = useGame((s) => s.setHudScale)
+  const quality = useGame((s) => s.quality)
+  const setQuality = useGame((s) => s.setQuality)
   const volume = useGame((s) => s.volume)
   const setVolume = useGame((s) => s.setVolume)
   const keys = useGame((s) => s.keys)
@@ -40,6 +56,33 @@ export function Settings() {
       <label>
         <input type="checkbox" checked={reduceEffects} onChange={toggleReduceEffects} />{' '}
         Reduce effects (no screen shake or flashes)
+      </label>
+      <label>
+        <input type="checkbox" checked={showNumbers} onChange={toggleNumbers} /> Damage numbers
+      </label>
+      <label>
+        <input type="checkbox" checked={shake} onChange={toggleShake} /> Screen shake
+      </label>
+      <label>
+        Quality{' '}
+        <select value={quality} onChange={(event) => setQuality(event.target.value as Quality)}>
+          {QUALITIES.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        HUD size{' '}
+        <input
+          type="range"
+          min={0.8}
+          max={1.3}
+          step={0.1}
+          value={hudScale}
+          onChange={(event) => setHudScale(Number(event.target.value))}
+        />
       </label>
       <label>
         Volume{' '}

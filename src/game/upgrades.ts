@@ -19,6 +19,9 @@ export interface Card {
   icon: string
   level: number
   description: string
+  // What this pick changes in numbers, like Damage 5.0 → 6.5, and what it pairs with
+  changes?: string[]
+  synergy?: string
 }
 
 type DefOf<K extends UpgradeDef['kind']> = Extract<UpgradeDef, { kind: K }>
@@ -190,6 +193,29 @@ export function slotInfo(def: UpgradeDef, level: number, levels: Levels): SlotIn
   }
 }
 
+// Numbers that differ between two levels, as 'Damage 5.0 → 6.5'
+function changesOf(def: UpgradeDef, level: number, levels: Levels) {
+  if (level < 2) return []
+  const before = slotInfo(def, level - 1, levels).lines
+  const after = slotInfo(def, level, levels).lines
+  const split = (line: string) => [line.slice(0, line.lastIndexOf(' ')), line.slice(line.lastIndexOf(' ') + 1)]
+  const old = new Map(before.map(split).map(([name, value]) => [name, value]))
+  return after
+    .map(split)
+    .filter(([name, value]) => old.has(name) && old.get(name) !== value)
+    .map(([name, value]) => `${name} ${old.get(name)} → ${value}`)
+}
+
+// Weapons wake with a paired item, so a card says which one it works with
+function synergyOf(id: string, def: UpgradeDef, levels: Levels) {
+  if (def.kind === 'weapon') {
+    const partner = UPGRADES[def.evolve]
+    return `Awakens with ${partner.name}${levels[def.evolve] ? ' ✓' : ''}`
+  }
+  const wakes = owned(levels, 'weapon').filter((w) => w.def.evolve === id)
+  return wakes.length ? `Awakens ${wakes.map((w) => w.def.name).join(', ')}` : undefined
+}
+
 // Upgrades that can still be offered: owned and not maxed, or new with a free slot
 function canOffer(id: string, def: UpgradeDef, levels: Levels, classId: string) {
   // A hero is only ever offered its own weapons
@@ -243,6 +269,8 @@ export function rollCards(levels: Levels, count: number, classId: string): Card[
         icon: def.icon,
         level,
         description: describe(def, level),
+        changes: changesOf(def, level, levels),
+        synergy: synergyOf(id, def, levels),
       }
     })
 }

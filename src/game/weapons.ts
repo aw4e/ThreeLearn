@@ -3,6 +3,7 @@ import { COLORS, WEAPON } from './config'
 import {
   addZone,
   cast,
+  credit,
   damage,
   game,
   hittable,
@@ -371,6 +372,7 @@ export function runWeapons(dt: number) {
   const bonus = stats()
 
   for (const { id, def, level } of owned(game().levels, 'weapon')) {
+    credit(id)
     const base = weaponStats(def, level)
     BEHAVIORS[def.behavior](
       id,

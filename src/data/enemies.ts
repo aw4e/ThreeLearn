@@ -254,3 +254,9 @@ const KEEP: Record<string, number> = { imp: 5, wisp: 5, wraith: 6, cultist: 7 }
 
 for (const [id, attacks] of Object.entries(ATTACKS)) ENEMIES[id].attacks = attacks
 for (const [id, keep] of Object.entries(KEEP)) ENEMIES[id].keep = keep
+
+// Display name of an enemy type, like Boss Ogre, found from its definition
+export function enemyName(def: EnemyDef) {
+  const id = Object.keys(ENEMIES).find((key) => ENEMIES[key] === def || (ENEMIES[key].sprite === def.sprite && ENEMIES[key].color === def.color && ENEMIES[key].radius === def.radius))
+  return (id ?? 'enemy').split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' ')
+}

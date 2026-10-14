@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { motion } from 'framer-motion'
 import { STAGES } from '../data/stages'
 import { xpToNext } from '../game/config'
@@ -187,10 +188,11 @@ function PauseButton() {
 
 export function Hud() {
   const inMenu = useGame((s) => s.status === 'menu')
+  const scale = useGame((s) => s.hudScale)
   if (inMenu) return null
 
   return (
-    <div className="hud">
+    <div className="hud" style={{ '--hud-scale': scale } as CSSProperties}>
       <HealthBar />
       <XpBar />
       <Slots kind="weapon" />

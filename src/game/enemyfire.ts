@@ -1,3 +1,4 @@
+import { enemyName } from '../data/enemies'
 import type { AttackDef } from '../data/enemies'
 import { FEEL } from './config'
 import { sfx } from './audio'
@@ -13,15 +14,16 @@ const SHOT_LIFE = 3
 // Enemy attacks hit harder deeper into the run, a little less than their health grows
 const power = () => 1 + game().stage * 0.12
 
-function hurtPlayer(amount: number) {
+function hurtPlayer(amount: number, by: string) {
+  world.lastHitBy = by
   world.shake = Math.max(world.shake, FEEL.hitShake)
   world.sinceHit = 0
   game().hurt(amount * power() * stats().armor)
   sfx('hurt')
 }
 
-function hazard(x: number, z: number, radius: number, damage: number, wait: number) {
-  world.hazards.push({ x, z, radius, damage, age: 0, wait, span: wait + 0.4, done: false })
+function hazard(x: number, z: number, radius: number, damage: number, wait: number, by: string) {
+  world.hazards.push({ x, z, radius, damage, age: 0, wait, span: wait + 0.4, done: false, by })
 }
 
 // A flash of light at the attacker. Casts show a ring, a bite or swing shows a blade sweep toward the player
@@ -41,6 +43,7 @@ function shoot(enemy: Enemy, attack: AttackDef, angle: number) {
     vz: Math.sin(angle) * speed,
     life: SHOT_LIFE,
     damage: attack.damage,
+    by: enemyName(enemy.def),
   })
 }
 
@@ -70,7 +73,7 @@ function fire(enemy: Enemy, attack: AttackDef) {
       break
     }
     case 'slam':
-      hazard(enemy.x, enemy.z, attack.size ?? 2.5, attack.damage, WINDUP)
+      hazard(enemy.x, enemy.z, attack.size ?? 2.5, attack.damage, WINDUP, enemyName(enemy.def))
       enemy.pause = WINDUP + 0.3
       sfx('swing')
       break
@@ -85,6 +88,7 @@ function fire(enemy: Enemy, attack: AttackDef) {
           attack.size ?? 1.6,
           attack.damage,
           WINDUP + i * 0.18,
+          enemyName(enemy.def),
         )
       }
       enemy.pause = 0.6
@@ -116,7 +120,7 @@ function land(h: Hazard) {
   sfx(big ? 'boom' : 'bash')
   burst(h.x, h.z, '#ff7a3a', big ? 18 : 8)
   if (big) world.shake = Math.max(world.shake, FEEL.crateShake)
-  if (distance(h, world.player) < h.radius + world.player.radius * 0.5) hurtPlayer(h.damage)
+  if (distance(h, world.player) < h.radius + world.player.radius * 0.5) hurtPlayer(h.damage, h.by ?? 'A blast')
 }
 
 function moveShots(dt: number) {
@@ -126,7 +130,7 @@ function moveShots(dt: number) {
     shot.z += shot.vz * dt
     shot.life -= dt
     if (distance(shot, player) < shot.radius + player.radius * 0.7) {
-      hurtPlayer(shot.damage)
+      hurtPlayer(shot.damage, shot.by ?? 'A shot')
       shot.life = 0
     }
     if (shot.life <= 0) burst(shot.x, shot.z, shot.color ?? '#ff6a3a', 5)

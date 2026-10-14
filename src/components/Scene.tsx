@@ -7,6 +7,7 @@ import { ENEMIES } from '../data/enemies'
 import { STAGES } from '../data/stages'
 import { CAMERA, COLORS, CRATE, ENEMY, FEEL, FOG, TIMESTEP, TRANSITION, clampFov } from '../game/config'
 import { drawnProps } from '../game/scenery'
+import { useTier } from '../game/quality'
 import { useGame } from '../game/store'
 import { step } from '../game/systems'
 import { drawX, drawZ, snapshot, world } from '../game/world'
@@ -23,6 +24,7 @@ import { HealthBars } from './HealthBars'
 import { ModelLayer } from './ModelLayer'
 import { PerfProbe } from './PerfProbe'
 import { Shadows } from './Shadows'
+import { view } from './view'
 
 const MAX_TERRAIN = 400
 const ENEMY_SIDES = [24, 3, 4, 6, 8]
@@ -118,7 +120,8 @@ function CameraRig() {
     camera.lookAt(x, 0, z)
 
     // Shake moves the camera but not its target, so the view wobbles
-    const shake = useGame.getState().reduceEffects ? 0 : world.shake * FEEL.shakeSize
+    const { reduceEffects, shake: shakes } = useGame.getState()
+    const shake = reduceEffects || !shakes ? 0 : world.shake * FEEL.shakeSize
     camera.position.x += (Math.random() - 0.5) * 2 * shake
     camera.position.y += (Math.random() - 0.5) * 2 * shake
   })
@@ -159,6 +162,16 @@ useLoader.preload(
   ].map(modelUrl),
 )
 
+// Hands the camera and canvas size to the HUD
+function ViewSync() {
+  useFrame(({ camera, size }) => {
+    view.camera = camera
+    view.width = size.width
+    view.height = size.height
+  })
+  return null
+}
+
 // The hero is drawn as the model of the class chosen for this run
 function Hero() {
   const model = CLASSES[useGame((s) => s.classId)].model
@@ -166,14 +179,16 @@ function Hero() {
 }
 
 export function Scene() {
+  const tier = useTier()
   return (
-    <Canvas className="canvas" camera={{ fov: useGame.getState().fov }} gl={{ stencil: true }}>
+    <Canvas className="canvas" camera={{ fov: useGame.getState().fov }} dpr={[1, tier.dpr]} gl={{ stencil: true }}>
       <color attach="background" args={[STAGES[0].background]} />
       <Sky />
       <ambientLight intensity={1.7} />
       <directionalLight position={[-6, 10, 5]} intensity={2.2} />
       <GameLoop />
       <PerfProbe />
+      <ViewSync />
       <CameraRig />
       <Ground />
       {ALL_PROPS.map((name) => (
@@ -181,7 +196,7 @@ export function Scene() {
           key={name}
           name={name}
           fly={{ height: 0, grounded: true, scatter: true }}
-          shadow
+          shadow={tier.shadows}
           source={() => drawnProps().filter((b) => b.color === name)}
           max={MAX_TERRAIN}
         />

@@ -4,7 +4,8 @@ import { CLASSES } from '../data/classes'
 import { UPGRADES } from '../data/upgrades'
 import { STAGES } from '../data/stages'
 import { useGame } from '../game/store'
-import { exitToMenu, startRun } from '../game/systems'
+import { exitToMenu, resumeRun, startRun } from '../game/systems'
+import { owned, playerStats, slotInfo } from '../game/upgrades'
 import { formatTime } from '../game/utils'
 import { Icon } from './Icon'
 import { FADE, PRESS } from './motion'
@@ -32,6 +33,7 @@ function Leaderboard() {
 function Heroes() {
   const classId = useGame((s) => s.classId)
   const setClass = useGame((s) => s.setClass)
+  const records = useGame((s) => s.records)
 
   return (
     <div className="heroes">
@@ -53,6 +55,11 @@ function Heroes() {
           <strong>{hero.name}</strong>
           <small className="trait">{hero.traitText}</small>
           <small>{hero.description}</small>
+          {records[id] && (
+            <small className="best">
+              Best {formatTime(records[id].time)} · {records[id].kills} slain · {STAGES[records[id].stage].name}
+            </small>
+          )}
           <span className="hero-weapons">
             {hero.weapons.map((weapon) => (
               <Icon key={weapon} icon={UPGRADES[weapon].icon} />
@@ -61,6 +68,16 @@ function Heroes() {
         </motion.button>
       ))}
     </div>
+  )
+}
+
+function ContinueButton() {
+  const cp = useGame((s) => s.checkpoint)
+  if (!cp) return null
+  return (
+    <motion.button onClick={resumeRun} {...PRESS}>
+      Continue the hunt ({STAGES[cp.stage].name}, {formatTime(cp.time)}, Lv {cp.level})
+    </motion.button>
   )
 }
 
@@ -77,6 +94,7 @@ function Menu() {
       </header>
       <Heroes />
       <div className="actions">
+        <ContinueButton />
         <motion.button className="primary" onClick={startRun} {...PRESS}>
           Begin the hunt
         </motion.button>
@@ -99,8 +117,56 @@ function Menu() {
           <Settings />
         </section>
       )}
-      <p className="controls">WASD or arrows to move · weapons strike on their own · Esc pauses · M mutes</p>
+      <p className="controls">WASD, arrows or a gamepad to move · weapons strike on their own · 1-3 pick a card · Esc pauses · M mutes</p>
     </motion.div>
+  )
+}
+
+// Everything the hero has gathered and what it adds up to
+function Build() {
+  const levels = useGame((s) => s.levels)
+  const stats = playerStats(levels)
+  const percent = (value: number) => `${value >= 1 ? '+' : ''}${Math.round((value - 1) * 100)}%`
+  const rows: [string, string][] = [
+    ['Damage', percent(stats.damage)],
+    ['Cooldown', percent(stats.cooldown)],
+    ['Move speed', percent(stats.speed)],
+    ['Pickup range', percent(stats.magnet)],
+    ['Max health', percent(stats.maxHp)],
+    ['XP gain', percent(stats.xpGain)],
+    ['Area', percent(stats.area)],
+    ['Damage taken', percent(stats.armor)],
+    ['Regeneration', percent(stats.regen)],
+  ]
+
+  return (
+    <section className="panel build">
+      <h3>Your build</h3>
+      <div className="build-grid">
+        <ul>
+          {[...owned(levels, 'weapon'), ...owned(levels, 'item')].map(({ id, def, level }) => {
+            const info = slotInfo(def, level, levels)
+            return (
+              <li key={id}>
+                <Icon icon={def.icon} />
+                <span>
+                  <strong>{info.name}</strong> <small>{info.level}</small>
+                  <small>{info.lines.join(' · ')}</small>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+        <dl>
+          {rows.map(([name, value]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
   )
 }
 
@@ -111,9 +177,12 @@ function Pause() {
     <motion.div className="overlay" {...FADE}>
       <h1 className="scroll-title">Paused</h1>
       <p>Press Esc or P to resume.</p>
-      <section className="panel">
-        <Settings />
-      </section>
+      <div className="pause-panels">
+        <Build />
+        <section className="panel">
+          <Settings />
+        </section>
+      </div>
       <div className="actions">
         <motion.button onClick={togglePause} {...PRESS}>
           Resume
@@ -123,6 +192,37 @@ function Pause() {
         </motion.button>
       </div>
     </motion.div>
+  )
+}
+
+// How much each weapon did and what struck the last blow
+function Summary() {
+  const summary = useGame((s) => s.summary)
+  if (!summary) return null
+  const rows = Object.entries(summary.damage)
+    .filter(([id]) => UPGRADES[id])
+    .sort((a, b) => b[1] - a[1])
+  const total = rows.reduce((sum, [, amount]) => sum + amount, 0) || 1
+
+  return (
+    <section className="panel summary">
+      <h3>The last stand</h3>
+      {summary.by && <p>Felled by {summary.by}</p>}
+      <ul className="damage-rows">
+        {rows.map(([id, amount]) => (
+          <li key={id}>
+            <Icon icon={UPGRADES[id].icon} />
+            <span>{UPGRADES[id].name}</span>
+            <span className="damage-bar">
+              <span style={{ width: `${(amount / rows[0][1]) * 100}%` }} />
+            </span>
+            <span>
+              {Math.round(amount)} ({Math.round((amount / total) * 100)}%)
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -136,6 +236,7 @@ function Result() {
         Level {level}, {kills} kills, {formatTime(time)} in {STAGES[stage].name}
         {lastRank !== null && ` - rank #${lastRank + 1}`}
       </p>
+      <Summary />
       <section className="panel">
         <h3>Hall of fame</h3>
         <Leaderboard />

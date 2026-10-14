@@ -1,10 +1,11 @@
-import { ENEMIES } from '../data/enemies'
+import { ENEMIES, enemyName } from '../data/enemies'
 import type { EnemyDef } from '../data/enemies'
 import { STAGES } from '../data/stages'
 import type { Pattern, Wave } from '../data/stages'
 import {
   AGGRO,
   CHARGE,
+  NUMBER_LIFE,
   CHEST,
   CONTACT,
   COLORS,
@@ -20,6 +21,7 @@ import {
 import { sfx } from './audio'
 import {
   burst,
+  credit,
   explode,
   game,
   hittable,
@@ -32,6 +34,7 @@ import {
 } from './combat'
 import type { Point } from './combat'
 import { flash, updateEnemyAttacks } from './enemyfire'
+import { particleLimit } from './quality'
 import { runWeapons } from './weapons'
 import { readAxis } from './input'
 import { meteorPose } from './meteor'
@@ -87,7 +90,7 @@ function paint(dt: number) {
 
 // A small puff of dust kicked up under a foot, drifting back from where the walker is heading
 function puff(x: number, z: number, heading: number, size: number, color = '#b8a58a') {
-  if (world.particles.length >= FEEL.maxParticles) return
+  if (world.particles.length >= particleLimit()) return
   const life = 0.35 + Math.random() * 0.25
   world.particles.push({
     x: x + (Math.random() - 0.5) * size,
@@ -258,7 +261,13 @@ function moveCharger(enemy: Enemy, dt: number) {
   }
 
   moveToward(enemy, world.player, enemy.def.speed, dt)
+  // A ring flashes at its feet just before it dashes, so the rush can be seen coming
+  if (enemy.timer < CHARGE.warn && !enemy.warned && distance(enemy, world.player) < 14) {
+    enemy.warned = true
+    flash(enemy.x, enemy.z, 'ring', Math.max(0.9, enemy.radius * 2.2))
+  }
   if (enemy.timer > 0) return
+  enemy.warned = false
 
   const aim = Math.atan2(world.player.z - enemy.z, world.player.x - enemy.x)
   const speed = enemy.def.speed * CHARGE.boost
@@ -363,19 +372,26 @@ const TRAILS: Record<string, { color: string[]; size: number; rate: number }> = 
 
 function trail(bullet: Bullet) {
   const look = TRAILS[bullet.kind]
-  if (!look || world.particles.length >= FEEL.maxParticles || Math.random() > look.rate) return
+  if (!look || world.particles.length >= particleLimit() || Math.random() > look.rate) return
   const life = 0.3 + Math.random() * 0.25
   const size = look.size * (0.7 + Math.random() * 0.6)
   const back = 1.5 + Math.random()
+  const angle = bullet.angle ?? 0
   world.particles.push({
-    x: bullet.x - Math.cos(bullet.angle) * bullet.radius * 0.8 + (Math.random() - 0.5) * 0.25,
-    z: bullet.z - Math.sin(bullet.angle) * bullet.radius * 0.8 + (Math.random() - 0.5) * 0.25,
-    vx: -Math.cos(bullet.angle) * back * 0.4 + (Math.random() - 0.5), vz: -Math.sin(bullet.angle) * back * 0.4 + (Math.random() - 0.5),
+    x: bullet.x - Math.cos(angle) * bullet.radius * 0.8 + (Math.random() - 0.5) * 0.25,
+    z: bullet.z - Math.sin(angle) * bullet.radius * 0.8 + (Math.random() - 0.5) * 0.25,
+    vx: -Math.cos(angle) * back * 0.4 + (Math.random() - 0.5), vz: -Math.sin(angle) * back * 0.4 + (Math.random() - 0.5),
     life, maxLife: life, size, radius: size, color: look.color[Math.floor(Math.random() * look.color.length)],
   })
 }
 
+function updateNumbers(dt: number) {
+  for (const n of world.numbers) n.age += dt
+  world.numbers = world.numbers.filter((n) => n.age < NUMBER_LIFE)
+}
+
 function updateEffects(dt: number) {
+  updateNumbers(dt)
   for (const bullet of world.bullets) {
     trail(bullet)
     if (bullet.boomerang) comeBack(bullet)
@@ -389,7 +405,7 @@ function updateEffects(dt: number) {
     zone.life -= dt
     zone.age += dt
     // The falling rock sheds embers
-    if (zone.color === COLORS.strike && zone.age < zone.wait && world.particles.length < FEEL.maxParticles) {
+    if (zone.color === COLORS.strike && zone.age < zone.wait && world.particles.length < particleLimit()) {
       const { lift, dx } = meteorPose(zone.age, zone.wait)
       const life = 0.35
       world.particles.push({
@@ -415,6 +431,7 @@ function updateEffects(dt: number) {
       sfx('hit')
     }
     zone.timer = zone.tick
+    credit(zone.weapon ?? '')
     const caught = hittable().filter((target) => touching(zone, target))
     hurtEnemies(
       caught,
@@ -524,7 +541,7 @@ function advanceStage() {
 
 // A defeated enemy comes apart into motes that spiral up and away, faster and faster, as if a beam drew them up
 function drawnUp(x: number, z: number, radius: number, color: string, count: number) {
-  for (let i = 0; i < count && world.particles.length < FEEL.maxParticles; i++) {
+  for (let i = 0; i < count && world.particles.length < particleLimit(); i++) {
     const life = 0.8 + Math.random() * 0.6
     const size = 0.07 + Math.random() * 0.09
     const angle = Math.random() * Math.PI * 2
@@ -568,6 +585,7 @@ function resolveHits() {
 
     // A far shot hits harder: a sniper's arrow gains up to its ramp over twelve units of flight
     const flown = bullet.ramp ? Math.min(1, Math.hypot(bullet.x - (bullet.ox ?? bullet.x), bullet.z - (bullet.oz ?? bullet.z)) / 12) : 0
+    credit(bullet.kind)
     damage(target, bullet.damage * (1 + (bullet.ramp ?? 0) * flown), bullet)
     bullet.hit.add(target)
     if (bullet.splash > 0) {
@@ -643,24 +661,27 @@ function openChests() {
 }
 
 function damagePlayer(dt: number) {
-  const touch = world.enemies
-    .filter((enemy) => touching(enemy, world.player))
-    .reduce((sum, enemy) => sum + enemy.def.damage, 0)
+  const near = world.enemies.filter((enemy) => touching(enemy, world.player))
+  const touch = near.reduce((sum, enemy) => sum + enemy.def.damage, 0)
   if (!touch) return
+  world.lastHitBy = enemyName(near.reduce((a, b) => (b.def.damage > a.def.damage ? b : a)).def)
 
   const capped = Math.min(touch, maxHpOf(game().levels) * CONTACT.maxShare)
   world.shake = Math.max(world.shake, FEEL.hitShake)
   world.sinceHit = 0
   game().hurt(capped * stats().armor * dt)
-  if (world.particles.length < FEEL.maxParticles - 6 && Math.random() < 0.25) burst(world.player.x, world.player.z, '#ff5a5a', 2)
+  if (world.particles.length < particleLimit() - 6 && Math.random() < 0.25) burst(world.player.x, world.player.z, '#ff5a5a', 2)
   sfx(game().status === 'dead' ? 'death' : 'hurt')
 }
 
 function advanceClock(dt: number) {
   world.time += dt
   const seconds = Math.floor(world.time)
-  if (seconds !== game().time || world.kills !== game().kills) {
+  const ticked = seconds !== game().time
+  if (ticked || world.kills !== game().kills) {
     game().setClock(seconds, world.kills)
+    // Every few seconds, so a closed tab loses little
+    if (ticked && seconds % 5 === 0) game().saveCheckpoint()
   }
 }
 
@@ -723,6 +744,18 @@ export function step(dt: number) {
   mergeFarGems(dt)
   openChests()
   damagePlayer(dt)
+}
+
+// Picks the last run up again where the checkpoint left it, on a fresh field
+export function resumeRun() {
+  const cp = game().checkpoint
+  if (!cp) return
+  seedRandom(cp.seed)
+  resetWorld()
+  world.time = cp.time
+  world.kills = cp.kills
+  world.stageStart = cp.stageSince
+  game().resume()
 }
 
 export function startRun() {

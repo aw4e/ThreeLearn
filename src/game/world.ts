@@ -23,6 +23,8 @@ export interface Enemy extends Mortal {
   pause?: number
   // Distance walked since the last puff of dust under its feet
   stride?: number
+  // A charger has shown its warning and is about to dash
+  warned?: boolean
 }
 
 // What is left of a defeated enemy: its model, drawn rising and shrinking until its time runs out
@@ -86,6 +88,8 @@ export interface Zone extends Body {
   minor?: boolean
   // Enemies it hits stand dazed for this long, bosses only slow down
   stun?: number
+  // Id of the weapon that made it, so the damage it does is credited
+  weapon?: string
 }
 
 // A shot fired by an enemy, which hurts the player on touch
@@ -94,6 +98,8 @@ export interface EnemyShot extends Body {
   vz: number
   life: number
   damage: number
+  // Name of the enemy that fired it
+  by?: string
 }
 
 // A marked circle on the ground that hurts the player inside it when its wait is over
@@ -103,6 +109,7 @@ export interface Hazard extends Body {
   wait: number
   span: number
   done: boolean
+  by?: string
 }
 
 // A short flash around an enemy attack: a blade sweep for a bite or swing, a ring for a cast
@@ -112,6 +119,17 @@ export interface Flash extends Body {
   span: number
   wait: number
   life: number
+}
+
+// A number that floats up from an enemy that was hit. Hits on the same enemy in quick
+// succession add up into one number.
+export interface Floater {
+  x: number
+  z: number
+  amount: number
+  age: number
+  big: boolean
+  target: Mortal
 }
 
 // A bolt of lightning drawn for a moment between points
@@ -154,6 +172,10 @@ const createWorld = () => ({
   particles: [] as Particle[],
   // Defeated enemies that are still being drawn up and away
   corpses: [] as Corpse[],
+  numbers: [] as Floater[],
+  // Damage dealt by each weapon this run, and what last hurt the hero
+  damageBy: {} as Record<string, number>,
+  lastHitBy: '',
   // How far the clock is into the next step, from 0 to 1, for drawing between steps
   alpha: 1,
   // Counts drawn frames, so work shared by several layers is done once per frame

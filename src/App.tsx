@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Cards } from './components/Cards'
-import { BossArrow } from './components/BossArrow'
+import { DamageNumbers } from './components/DamageNumbers'
+import { EdgeMarkers } from './components/EdgeMarkers'
 import { Hints } from './components/Hints'
 import { Hud } from './components/Hud'
 import { Joystick } from './components/Joystick'
@@ -11,6 +12,7 @@ import { Screens } from './components/Screens'
 import { CLASSES } from './data/classes'
 import { UPGRADES } from './data/upgrades'
 import { HEAL_CARD, RANDOM_CARD } from './game/upgrades'
+import { bindGamepad } from './game/gamepad'
 import { bindInput, isTouch } from './game/input'
 import { bindMusic } from './game/music'
 import { preloadIcons } from './game/preload'
@@ -40,6 +42,7 @@ function bindPause() {
 export default function App() {
   useEffect(bindInput, [])
   useEffect(bindPause, [])
+  useEffect(bindGamepad, [])
   useEffect(bindMusic, [])
   useEffect(() => {
     preloadIcons([
@@ -57,7 +60,8 @@ export default function App() {
       <Hud />
       <Hints />
       <StageBanner />
-      <BossArrow />
+      <EdgeMarkers />
+      <DamageNumbers />
       <Cards />
       <PerfOverlay />
       <Screens />

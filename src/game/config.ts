@@ -53,7 +53,10 @@ export const AGGRO = { speed: 1.35, spawn: 1.6 }
 // Crowds can hurt at most this share of max HP per second, so a swarm never kills instantly
 export const CONTACT = { maxShare: 0.6 }
 
-export const CHARGE = { walk: 2.5, dash: 0.7, boost: 4, flash: '#ffffff' }
+export const CHARGE = { walk: 2.5, dash: 0.7, boost: 4, flash: '#ffffff', warn: 0.45 }
+
+// How long a damage number floats
+export const NUMBER_LIFE = 0.9
 export const FORMATION = { spacing: 1.2, swarmRadius: 2.5, lineOffset: 5, despawn: 45 }
 export const CHEST = { radius: 0.5 }
 
@@ -89,6 +92,9 @@ export const COLORS = {
   trap: '#cfd6dd',
   shard: '#ffd24d',
 }
+
+// Giving up an offer restores this share of max health
+export const SKIP_HEAL = 0.1
 
 export const XP = { base: 5, growth: 1.15 }
 export const MYSTERY_CHANCE = 0.25

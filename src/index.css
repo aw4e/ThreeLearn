@@ -939,3 +939,202 @@ h3 {
 .controls {
   font-size: 1rem;
 }
+
+/* Quality of life: floating damage numbers and edge markers */
+.dmg-layer,
+.edge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.dmg-layer {
+  inset: 0;
+  overflow: hidden;
+}
+
+.dmg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  font-family: 'Pirata One', serif;
+  font-size: 1.15rem;
+  color: #fff;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000, 1px 0 2px #000, -1px 0 2px #000;
+  will-change: transform, opacity;
+}
+
+.dmg.big {
+  font-size: 1.5rem;
+  color: #ffd24d;
+}
+
+.edge {
+  display: none;
+  width: 24px;
+  height: 24px;
+  font-size: 1.3rem;
+  line-height: 24px;
+  text-align: center;
+  text-shadow: 0 0 6px #000;
+  will-change: transform;
+}
+
+.edge.boss {
+  color: #ff2d2d;
+  font-size: 1.8rem;
+}
+
+.edge.chest {
+  color: #ffd24d;
+}
+
+.edge.gem {
+  color: #ff6a6a;
+  font-size: 1rem;
+}
+
+.edge.danger {
+  color: #ff8a3a;
+  font-size: 1rem;
+  opacity: 0.85;
+}
+
+.card {
+  position: relative;
+}
+
+.card-changes {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #2f6a1a;
+}
+
+.card-synergy {
+  display: block;
+  margin-top: 0.4rem;
+  color: #7a5410;
+}
+
+.card-key {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-size: 0.75rem;
+  opacity: 0.55;
+}
+
+.hero small.best {
+  color: var(--gold);
+  opacity: 0.9;
+}
+
+.build-grid {
+  display: flex;
+  gap: 2rem;
+  text-align: left;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.build-grid ul,
+.damage-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.build-grid li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.build-grid li small {
+  display: block;
+  opacity: 0.75;
+}
+
+.build-grid .icon {
+  font-size: 1.4rem;
+}
+
+.build dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.2rem 1.2rem;
+  margin: 0;
+}
+
+.build dl div {
+  display: contents;
+}
+
+.build dd {
+  margin: 0;
+  text-align: right;
+  color: var(--gold-hi);
+}
+
+.damage-rows li {
+  display: grid;
+  grid-template-columns: 1.6rem 9rem 12rem 7rem;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: left;
+}
+
+.damage-rows .icon {
+  font-size: 1.2rem;
+}
+
+.damage-bar {
+  height: 0.6rem;
+  background: #00000080;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.damage-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold-dim), var(--gold-hi));
+}
+
+.hud > * {
+  zoom: var(--hud-scale, 1);
+}
+
+.settings select {
+  background: #170f0a;
+  color: var(--parchment);
+  border: 1px solid var(--gold-dim);
+  border-radius: 4px;
+  padding: 0.2rem 0.4rem;
+}
+
+.overlay button:focus-visible {
+  outline: 3px solid var(--gold-hi);
+  outline-offset: 3px;
+}
+
+.overlay {
+  overflow-y: auto;
+  justify-content: safe center;
+}
+
+.pause-panels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+  justify-content: center;
+}

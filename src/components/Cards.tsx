@@ -1,16 +1,43 @@
+import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { sfx } from '../game/audio'
+import { SKIP_HEAL } from '../game/config'
 import { useGame } from '../game/store'
+import type { Card } from '../game/upgrades'
 import { FADE, PRESS } from './motion'
 import { Icon } from './Icon'
 
 const TAGS: Record<string, string> = { heal: 'HEAL', random: '???' }
 
+const pick = (card: Card) => {
+  sfx(card.name.startsWith('Awakened') ? 'awaken' : 'select')
+  useGame.getState().choose(card)
+}
+
 export function Cards() {
   const offer = useGame((s) => s.offer)
-  const choose = useGame((s) => s.choose)
   const rerolls = useGame((s) => s.rerolls)
   const reroll = useGame((s) => s.reroll)
+  const skip = useGame((s) => s.skip)
+
+  // 1, 2 and 3 take a card, R rerolls and S skips
+  useEffect(() => {
+    if (!offer) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.repeat) return
+      const card = offer.cards[Number(event.code.replace('Digit', '')) - 1]
+      if (card) pick(card)
+      else if (event.code === 'KeyR' && rerolls > 0) {
+        sfx('select')
+        reroll()
+      } else if (event.code === 'KeyS') {
+        sfx('select')
+        skip()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [offer, rerolls, reroll, skip])
 
   return (
     <AnimatePresence>
@@ -28,10 +55,7 @@ export function Cards() {
                 transition={{ delay: i * 0.1 }}
                 whileHover={{ y: -10, scale: 1.05 }}
                 whileTap={{ scale: 0.97 }}
-                onClick={() => {
-                  sfx(card.name.startsWith('Awakened') ? 'awaken' : 'select')
-                  choose(card)
-                }}
+                onClick={() => pick(card)}
               >
                 <Icon icon={card.icon} />
                 <h2>{card.name}</h2>
@@ -39,11 +63,20 @@ export function Cards() {
                   {TAGS[card.kind] ?? (card.level === 1 ? 'NEW' : `Lv ${card.level - 1} → ${card.level}`)}
                 </span>
                 <p>{card.description}</p>
+                {!!card.changes?.length && (
+                  <ul className="card-changes">
+                    {card.changes.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                )}
+                {card.synergy && <small className="card-synergy">{card.synergy}</small>}
+                <kbd className="card-key">{i + 1}</kbd>
               </motion.button>
             ))}
           </div>
-          {rerolls > 0 && (
-            <div className="actions">
+          <div className="actions">
+            {rerolls > 0 && (
               <motion.button
                 onClick={() => {
                   sfx('select')
@@ -51,10 +84,19 @@ export function Cards() {
                 }}
                 {...PRESS}
               >
-                Reroll the fates ({rerolls})
+                Reroll the fates ({rerolls}) [R]
               </motion.button>
-            </div>
-          )}
+            )}
+            <motion.button
+              onClick={() => {
+                sfx('select')
+                skip()
+              }}
+              {...PRESS}
+            >
+              Skip, recover {Math.round(SKIP_HEAL * 100)}% health [S]
+            </motion.button>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

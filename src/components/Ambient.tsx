@@ -4,6 +4,7 @@ import { AdditiveBlending, CanvasTexture, Color, DoubleSide, NormalBlending, Obj
 import type { InstancedMesh } from 'three'
 import { CAMERA_TILT } from '../game/config'
 import { drawnProps } from '../game/scenery'
+import { useTier } from '../game/quality'
 import { useGame } from '../game/store'
 import { drawX, drawZ, world } from '../game/world'
 
@@ -123,7 +124,7 @@ function softTexture() {
 const dummy = new Object3D()
 const tint = new Color()
 
-function Motes({ spec, still }: { spec: Drift; still: boolean }) {
+function Motes({ spec, still, share }: { spec: Drift; still: boolean; share: number }) {
   const mesh = useRef<InstancedMesh>(null!)
   const texture = useMemo(() => softTexture(), [])
   const n = still ? Math.ceil(spec.count / 2) : spec.count
@@ -143,7 +144,9 @@ function Motes({ spec, still }: { spec: Drift; still: boolean }) {
     const pz = drawZ(world.player)
     const [lo, hi] = spec.height
     const span = hi - lo + 2
-    for (let i = 0; i < total; i++) {
+    const shown = Math.ceil(total * share)
+    mesh.current.count = shown
+    for (let i = 0; i < shown; i++) {
       const phase = rand(i, 3) * TAU
       const x = wrap(rand(i, 1) * FIELD + spec.drift[0] * t - px, FIELD) - FIELD / 2 + px
       const z = wrap(rand(i, 2) * FIELD + spec.drift[1] * t - pz, FIELD) - FIELD / 2 + pz
@@ -262,13 +265,14 @@ function Fires() {
 export function Ambient() {
   const stage = useGame((s) => s.stage)
   const still = useGame((s) => s.reduceEffects)
+  const tier = useTier()
   const mood = MOODS[stage] ?? MOODS[0]
   return (
     <>
       {mood.drifts.map((spec, i) => (
-        <Motes key={`${stage}-${i}`} spec={spec} still={still} />
+        <Motes key={`${stage}-${i}`} spec={spec} still={still} share={tier.ambient} />
       ))}
-      {mood.mist && !still && <Mist key={`mist-${stage}`} {...mood.mist} />}
+      {mood.mist && !still && tier.mist && <Mist key={`mist-${stage}`} {...mood.mist} />}
       <Fires />
     </>
   )
