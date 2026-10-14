@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
-import { BackSide, NotEqualStencilFunc, ReplaceStencilOp, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Mesh, Object3D } from 'three'
+import { BackSide, NotEqualStencilFunc, ReplaceStencilOp, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Mesh, Object3D, Vector2 } from 'three'
 import type { InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -138,19 +138,32 @@ function build(root: Object3D) {
   return { geometry, unit, floor: box.min.y, mid: (box.min.y + box.max.y) / 2 }
 }
 
-// The shadow is the model itself, squashed onto the ground and leaning away from the sun at (-6, 10, 5)
+// Where the light is: a lantern the hero carries, so every shadow stretches away from the hero
+// and swings round as the hero walks past
+const lamp = { value: new Vector2() }
+
+// The shadow is the model itself, squashed onto the ground. Far from the hero it leans the way the
+// sun at (-6, 10, 5) would cast it; near the hero it points straight away from the hero, and the
+// further the prop stands the longer its shadow grows.
 function shadowPatch(shader: WebGLProgramParametersWithUniforms) {
-  shader.vertexShader = shader.vertexShader.replace(
-    '#include <project_vertex>',
-    [
-      'vec4 wp = modelMatrix * instanceMatrix * vec4(transformed, 1.0);',
-      'wp.x += wp.y * 0.6;',
-      'wp.z -= wp.y * 0.5;',
-      'wp.y = 0.03;',
-      'vec4 mvPosition = viewMatrix * wp;',
-      'gl_Position = projectionMatrix * mvPosition;',
-    ].join('\n'),
-  )
+  shader.uniforms.uLamp = lamp
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', ['#include <common>', 'uniform vec2 uLamp;'].join('\n'))
+    .replace(
+      '#include <project_vertex>',
+      [
+        'vec4 wp = modelMatrix * instanceMatrix * vec4(transformed, 1.0);',
+        'vec2 base = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz;',
+        'vec2 away = base - uLamp;',
+        'float gap = length(away);',
+        'vec2 lean = away / max(gap, 0.001) * (0.35 + min(gap, 14.0) * 0.05);',
+        'lean = mix(vec2(0.6, -0.5), lean, smoothstep(0.5, 3.0, gap) * (1.0 - smoothstep(18.0, 34.0, gap) * 0.7));',
+        'wp.xz += wp.y * lean;',
+        'wp.y = 0.03;',
+        'vec4 mvPosition = viewMatrix * wp;',
+        'gl_Position = projectionMatrix * mvPosition;',
+      ].join('\n'),
+    )
 }
 
 // Draws every body as a lit 3D model that turns smoothly towards where it walks and
@@ -250,7 +263,10 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker, shadow,
     const bodies = source()
     const count = Math.min(bodies.length, max)
     body.current.count = shell.current.count = count
-    if (shadow) shade.current.count = count
+    if (shadow) {
+      shade.current.count = count
+      lamp.value.set(drawX(world.player), drawZ(world.player))
+    }
     if (!count) return
 
     for (let i = 0; i < count; i++) {

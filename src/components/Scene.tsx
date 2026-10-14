@@ -17,6 +17,7 @@ import { CLASSES } from '../data/classes'
 import { BeamLayer } from './BeamLayer'
 import { arrowFall, bannerLook, corpseLook, haloLook, blastLook, markLook, poolLook, slashLook, steadyLook, waveLook } from './effects'
 import { meteorPose } from '../game/meteor'
+import { Ambient } from './Ambient'
 import { Ground } from './Ground'
 import { HealthBars } from './HealthBars'
 import { ModelLayer } from './ModelLayer'
@@ -200,6 +201,7 @@ export function Scene() {
         />
       ))}
       <Shadows />
+      <Ambient />
       {GEM_SPRITES.map(([name, tint]) => (
         <ModelLayer
           key={name}
