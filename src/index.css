@@ -1004,6 +1004,7 @@ h3 {
 
 .card {
   position: relative;
+  will-change: transform, opacity;
 }
 
 .card-changes {
@@ -1137,4 +1138,403 @@ h3 {
   gap: 1rem;
   align-items: flex-start;
   justify-content: center;
+}
+
+/* Home menu: a torch lit castle hall, the title on the left and a stack of forged plates on the right */
+.overlay.menu {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 0 2rem;
+  padding: clamp(1rem, 4vw, 3rem);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 28% 35%, #7a3a14aa 0%, transparent 55%),
+    radial-gradient(ellipse at center, transparent 40%, #000000cc 100%),
+    repeating-linear-gradient(0deg, #00000040 0 2px, transparent 2px 46px),
+    repeating-linear-gradient(90deg, #00000030 0 2px, transparent 2px 92px),
+    linear-gradient(#2a2430, #17131c);
+}
+
+.menu-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.silhouette {
+  position: absolute;
+  bottom: -1rem;
+  background: #0a0709;
+  opacity: 0.85;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: bottom;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: bottom;
+}
+
+.logo {
+  position: relative;
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  line-height: 0.9;
+}
+
+.logo small {
+  padding: 0.15rem 1.4rem;
+  font-family: var(--caps);
+  font-style: italic;
+  font-size: clamp(0.85rem, 1.8vw, 1.15rem);
+  letter-spacing: 0.08em;
+  color: #3a2208;
+  background: linear-gradient(#f0e2b8, #cdb887);
+  border: 2px solid var(--gold-dim);
+  border-radius: 3px;
+  box-shadow: 0 3px 10px #000a;
+}
+
+.logo h1 {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(3.6rem, 12vw, 8.5rem);
+  letter-spacing: 0.02em;
+  text-shadow: none;
+  filter: drop-shadow(0 4px 0 #3a1c06) drop-shadow(0 10px 18px #000);
+}
+
+.logo-a,
+.logo-b {
+  background: linear-gradient(#fff6c8 10%, #e6b94a 55%, #9a6a1a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.logo h2 {
+  margin-top: 0.5rem;
+  padding: 0.2rem 2.2rem;
+  font-family: var(--caps);
+  font-weight: 700;
+  font-size: clamp(1.1rem, 3.4vw, 2rem);
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  color: var(--gold-hi);
+  background: linear-gradient(#8a1f28, #5a1219);
+  border-top: 2px solid var(--gold);
+  border-bottom: 2px solid var(--gold);
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+  filter: drop-shadow(0 3px 6px #000);
+}
+
+.menu-nav {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  width: min(22rem, 100%);
+  justify-self: end;
+}
+
+.menu-btn {
+  padding: 0.7rem 1rem;
+  font-family: var(--caps);
+  font-weight: 700;
+  font-size: clamp(1rem, 2.4vw, 1.3rem);
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: var(--gold-hi);
+  text-shadow: 0 1px 2px #000;
+  background: linear-gradient(#5a3f2a, #2e2016);
+  border: 2px solid var(--gold-dim);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 #ffffff30, inset 0 0 0 2px #00000050, 0 4px 14px #000a;
+}
+
+.menu-btn:hover,
+.menu-btn:focus-visible {
+  border-color: var(--gold);
+  filter: brightness(1.18);
+}
+
+.menu-btn.primary {
+  font-size: clamp(1.25rem, 3vw, 1.8rem);
+  color: #2a1a05;
+  text-shadow: 0 1px 0 #ffffff60;
+  background: linear-gradient(#f2d77a, #c99a34);
+  border-color: #fff0b8;
+}
+
+.overlay.menu .controls {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  max-width: none;
+  margin: 0;
+  text-align: left;
+  font-size: 0.85rem;
+  color: var(--parchment);
+  opacity: 0.7;
+}
+
+.menu-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow-y: auto;
+  background: #050302d9;
+}
+
+@media (max-width: 720px) {
+  .overlay.menu {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    align-content: center;
+    gap: 1.5rem;
+  }
+  .menu-nav { grid-column: 1; grid-row: 2; justify-self: center; }
+  .overlay.menu .controls { grid-row: 3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+}
+
+/* In-game HUD: a portrait in a gold frame, a wide blood red health bar, stone skill slots
+   tagged with their level, the stage clock at the top centre and a plaque for the level */
+.hud {
+  flex-direction: row;
+  align-items: flex-start;
+  --panel: #1a1410e6;
+  --rim: var(--gold);
+}
+
+.hud-player {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+
+.portrait-frame {
+  flex: none;
+  width: 4.2rem;
+  height: 4.2rem;
+  overflow: hidden;
+  background: linear-gradient(#34303a, #1c1920);
+  border: 3px solid var(--gold);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #000a, 0 0 0 2px #000a, 0 4px 10px #000a;
+}
+
+.portrait-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.hud-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.hp-row {
+  gap: 0.35rem;
+}
+
+.bar-tag {
+  font-family: var(--caps);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--gold-hi);
+}
+
+.bar-wrap {
+  position: relative;
+}
+
+.bar-wrap .bar-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+}
+
+.hp-row .bar {
+  width: min(340px, 50vw);
+  height: 18px;
+  background: #0b0705;
+  border: 2px solid var(--gold-dim);
+  border-radius: 4px;
+  box-shadow: inset 0 0 6px #000, 0 0 0 1px #000, 0 3px 8px #0009;
+}
+
+.bar-fill.hp {
+  background: linear-gradient(#ff6a74, #b0202e);
+}
+
+.xp-row .bar {
+  width: min(340px, 50vw);
+  height: 8px;
+  background: #0b0705;
+  border: 2px solid var(--gold-dim);
+  border-radius: 3px;
+  box-shadow: inset 0 0 4px #000, 0 0 0 1px #000;
+}
+
+.slots {
+  gap: 0.3rem;
+}
+
+.slot {
+  width: 40px;
+  height: 46px;
+  align-content: start;
+  padding-top: 3px;
+  background: linear-gradient(#34303a, #1c1920);
+  border: 2px solid var(--gold-dim);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #000a, 0 2px 6px #0008;
+}
+
+.slot .icon {
+  font-size: 1.3rem;
+}
+
+.slot small {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 0;
+  font-family: var(--caps);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-align: center;
+  color: var(--gold-hi);
+  background: none;
+}
+
+.timer {
+  top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  color: var(--gold-hi);
+  letter-spacing: 0.06em;
+  text-shadow: 0 2px 0 #000, 0 0 8px #000;
+}
+
+.timer small {
+  font-family: var(--caps);
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--parchment);
+  opacity: 0.85;
+}
+
+.timer strong {
+  font-family: var(--caps);
+  font-size: 2.1rem;
+  font-weight: 700;
+}
+
+.level-tag {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0.25rem 1rem 0.35rem 1.4rem;
+  font-family: var(--caps);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #2a1a05;
+  text-shadow: 0 1px 0 #ffffff60;
+  background: linear-gradient(#f2d77a, #c99a34);
+  border-bottom: 3px solid var(--gold-dim);
+  border-left: 3px solid var(--gold-dim);
+  border-radius: 0 0 0 12px;
+  box-shadow: 0 4px 10px #000a;
+}
+
+.kills {
+  top: 3.4rem;
+  padding: 0.15rem 0.8rem;
+  font-family: var(--caps);
+  font-size: 1rem;
+  color: var(--gold-hi);
+  background: linear-gradient(#5a3f2a, #2e2016);
+  border: 2px solid var(--gold-dim);
+  border-radius: 999px;
+}
+
+/* A modal hides the backdrop, so its animations stop instead of repainting under it */
+
+
+.menu-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+
+/* Experience runs along the very top edge of the screen, the rest hangs underneath it */
+.hud {
+  padding-top: 1.7rem;
+}
+
+.xp-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+.xp-top .bar {
+  width: 100%;
+  height: 12px;
+  background: #0b0705;
+  border: 0;
+  border-bottom: 2px solid var(--gold-dim);
+  border-radius: 0;
+  box-shadow: 0 2px 6px #000a;
+}
+
+.xp-top .bar-fill.xp {
+  background: linear-gradient(#8fe0ff, #2a7ac8);
+}
+
+.timer {
+  top: 1.8rem;
+}
+
+.level-tag {
+  top: 12px;
+}
+
+.kills {
+  top: 4.6rem;
 }

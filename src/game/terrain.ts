@@ -69,11 +69,24 @@ function hash(x: number, z: number, seed: number) {
   return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32
 }
 
+// What scatter last built for each layer and palette. The result only changes when the player
+// crosses into another cell, so every other frame reuses it instead of hashing and allocating
+// every prop in view again.
+const scattered = new WeakMap<TerrainLayer, WeakMap<string[], { key: string; bodies: Body[] }>>()
+
 export function scatter(layer: TerrainLayer, palette: string[], center: Body) {
   const { cell, chance, minRadius, maxRadius, seed } = layer
   const first = (value: number) => Math.floor((value - VIEW_REACH) / cell)
   const last = (value: number) => Math.floor((value + VIEW_REACH) / cell)
+
+  const key = `${first(center.x)},${last(center.x)},${first(center.z)},${last(center.z)}`
+  let byPalette = scattered.get(layer)
+  if (!byPalette) scattered.set(layer, (byPalette = new WeakMap()))
+  const kept = byPalette.get(palette)
+  if (kept?.key === key) return kept.bodies
+
   const bodies: Body[] = []
+  byPalette.set(palette, { key, bodies })
 
   for (let cx = first(center.x); cx <= last(center.x); cx++) {
     for (let cz = first(center.z); cz <= last(center.z); cz++) {

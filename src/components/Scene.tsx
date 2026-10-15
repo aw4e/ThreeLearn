@@ -120,8 +120,9 @@ function CameraRig() {
     camera.lookAt(x, 0, z)
 
     // Shake moves the camera but not its target, so the view wobbles
-    const { reduceEffects, shake: shakes } = useGame.getState()
-    const shake = reduceEffects || !shakes ? 0 : world.shake * FEEL.shakeSize
+    // The sim decays shake only while playing, so a menu or card offer must not keep it shaking
+    const { reduceEffects, shake: shakes, status } = useGame.getState()
+    const shake = reduceEffects || !shakes || status !== 'playing' ? 0 : world.shake * FEEL.shakeSize
     camera.position.x += (Math.random() - 0.5) * 2 * shake
     camera.position.y += (Math.random() - 0.5) * 2 * shake
   })
@@ -180,8 +181,18 @@ function Hero() {
 
 export function Scene() {
   const tier = useTier()
+  // The sim is frozen outside of play and a menu, card offer or pause screen sits on top, so
+  // the world is not redrawn there. The last frame stays on screen and the whole GPU goes to the
+  // interface, which matters on integrated graphics. A resize still draws once.
+  const live = useGame((s) => s.status === 'playing')
   return (
-    <Canvas className="canvas" camera={{ fov: useGame.getState().fov }} dpr={[1, tier.dpr]} gl={{ stencil: true }}>
+    <Canvas
+      className="canvas"
+      frameloop={live ? 'always' : 'demand'}
+      camera={{ fov: useGame.getState().fov }}
+      dpr={[1, tier.dpr]}
+      gl={{ stencil: true }}
+    >
       <color attach="background" args={[STAGES[0].background]} />
       <Sky />
       <ambientLight intensity={1.7} />

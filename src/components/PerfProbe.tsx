@@ -8,12 +8,14 @@ let smooth = 16
 let slowFor = 0
 let rest = 0
 const SLOW_FPS = 40
-const SLOW_SECONDS = 4
-const REST_SECONDS = 6
+const SLOW_SECONDS = 2
+const REST_SECONDS = 3
 
 // Inside the canvas: copies what the renderer did this frame into the shared numbers
 export function PerfProbe() {
   useFrame(({ gl }, delta) => {
+    // A frame that comes after a long gap is a redraw of a frozen screen, not a slow frame
+    if (delta > 0.25) return
     const ms = delta * 1000
     smooth += (ms - smooth) * 0.05
     perf.frameMs = smooth

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { motion } from 'framer-motion'
+import { CLASSES } from '../data/classes'
 import { STAGES } from '../data/stages'
 import { xpToNext } from '../game/config'
 import { isTouch } from '../game/input'
@@ -49,6 +50,15 @@ function Bar({
 
 // Every piece below subscribes to just what it shows. Health changes every frame while
 // regenerating, and that should not redraw the timer, the slots and everything else.
+function Portrait() {
+  const model = CLASSES[useGame((s) => s.classId)].model
+  return (
+    <div className="portrait-frame">
+      <img src={`${import.meta.env.BASE_URL}sprites/portrait-${model}.png`} alt="" draggable={false} />
+    </div>
+  )
+}
+
 function HealthBar() {
   const hp = useGame((s) => s.hp)
   const shield = useGame((s) => s.shield)
@@ -56,16 +66,18 @@ function HealthBar() {
   const max = maxHpOf(levels)
 
   return (
-    <div className="bar-row">
-      <Icon icon="icon-heart" />
-      <Bar
-        value={hp / max}
-        variant="hp"
-        shield={maxShieldOf(levels) > 0 ? Math.min(1, shield / max) : undefined}
-      />
-      <span className="bar-text">
-        {Math.ceil(hp)}/{Math.round(max)}
-      </span>
+    <div className="bar-row hp-row">
+      <span className="bar-tag">HP</span>
+      <div className="bar-wrap">
+        <Bar
+          value={hp / max}
+          variant="hp"
+          shield={maxShieldOf(levels) > 0 ? Math.min(1, shield / max) : undefined}
+        />
+        <span className="bar-text">
+          {Math.ceil(hp)}/{Math.round(max)}
+        </span>
+      </div>
     </div>
   )
 }
@@ -74,12 +86,18 @@ function XpBar() {
   const xp = useGame((s) => s.xp)
   const level = useGame((s) => s.level)
   return (
-    <div className="bar-row">
-      <span className="level-badge" aria-label={`Level ${level}`}>
-        {level}
-      </span>
+    <div className="xp-top">
       <Bar value={xp / xpToNext(level)} variant="xp" />
     </div>
+  )
+}
+
+function LevelTag() {
+  const level = useGame((s) => s.level)
+  return (
+    <span className="level-tag" aria-label={`Level ${level}`}>
+      LV: {level}
+    </span>
   )
 }
 
@@ -92,7 +110,7 @@ function Slots({ kind }: { kind: 'weapon' | 'item' }) {
         return (
           <div key={id} className="slot" tabIndex={0} aria-label={`${info.name}, ${info.level}. ${info.description}`}>
             <Icon icon={def.icon} />
-            <small>{level}</small>
+            <small>LV {level}</small>
             <div className="tip" role="tooltip">
               <h3>{info.name}</h3>
               <span className="tip-level">{info.level}</span>
@@ -127,7 +145,10 @@ function Clock() {
   const stage = useGame((s) => s.stage)
   return (
     <span className="timer">
-      {STAGES[stage].icon} {STAGES[stage].name} {formatTime(time)}
+      <small>
+        {STAGES[stage].icon} {STAGES[stage].name}
+      </small>
+      <strong>{formatTime(time)}</strong>
     </span>
   )
 }
@@ -193,10 +214,16 @@ export function Hud() {
 
   return (
     <div className="hud" style={{ '--hud-scale': scale } as CSSProperties}>
-      <HealthBar />
       <XpBar />
-      <Slots kind="weapon" />
-      <Slots kind="item" />
+      <div className="hud-player">
+        <Portrait />
+        <div className="hud-stats">
+          <HealthBar />
+          <Slots kind="weapon" />
+          <Slots kind="item" />
+        </div>
+      </div>
+      <LevelTag />
       <Corner />
       <BossBar />
       <HurtFlash />

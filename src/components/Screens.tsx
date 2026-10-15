@@ -8,6 +8,7 @@ import { exitToMenu, resumeRun, startRun } from '../game/systems'
 import { owned, playerStats, slotInfo } from '../game/upgrades'
 import { formatTime } from '../game/utils'
 import { Icon } from './Icon'
+import { MenuFx } from './MenuFx'
 import { FADE, PRESS } from './motion'
 import { Settings } from './Settings'
 
@@ -71,53 +72,87 @@ function Heroes() {
   )
 }
 
-function ContinueButton() {
-  const cp = useGame((s) => s.checkpoint)
-  if (!cp) return null
-  return (
-    <motion.button onClick={resumeRun} {...PRESS}>
-      Continue the hunt ({STAGES[cp.stage].name}, {formatTime(cp.time)}, Lv {cp.level})
-    </motion.button>
-  )
-}
+type Panel = 'heroes' | 'hall' | 'options'
+
+const PANEL_TITLES: Record<Panel, string> = { heroes: 'Choose your hero', hall: 'Hall of fame', options: 'Options' }
+// Hero silhouettes drifting along the bottom of the menu: [model, left, size, delay]
+const SILHOUETTES: [string, string, string, string][] = [
+  ['knight', '4%', '15rem', '0s'],
+  ['archer', '36%', '12rem', '-2s'],
+  ['wizard', '62%', '14rem', '-4s'],
+]
 
 function Menu() {
-  const [panel, setPanel] = useState<'hall' | 'options' | null>(null)
-  const toggle = (name: 'hall' | 'options') => setPanel((now) => (now === name ? null : name))
+  const [panel, setPanel] = useState<Panel | null>(null)
+  const classId = useGame((s) => s.classId)
+  const checkpoint = useGame((s) => s.checkpoint)
+  const open = (name: Panel) => setPanel((now) => (now === name ? null : name))
+  const press = { whileHover: { x: -8 }, whileTap: { scale: 0.97 } }
 
   return (
-    <motion.div className="overlay menu" {...FADE}>
-      <header className="title">
-        <small>~ A tale of steel and sorcery ~</small>
-        <h1>ThreeLearn</h1>
-        <h2>Survivors</h2>
+    <motion.div className={panel ? 'overlay menu modal-open' : 'overlay menu'} {...FADE}>
+      <div className="menu-backdrop" aria-hidden="true">
+        {SILHOUETTES.map(([model, left, size, delay]) => {
+          const mask = `url(${import.meta.env.BASE_URL}sprites/portrait-${model}.png)`
+          return (
+            <i
+              key={model}
+              className="silhouette"
+              style={{ left, width: size, height: size, animationDelay: delay, maskImage: mask, WebkitMaskImage: mask }}
+            />
+          )
+        })}
+        <MenuFx paused={!!panel} />
+      </div>
+
+      <header className="logo">
+        <small>~ a tale of steel and sorcery ~</small>
+        <h1>
+          <span className="logo-a">Three</span>
+          <span className="logo-b">Learn</span>
+        </h1>
+        <h2>Survivors!</h2>
       </header>
-      <Heroes />
-      <div className="actions">
-        <ContinueButton />
-        <motion.button className="primary" onClick={startRun} {...PRESS}>
-          Begin the hunt
+
+      <nav className="menu-nav">
+        <motion.button className="menu-btn primary" onClick={startRun} {...press}>
+          Play
         </motion.button>
-        <motion.button onClick={() => toggle('hall')} {...PRESS}>
+        {checkpoint && (
+          <motion.button className="menu-btn" onClick={resumeRun} {...press}>
+            Continue · {STAGES[checkpoint.stage].name}, {formatTime(checkpoint.time)}, Lv {checkpoint.level}
+          </motion.button>
+        )}
+        <motion.button className="menu-btn" onClick={() => open('heroes')} {...press}>
+          Hero · {CLASSES[classId].name}
+        </motion.button>
+        <motion.button className="menu-btn" onClick={() => open('hall')} {...press}>
           Hall of fame
         </motion.button>
-        <motion.button onClick={() => toggle('options')} {...PRESS}>
+        <motion.button className="menu-btn" onClick={() => open('options')} {...press}>
           Options
         </motion.button>
-      </div>
-      {panel === 'hall' && (
-        <section className="panel">
-          <h3>Hall of fame</h3>
-          <Leaderboard />
-        </section>
-      )}
-      {panel === 'options' && (
-        <section className="panel">
-          <h3>Options</h3>
-          <Settings />
-        </section>
-      )}
+      </nav>
+
       <p className="controls">WASD, arrows or a gamepad to move · weapons strike on their own · 1-3 pick a card · Esc pauses · M mutes</p>
+
+      <AnimatePresence>
+        {panel && (
+          <motion.div className="menu-modal" onClick={() => setPanel(null)} {...FADE}>
+            <section className="panel" onClick={(event) => event.stopPropagation()}>
+              <h3>{PANEL_TITLES[panel]}</h3>
+              {panel === 'heroes' && <Heroes />}
+              {panel === 'hall' && <Leaderboard />}
+              {panel === 'options' && <Settings />}
+              <div className="actions">
+                <motion.button onClick={() => setPanel(null)} {...PRESS}>
+                  Back
+                </motion.button>
+              </div>
+            </section>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   )
 }

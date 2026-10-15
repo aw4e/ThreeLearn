@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame, useLoader } from '@react-three/fiber'
-import { BackSide, NotEqualStencilFunc, ReplaceStencilOp, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Mesh, Object3D, Vector2 } from 'three'
-import type { InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three'
+import { BackSide, NotEqualStencilFunc, ReplaceStencilOp, BufferAttribute, BufferGeometry, Color, Float32BufferAttribute, Frustum, Matrix4, Mesh, Object3D, Sphere, Vector2 } from 'three'
+import type { Camera, InstancedBufferAttribute, InstancedMesh, MeshStandardMaterial, WebGLProgramParametersWithUniforms } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { sfx } from '../game/audio'
@@ -138,6 +138,25 @@ function build(root: Object3D) {
   return { geometry, unit, floor: box.min.y, mid: (box.min.y + box.max.y) / 2 }
 }
 
+// Scattered props and pickups reach well past the screen, so only what the camera can see is sent
+// to the GPU. The frustum is rebuilt once per frame and shared by every layer.
+const frustum = new Frustum()
+const projection = new Matrix4()
+const ball = new Sphere()
+let frustumFrame = -1
+
+function inView(camera: Camera, x: number, z: number, radius: number) {
+  if (frustumFrame !== world.frame) {
+    frustumFrame = world.frame
+    camera.updateMatrixWorld()
+    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    frustum.setFromProjectionMatrix(projection)
+  }
+  ball.center.set(x, 0.5, z)
+  ball.radius = radius
+  return frustum.intersectsSphere(ball)
+}
+
 // Where the light is: a lantern the hero carries, so every shadow stretches away from the hero
 // and swings round as the hero walks past
 const lamp = { value: new Vector2() }
@@ -259,7 +278,7 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker, shadow,
     [],
   )
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const bodies = source()
     const count = Math.min(bodies.length, max)
     body.current.count = shell.current.count = count
@@ -269,12 +288,16 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker, shadow,
     }
     if (!count) return
 
+    // Bodies that fly are packed down to the ones in view, the rest keep their own slot
+    let seen = 0
     for (let i = 0; i < count; i++) {
       const b = bodies[i]
       const x = drawX(b)
       const z = drawZ(b)
 
       if (fly) {
+        // The margin covers a shadow leaning in from outside the frame
+        if (!inView(camera, x, z, b.radius * 2 * size * (b.scale ?? 1) + 5)) continue
         const l = (fly.look as ((body: Body) => Look) | undefined)?.(b)
         const flown = (b.radius * 2 * size * (l?.scale ?? 1) * (b.scale ?? 1)) / model.unit
         b.walk = (b.walk ?? 0) + delta * (fly.roll ?? fly.spin ?? 0)
@@ -286,12 +309,12 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker, shadow,
         dummy.position.set(x + (l?.dx ?? 0), rest, z)
         dummy.scale.setScalar(flown)
         dummy.updateMatrix()
-        body.current.setMatrixAt(i, dummy.matrix)
-        shell.current.setMatrixAt(i, dummy.matrix)
-        if (shadow) shade.current.setMatrixAt(i, dummy.matrix)
+        body.current.setMatrixAt(seen, dummy.matrix)
+        shell.current.setMatrixAt(seen, dummy.matrix)
+        if (shadow) shade.current.setMatrixAt(seen, dummy.matrix)
         if (b.color === FEEL.flashColor) tint.copy(FLASH)
         else tint.set('white')
-        body.current.setColorAt(i, tint)
+        body.current.setColorAt(seen++, tint)
         continue
       }
       dummy.rotation.order = 'XYZ'
@@ -360,6 +383,10 @@ export function ModelLayer({ name, source, max, size = 1, fly, attacker, shadow,
       body.current.setColorAt(i, tint)
     }
 
+    if (fly) {
+      body.current.count = shell.current.count = seen
+      if (shadow) shade.current.count = seen
+    }
     body.current.instanceMatrix.needsUpdate = true
     shell.current.instanceMatrix.needsUpdate = true
     if (shadow) shade.current.instanceMatrix.needsUpdate = true

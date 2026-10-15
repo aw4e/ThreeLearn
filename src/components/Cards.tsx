@@ -8,6 +8,8 @@ import { FADE, PRESS } from './motion'
 import { Icon } from './Icon'
 
 const TAGS: Record<string, string> = { heal: 'HEAL', random: '???' }
+// Milliseconds a fresh offer ignores the keyboard, so a key held while playing cannot pick for you
+const GRACE = 400
 
 const pick = (card: Card) => {
   sfx(card.name.startsWith('Awakened') ? 'awaken' : 'select')
@@ -20,17 +22,21 @@ export function Cards() {
   const reroll = useGame((s) => s.reroll)
   const skip = useGame((s) => s.skip)
 
-  // 1, 2 and 3 take a card, R rerolls and S skips
+  // 1, 2 and 3 take a card, R rerolls and X skips. Keys are ignored for a moment after
+  // the offer appears, and movement keys never count, so dodging does not skip it
   useEffect(() => {
     if (!offer) return
+    const opened = performance.now()
     const onKey = (event: KeyboardEvent) => {
-      if (event.repeat) return
+      if (event.repeat || performance.now() - opened < GRACE) return
+      const { keys } = useGame.getState()
+      if (Object.values(keys).includes(event.code)) return
       const card = offer.cards[Number(event.code.replace('Digit', '')) - 1]
       if (card) pick(card)
       else if (event.code === 'KeyR' && rerolls > 0) {
         sfx('select')
         reroll()
-      } else if (event.code === 'KeyS') {
+      } else if (event.code === 'KeyX') {
         sfx('select')
         skip()
       }
@@ -94,7 +100,7 @@ export function Cards() {
               }}
               {...PRESS}
             >
-              Skip, recover {Math.round(SKIP_HEAL * 100)}% health [S]
+              Skip, recover {Math.round(SKIP_HEAL * 100)}% health [X]
             </motion.button>
           </div>
         </motion.div>
