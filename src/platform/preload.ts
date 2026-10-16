@@ -1,3 +1,5 @@
+import { iconUrl } from '../lib/sprite'
+
 const kept: HTMLImageElement[] = []
 
 export function preloadIcons(icons: string[]) {
@@ -6,7 +8,7 @@ export function preloadIcons(icons: string[]) {
       continue
     }
     const image = new Image()
-    image.src = `${import.meta.env.BASE_URL}sprites/${icon}.png`
+    image.src = iconUrl(icon)
     void image.decode().catch(() => {})
     kept.push(image)
   }

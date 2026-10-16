@@ -35,7 +35,8 @@ src/
   web3/             wagmi config (Monad Testnet), provider, contract ABI and address
   styles/           CSS split by feature, imported from index.css
 smartcontract/      Foundry project: on-chain leaderboard contract, tests, deploy script
-tools/blender/      scripts that export the 3D models and sprites
+tools/blender/      scripts that export the 3D models and ground/effect textures
+tools/icons/        draws the 2D card icons as SVG
 ```
 
 ## Art
@@ -53,8 +54,7 @@ part names such as `swing|p|82|0|-1|3`, and reads colors from vertices.
 - `tools/blender/make_props.py` builds what no free pack has (chest, snowman, mushroom, haystack, spikes, braziers,
   wolves, bull, gargoyle, imp, wisp) in the same low poly style: `blender -b -P tools/blender/make_props.py -- public/models`.
   Creature limbs are parts named `swing|side|pivot|0|depth|index` so the game animates them.
-- `tools/blender/projectiles.py` builds the flying arrow, sword, orb, pulse crystal and the meteor.
-- `tools/blender/icons.py` renders the card icons from `tools/blender/parts` (KayKit pieces baked by `convert_prop.py`)
-  and `shapes.py` into a raw folder: `blender -b -P tools/blender/icons.py -- --out build/icons --size 640`. Then
-  `python tools/blender/outline.py build/icons public/sprites` (needs Pillow) crops, fills the frame and adds the thick outline; `tools/blender/tiles.py` makes the ground and effect textures.
+- `tools/blender/projectiles.py` builds the flying arrow, sword, orb, pulse crystal and the falling meteor (`fx-*` models).
+- `tools/icons/make_icons.py` draws the flat 2D card icons as SVG into `public/icons` (standard library only):
+  `python tools/icons/make_icons.py public/icons`. `tools/blender/tiles.py` makes the ground and effect textures.
 - `tools/blender/portrait.py` renders a hero portrait from a model into `public/sprites`.

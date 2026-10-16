@@ -79,7 +79,7 @@ def meteor():
     scene.part('Rock_3_K', (0, 0, 0.45), height=0.9)
     fire(build, (0.0, 0.8), -27, 1.8, 0.5)
     scene.shape(build)
-    export(scene, 'icon-meteor')
+    export(scene, 'fx-meteor')
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)

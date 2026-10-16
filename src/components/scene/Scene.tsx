@@ -55,7 +55,7 @@ useLoader.preload(
     ...Object.values(CLASSES).map((hero) => hero.model),
     'fx-sword',
     'fx-arrow',
-    'icon-meteor',
+    'fx-meteor',
     'crate',
     'chest',
     ...GEM_SPRITES.map(([name]) => name),
@@ -226,7 +226,7 @@ export function Scene() {
         max={MAX_EFFECTS}
       />
       <ModelLayer
-        name="icon-meteor"
+        name="fx-meteor"
         size={0.4}
         fly={{ height: 0.6, look: (zone: Zone) => meteorPose(zone.age, zone.wait) }}
         source={() =>
