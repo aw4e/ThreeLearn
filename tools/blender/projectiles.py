@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from compose import Scene
-from shapes import Builder
+from shapes import Builder, fire
 
 OUT_DIR = os.path.abspath(sys.argv[sys.argv.index('--') + 1])
 WOOD, STEEL = '#9b6532', '#c4cad6'
@@ -77,17 +77,7 @@ def pulse():
 def meteor():
     scene, build = Scene(), Builder()
     scene.part('Rock_3_K', (0, 0, 0.45), height=0.9)
-    for dx, dy, height, tilt, color in (
-        (0.0, 0, 1.5, 0, FIRE_LIGHT),
-        (-0.35, 0.1, 1.0, -22, FIRE),
-        (0.35, -0.1, 1.05, 22, FIRE),
-        (-0.15, -0.3, 0.7, -10, '#ff4a1a'),
-        (0.2, 0.3, 0.75, 12, FIRE_LIGHT),
-    ):
-        build.add(
-            'cone', color, (dx, dy, 0.7 + height / 2), (0.24, 0.18, height / 2), (0, tilt, 0),
-            bottom=1, top=0, sides=6,
-        )
+    fire(build, (0.0, 0.8), 0, 1.8, 0.5)
     scene.shape(build)
     export(scene, 'icon-meteor')
 

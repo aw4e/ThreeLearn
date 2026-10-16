@@ -6,7 +6,7 @@ creature scripts name a part `swing|side|pivot|0|depth|index` to make it a limb 
 """
 import bpy
 import bmesh
-from math import cos, pi, radians, sin
+from math import cos, hypot, pi, radians, sin
 from mathutils import Matrix, Vector
 
 
@@ -17,6 +17,21 @@ def linear(channel):
 def rgb(hex_color):
     value = hex_color.lstrip('#')
     return [linear(int(value[i:i + 2], 16) / 255) for i in (0, 2, 4)] + [1.0]
+
+
+def fire(build, base, angle, length, radius, depth=0.0):
+    """Three flame tongues, each in red, orange and yellow layers, rising from base in the x z plane."""
+    tongues = ((1.0, 1.0, 0), (0.7, 0.72, 26), (0.62, 0.66, -28))
+    layers = ((1.0, 1.0, '#e8431a', 0.06), (0.86, 0.72, '#ff7a2a', -0.08), (0.66, 0.45, '#ffd04a', -0.22))
+    for reach, width, turn in tongues:
+        heading = radians(angle + turn)
+        for stretch, thin, color, offset in layers:
+            size = length * reach * stretch
+            end = (base[0] + sin(heading) * size, base[1] + cos(heading) * size)
+            build.add(
+                'flame', color, (0, depth + offset, 0), start=base, end=end, radius=radius * width * thin,
+                bulge=(cos(heading) * 0.12 * size, -sin(heading) * 0.12 * size),
+            )
 
 
 class Builder:
@@ -55,6 +70,54 @@ class Builder:
                 here, there = rows[i], rows[(i + 1) % count]
                 for j in range(around):
                     part.faces.new((here[j], here[(j + 1) % around], there[(j + 1) % around], there[j]))
+        elif shape == 'flame':
+            start, end = options['start'], options['end']
+            bulge = options.get('bulge', (0.0, 0.0))
+            radius = options.get('radius', 0.4)
+            steps = options.get('steps', 14)
+            around = options.get('around', 10)
+            path = []
+            for i in range(steps + 1):
+                t = i / steps
+                path.append(
+                    (
+                        start[0] + (end[0] - start[0]) * t + bulge[0] * sin(pi * t),
+                        start[1] + (end[1] - start[1]) * t + bulge[1] * sin(pi * t),
+                    )
+                )
+            rows = []
+            for i, (cx, cz) in enumerate(path):
+                t = i / steps
+                reach = radius * sin(min(t / 0.3, 1) * pi / 2) * (1 - t) ** 0.9
+                ahead, behind = path[min(i + 1, steps)], path[max(i - 1, 0)]
+                dx, dz = ahead[0] - behind[0], ahead[1] - behind[1]
+                length = hypot(dx, dz) or 1.0
+                dx, dz = dx / length, dz / length
+                if reach <= 1e-4:
+                    rows.append(part.verts.new((cx, 0, cz)))
+                    continue
+                rows.append(
+                    [
+                        part.verts.new(
+                            (
+                                cx - dz * cos(2 * pi * j / around) * reach,
+                                sin(2 * pi * j / around) * reach * 0.8,
+                                cz + dx * cos(2 * pi * j / around) * reach,
+                            )
+                        )
+                        for j in range(around)
+                    ]
+                )
+            for i in range(steps):
+                here, there = rows[i], rows[i + 1]
+                for j in range(around):
+                    k = (j + 1) % around
+                    if isinstance(here, list) and isinstance(there, list):
+                        part.faces.new((here[j], here[k], there[k], there[j]))
+                    elif isinstance(there, list):
+                        part.faces.new((here, there[k], there[j]))
+                    else:
+                        part.faces.new((here[j], here[k], there))
         elif shape == 'box':
             bmesh.ops.create_cube(part, size=2)
         elif shape == 'cone':
@@ -77,7 +140,7 @@ class Builder:
         color = rgb(hex_color)
         layer = part.loops.layers.float_color.new('Col')
         for face in part.faces:
-            face.smooth = shape == 'sphere'
+            face.smooth = shape in ('sphere', 'flame')
             for loop in face.loops:
                 loop[layer] = color
         temp = bpy.data.meshes.new('part')

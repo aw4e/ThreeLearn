@@ -18,7 +18,7 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from compose import Scene
-from shapes import Builder
+from shapes import Builder, fire
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 
@@ -250,15 +250,8 @@ def icon_magnet(s):
 def icon_meteor(s):
     s.part('Rock_3_K', (0.3, 0, -0.3), height=0.75)
     b = Builder()
-    heading = math.radians(-52)
-    direction = (math.sin(heading), math.cos(heading))
-    for index, (length, radius, color) in enumerate(((1.35, 0.4, '#e8431a'), (1.05, 0.3, FIRE), (0.7, 0.2, FIRE_LIGHT))):
-        reach = length * 0.5
-        b.add(
-            'cone', color, (0.3 + direction[0] * reach, -0.12 * index, -0.15 + direction[1] * reach),
-            (radius, radius * 0.8, length / 2), (0, -52, 0), bottom=1, top=0, sides=7,
-        )
-    sparkle(b, [(-0.55, 0.62), (-0.25, 0.85), (-0.8, 0.3)], FIRE_LIGHT, 0.07)
+    fire(b, (0.3, -0.15), -50, 1.5, 0.45)
+    sparkle(b, [(-0.72, 0.3), (-0.2, 1.05), (0.7, 0.6)], FIRE_LIGHT, 0.07)
     s.shape(b)
 
 
