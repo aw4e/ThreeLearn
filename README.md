@@ -36,7 +36,6 @@ src/
   styles/           CSS split by feature, imported from index.css
 smartcontract/      Foundry project: on-chain leaderboard contract, tests, deploy script
 tools/blender/      scripts that export the 3D models and ground/effect textures
-tools/icons/        draws the 2D card icons as SVG
 ```
 
 ## Art
@@ -55,6 +54,8 @@ part names such as `swing|p|82|0|-1|3`, and reads colors from vertices.
   wolves, bull, gargoyle, imp, wisp) in the same low poly style: `blender -b -P tools/blender/make_props.py -- public/models`.
   Creature limbs are parts named `swing|side|pivot|0|depth|index` so the game animates them.
 - `tools/blender/projectiles.py` builds the flying arrow, sword, orb, pulse crystal and the falling meteor (`fx-*` models).
-- `tools/icons/make_icons.py` draws the flat 2D card icons as SVG into `public/icons` (standard library only):
-  `python tools/icons/make_icons.py public/icons`. `tools/blender/tiles.py` makes the ground and effect textures.
+- `tools/blender/icons.py` renders the card icons from the same low poly models and parts the game uses
+  (`tools/blender/parts`, `shapes.py`): `blender -b -P tools/blender/icons.py -- --out build/icons --size 640`. Then
+  `python tools/blender/outline.py build/icons public/icons 256` (needs Pillow) crops, fills the frame and adds the
+  outline. `tools/blender/tiles.py` makes the ground and effect textures.
 - `tools/blender/portrait.py` renders a hero portrait from a model into `public/sprites`.
