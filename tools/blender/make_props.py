@@ -64,7 +64,7 @@ class Builder:
         color = rgb(hex_color)
         layer = part.loops.layers.float_color.new('Col')
         for face in part.faces:
-            face.smooth = False
+            face.smooth = shape == 'sphere'
             for loop in face.loops:
                 loop[layer] = color
         temp = bpy.data.meshes.new('part')
@@ -210,25 +210,29 @@ def legs(build, pivot, color, paw, radius, spread, reach):
     for x in (-spread, spread):
         for y in reach:
             group = build.limb(x, y, pivot, opposite=y > 0)
-            build.pillar(color, (x, y, 0.04), pivot - 0.04, radius, top=radius * 1.5, sides=6, group=group)
+            build.pillar(color, (x, y, 0.04), pivot - 0.04, radius, top=radius * 1.35, sides=8, group=group)
             build.add(
-                'sphere', paw, (x, y - 0.03, 0.05), (radius * 1.3, radius * 1.8, 0.06), detail=1, group=group
+                'sphere', paw, (x, y - 0.03, 0.05), (radius * 1.5, radius * 2.0, 0.08), detail=1, group=group
             )
 
 
 def wolf(name, coat, dark, belly, eye):
     build = Builder()
-    build.add('sphere', coat, (0, 0.05, 0.8), (0.3, 0.62, 0.3))
-    build.add('sphere', belly, (0, 0, 0.7), (0.25, 0.5, 0.2))
-    build.add('sphere', dark, (0, -0.4, 0.88), (0.34, 0.33, 0.34))
-    build.add('sphere', coat, (0, -0.8, 1.0), (0.24, 0.27, 0.23))
-    build.add('cone', belly, (0, -1.05, 0.94), (0.13, 0.13, 0.2), (90, 0, 0), bottom=1, top=0.5, sides=6)
-    build.add('sphere', '#1b1c24', (0, -1.26, 0.95), (0.05, 0.05, 0.05), detail=1)
-    for x in (-0.13, 0.13):
-        build.add('cone', dark, (x, -0.74, 1.24), (0.08, 0.05, 0.15), bottom=1, top=0, sides=4)
-        build.add('sphere', eye, (x * 0.85, -0.97, 1.05), (0.04, 0.04, 0.04), detail=1)
-    build.add('cone', dark, (0, 0.98, 0.92), (0.1, 0.1, 0.32), (-50, 0, 0), bottom=1, top=0.4, sides=5)
-    legs(build, 0.66, coat, dark, 0.06, 0.2, (-0.42, 0.46))
+    build.add('sphere', coat, (0, 0.08, 0.62), (0.36, 0.58, 0.34))
+    build.add('sphere', belly, (0, 0.05, 0.5), (0.3, 0.45, 0.2))
+    build.add('sphere', dark, (0, -0.34, 0.68), (0.4, 0.34, 0.38))
+    build.add('sphere', coat, (0, -0.72, 0.86), (0.34, 0.32, 0.3))
+    build.add('sphere', belly, (0, -1.0, 0.76), (0.18, 0.22, 0.14))
+    build.add('sphere', '#1b1c24', (0, -1.2, 0.8), (0.07, 0.05, 0.05), detail=1)
+    for x in (-1, 1):
+        build.add('cone', dark, (x * 0.2, -0.62, 1.18), (0.12, 0.07, 0.2), (0, x * 8, 0), bottom=1, top=0, sides=4)
+        build.add('sphere', '#ffffff', (x * 0.15, -0.96, 0.94), (0.07, 0.05, 0.07), detail=1)
+        build.add('sphere', eye, (x * 0.15, -1.0, 0.94), (0.045, 0.03, 0.05), detail=1)
+        build.add('sphere', '#1b1c24', (x * 0.15, -1.03, 0.94), (0.025, 0.02, 0.03), detail=1)
+    build.add('sphere', coat, (0, 0.72, 0.72), (0.14, 0.24, 0.14), (-20, 0, 0))
+    build.add('sphere', dark, (0, 0.98, 0.8), (0.17, 0.22, 0.17), (-20, 0, 0))
+    build.add('sphere', belly, (0, 1.17, 0.85), (0.11, 0.12, 0.11), detail=1)
+    legs(build, 0.46, coat, belly, 0.1, 0.23, (-0.4, 0.46))
     build.export(name)
 
 
@@ -302,10 +306,10 @@ def imp():
     build.add('cone', red, (0, 0.72, 0.28), (0.1, 0.03, 0.12), (-125, 0, 0), bottom=1, top=0, sides=4)
     for x in (-0.32, 0.32):
         group = build.limb(x, 0, 0.98, opposite=True)
-        build.pillar(red, (x, 0, 0.5), 0.5, 0.06, top=0.07, sides=5, group=group)
+        build.pillar(red, (x, 0, 0.5), 0.5, 0.09, top=0.1, sides=6, group=group)
         build.add('sphere', dark, (x, -0.02, 0.48), (0.08, 0.09, 0.08), detail=1, group=group)
         group = build.limb(x * 0.45, 0, 0.5)
-        build.pillar(red, (x * 0.45, 0, 0.04), 0.46, 0.07, top=0.09, sides=5, group=group)
+        build.pillar(red, (x * 0.45, 0, 0.04), 0.46, 0.1, top=0.12, sides=6, group=group)
         build.add('sphere', dark, (x * 0.45, -0.05, 0.05), (0.1, 0.15, 0.05), detail=1, group=group)
     for x in (-1, 1):
         group = build.limb(x * 0.2, 0.12, 1.0, opposite=True)
