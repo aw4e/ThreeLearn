@@ -1,12 +1,13 @@
 """
-Draws the flat 2D card icons as SVG files, one shared style: bold dark outline, flat fills, a lighter
-highlight and a darker shade on each shape.
+Draws the 2D card icons as SVG files in the style of the 3D models: low poly facets with flat light and dark
+triangles on each shape, a dark outline and flat fills.
 
 Run (from the project root, standard library only):
     python tools/icons/make_icons.py [out_dir]
 """
 import math
 import os
+import re
 import sys
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'public/icons'
@@ -23,21 +24,85 @@ FIRE, FIRE_LIGHT, FIRE_DARK = '#ff7a2a', '#ffd04a', '#d8321a'
 STONE, STONE_LIGHT, STONE_DARK = '#8b8f9e', '#b9bdca', '#5a5e6e'
 
 
+SHAPE_IDS = [0]
+
+
+def flatten(d):
+    """Turns the curves of a path into short straight edges, so every shape has low poly facets."""
+    tokens = re.findall(r'[MLCZ]|-?\d+\.?\d*', d)
+    out, here, start, i = [], (0.0, 0.0), (0.0, 0.0), 0
+    while i < len(tokens):
+        cmd = tokens[i]
+        i += 1
+        if cmd in 'ML':
+            here = (float(tokens[i]), float(tokens[i + 1]))
+            i += 2
+            if cmd == 'M':
+                start = here
+            out.append(f'{cmd}{here[0]:g} {here[1]:g}')
+        elif cmd == 'C':
+            x1, y1, x2, y2, x3, y3 = (float(v) for v in tokens[i:i + 6])
+            i += 6
+            for t in (0.5, 1.0):
+                u = 1 - t
+                px = u ** 3 * here[0] + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t ** 3 * x3
+                py = u ** 3 * here[1] + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t ** 3 * y3
+                out.append(f'L{px:.1f} {py:.1f}')
+            here = (x3, y3)
+        else:
+            out.append('Z')
+            here = start
+    return ' '.join(out)
+
+
+def bounds(d):
+    numbers = [float(v) for v in re.findall(r'-?\d+\.?\d*', d)]
+    xs, ys = numbers[0::2], numbers[1::2]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def facets(d, x0, y0, x1, y1):
+    """Light and dark triangles fanned from a centre point, clipped to the shape, like flat shaded low poly."""
+    SHAPE_IDS[0] += 1
+    name = f'f{SHAPE_IDS[0]}'
+    w, h = x1 - x0, y1 - y0
+    cx, cy = x0 + w * 0.46, y0 + h * 0.5
+    tri = lambda a, b: f'{cx:.1f},{cy:.1f} {a[0]:.1f},{a[1]:.1f} {b[0]:.1f},{b[1]:.1f}'
+    tl, tr, bl, br = (x0, y0), (x1, y0), (x0, y1), (x1, y1)
+    return (
+        f'<clipPath id="{name}"><path d="{d}"/></clipPath><g clip-path="url(#{name})">'
+        f'<polygon points="{tri(tl, tr)}" fill="#fff" fill-opacity="0.34"/>'
+        f'<polygon points="{tri(tl, bl)}" fill="#fff" fill-opacity="0.14"/>'
+        f'<polygon points="{tri(tr, br)}" fill="#000" fill-opacity="0.16"/>'
+        f'<polygon points="{tri(bl, br)}" fill="#000" fill-opacity="0.3"/></g>'
+    )
+
+
 def path(d, fill, width=3, extra=''):
-    return f'<path d="{d}" fill="{fill}" stroke="{INK}" stroke-width="{width}" stroke-linejoin="round" stroke-linecap="round" {extra}/>'
+    d = flatten(d)
+    line = f'stroke="{INK}" stroke-width="{width}" stroke-linejoin="round" stroke-linecap="round"'
+    x0, y0, x1, y1 = bounds(d)
+    if fill == 'none' or x1 - x0 < 9 or y1 - y0 < 9:
+        return f'<path d="{d}" fill="{fill}" {line} {extra}/>'
+    return f'<path d="{d}" fill="{fill}"/>' + facets(d, x0, y0, x1, y1) + f'<path d="{d}" fill="none" {line} {extra}/>'
 
 
 def blob(d, fill):
     """A shape with no outline, for highlights and shade."""
-    return f'<path d="{d}" fill="{fill}"/>'
+    return f'<path d="{flatten(d)}" fill="{fill}"/>'
+
+
+def polygon(x, y, rx, ry, sides=9):
+    points = [(x + math.cos(2 * math.pi * k / sides - math.pi / 2) * rx, y + math.sin(2 * math.pi * k / sides - math.pi / 2) * ry) for k in range(sides)]
+    return 'M' + ' L'.join(f'{px:.1f} {py:.1f}' for px, py in points) + ' Z'
 
 
 def circle(x, y, r, fill, width=3):
-    return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{fill}" stroke="{INK}" stroke-width="{width}"/>'
+    return path(polygon(x, y, r, r), fill, width) if r >= 4 else f'<circle cx="{x}" cy="{y}" r="{r}" fill="{fill}" stroke="{INK}" stroke-width="{width}"/>'
 
 
 def ellipse(x, y, rx, ry, fill, width=3):
-    return f'<ellipse cx="{x}" cy="{y}" rx="{rx}" ry="{ry}" fill="{fill}" stroke="{INK}" stroke-width="{width}"/>'
+    return path(polygon(x, y, rx, ry, 12), fill, width)
 
 
 def dot(x, y, r, fill):
