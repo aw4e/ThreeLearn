@@ -2,7 +2,7 @@
 Turns a KayKit character into a model the game can animate.
 
 Run (from the project root):
-    blender -b -P tools/blender/convert_kaykit.py -- <character.glb> <animations.glb> <out.glb> [height] [r,g,b] [extras]
+    blender -b -P tools/blender/convert_kaykit.py -- <character.glb> <animations.glb> <out.glb> [height] [r,g,b[m]] [extras]   (a trailing m paints it in one tone)
 
 The game moves limbs in its own vertex shader, driven by part names such as
 `swing|p|87|0|0|3` (kind, side, pivot height, knee height, pivot depth, index), and it
@@ -19,7 +19,8 @@ from mathutils import Matrix
 argv = sys.argv[sys.argv.index('--') + 1:]
 CHARACTER, ANIMATIONS, OUT = (os.path.abspath(path) for path in argv[:3])
 HEIGHT = float(argv[3]) if len(argv) > 3 else 1.4
-TINT = np.array([float(v) for v in argv[4].split(',')]) if len(argv) > 4 else np.ones(3)
+MONO = len(argv) > 4 and argv[4].endswith('m')
+TINT = np.array([float(v) for v in argv[4].rstrip('m').split(',')]) if len(argv) > 4 else np.ones(3)
 EXTRAS = argv[5] if len(argv) > 5 else None
 POSE = 'Idle_A'
 
@@ -82,7 +83,10 @@ def paint(mesh, image, fallback):
     count = len(mesh.loops)
     colors = mesh.color_attributes.new('Col', 'FLOAT_COLOR', 'CORNER')
     if not (layer and image):
-        tinted = np.array(fallback) * np.append(TINT, 1.0)
+        base = np.array(fallback)
+        if MONO:
+            base[:3] = base[:3] @ np.array([0.3, 0.59, 0.11])
+        tinted = base * np.append(TINT, 1.0)
         colors.data.foreach_set('color', np.tile(tinted, count))
         return
     width, height = image.size
@@ -95,7 +99,10 @@ def paint(mesh, image, fallback):
     x = np.clip((uv[:, 0] * width).astype(int), 0, width - 1)
     y = np.clip((uv[:, 1] * height).astype(int), 0, height - 1)
     sample = pixels[y, x].copy()
-    sample[:, :3] = to_linear(sample[:, :3]) * TINT
+    sample[:, :3] = to_linear(sample[:, :3])
+    if MONO:
+        sample[:, :3] = np.minimum(sample[:, :3] @ np.array([0.3, 0.59, 0.11]), 0.45)[:, None]
+    sample[:, :3] *= TINT
     sample[:, 3] = 1.0
     colors.data.foreach_set('color', sample.reshape(-1))
 
