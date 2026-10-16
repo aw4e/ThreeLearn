@@ -99,10 +99,8 @@ def flames(build, base, scale=1.0):
 
 def potion(build, liquid, glass='#d4e8f0'):
     build.add('sphere', liquid, (0, 0, 0.5), (0.5, 0.5, 0.5))
-    build.add('sphere', glass, (0, -0.1, 0.62), (0.34, 0.3, 0.12))
     build.add('cone', glass, (0, 0, 1.0), (0.17, 0.17, 0.25), bottom=1.2, top=1, sides=10)
     build.add('cone', '#8a5a2b', (0, 0, 1.3), (0.15, 0.15, 0.1), bottom=1, top=1.15, sides=8)
-    build.add('sphere', '#ffffff', (-0.24, -0.4, 0.45), (0.07, 0.04, 0.14), detail=1)
 
 
 def icon_aegis(s):
@@ -217,8 +215,8 @@ def icon_haste(s):
 def icon_heal(s):
     b = Builder()
     potion(b, '#e8384f')
-    b.add('box', '#ffffff', (0, -0.44, 0.5), (0.05, 0.02, 0.17))
-    b.add('box', '#ffffff', (0, -0.44, 0.5), (0.17, 0.02, 0.05))
+    b.add('box', '#ffffff', (0, -0.5, 0.5), (0.06, 0.04, 0.2))
+    b.add('box', '#ffffff', (0, -0.5, 0.5), (0.2, 0.04, 0.06))
     s.shape(b)
 
 
@@ -288,7 +286,7 @@ def icon_orb(s):
 def icon_poison(s):
     b = Builder()
     potion(b, '#7ed957')
-    b.add('sphere', '#e8f4d0', (0.0, -0.4, 0.5), (0.12, 0.03, 0.14), detail=1)
+    b.add('sphere', '#e8f4d0', (0.0, -0.46, 0.5), (0.13, 0.06, 0.15), detail=1)
     for x, z, size in ((-0.35, 1.45, 0.07), (0.25, 1.65, 0.05), (0.45, 1.4, 0.06)):
         b.add('sphere', '#9aff6a', (x, 0, z), (size, size, size), detail=1)
     s.shape(b)
