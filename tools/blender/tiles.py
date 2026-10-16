@@ -213,93 +213,129 @@ def keep():
     return img
 
 
-def fx_wave():
-    r = disc()
-    ring = band(r, 0.84, 0.99, 0.05)
-    glow = np.clip(1 - np.abs(r - 0.92) / 0.2, 0, 1) * 0.35
-    fill = np.clip(1 - r, 0, 1) ** 2 * 0.22
-    alpha = np.clip(ring + glow + fill, 0, 1) * (r < 1)
-    rgb = mix(np.broadcast_to(hexrgb('#4dd2ff'), (N, N, 3)).copy(), np.broadcast_to(hexrgb('#ffffff'), (N, N, 3)).copy(), ring)
+def edge(inside, soft=0.012):
+    return np.clip(inside / soft, 0, 1)
+
+
+def circle(r, radius):
+    return edge(radius - r)
+
+
+def ring_mask(r, low, high):
+    return edge(r - low) * edge(high - r)
+
+
+def layers(*items):
+    """Stacks flat shapes, each a (mask, color, opacity) tuple, into color and alpha."""
+    rgb = np.zeros((N, N, 3), dtype=np.float32)
+    alpha = np.zeros((N, N), dtype=np.float32)
+    for item in items:
+        mask, color = item[0], item[1]
+        weight = np.clip(mask, 0, 1) * (item[2] if len(item) > 2 else 1.0)
+        rgb = rgb * (1 - weight[..., None]) + hexrgb(color) * weight[..., None]
+        alpha = alpha + (1 - alpha) * weight
     return rgb, alpha
+
+
+def polar():
+    ys, xs = np.mgrid[0:N, 0:N]
+    x = (xs - N / 2 + 0.5) / (N / 2)
+    y = (ys - N / 2 + 0.5) / (N / 2)
+    return x, y, np.hypot(x, y), np.arctan2(y, x)
+
+
+def wedges(ang, r, count, low, high, width):
+    """Triangles around a ring that narrow towards its outer edge."""
+    spread = np.abs(((ang * count / (2 * np.pi)) % 1.0) - 0.5) * 2
+    shrink = np.clip((high - r) / (high - low), 0, 1)
+    return edge(width * shrink - (1 - spread) * width) * edge(r - low) * edge(high - r) * (shrink > 0)
+
+
+def fx_wave():
+    x, y, r, ang = polar()
+    ticks = ring_mask(r, 0.5, 0.62) * (np.cos(ang * 12) > 0.55)
+    return layers(
+        (circle(r, 0.99), '#ffffff', 0.16),
+        (ring_mask(r, 0.82, 0.99), '#ffffff'),
+        (ring_mask(r, 0.82, 0.87), '#a8a8a8'),
+        (ring_mask(r, 0.68, 0.73), '#e6e6e6', 0.85),
+        (ticks, '#ffffff', 0.9),
+    )
 
 
 def fx_glow():
-    # A soft white ball with a hot centre, tinted by the game to the color of whatever it is
-    r = disc()
-    alpha = np.clip(1 - r, 0, 1) ** 1.6 * (r < 1)
-    rgb = np.ones((N, N, 3))
-    return rgb, alpha
+    x, y, r, ang = polar()
+    return layers(
+        (circle(r, 0.99), '#ffffff', 0.2),
+        (circle(r, 0.7), '#ffffff', 0.45),
+        (circle(r, 0.42), '#ffffff'),
+        (circle(np.hypot(x + 0.14, y + 0.14), 0.12), '#ffffff'),
+    )
+
+
+def blob(base, rim, mid, high, seed):
+    x, y, r, ang = polar()
+    wobble = 0.07 * np.sin(ang * 5 + seed) + 0.045 * np.sin(ang * 9 + seed * 2)
+    shape = r / (0.9 + wobble)
+    spots = [(-0.3, -0.25, 0.16), (0.28, 0.2, 0.11), (0.1, -0.42, 0.08), (-0.1, 0.38, 0.09)]
+    items = [
+        (circle(shape, 1.0), rim),
+        (circle(shape, 0.9), base),
+        (circle(shape, 0.66), mid),
+        (circle(np.hypot(x + 0.12, y + 0.1) / 0.9, 0.38), high, 0.9),
+    ]
+    for dx, dy, size in spots:
+        items.append((circle(np.hypot(x - dx, y - dy), size), high, 0.85))
+        items.append((circle(np.hypot(x - dx + size * 0.3, y - dy + size * 0.3), size * 0.35), '#ffffff', 0.7))
+    rgb, alpha = layers(*items)
+    return rgb, alpha * 0.92
 
 
 def fx_oil():
-    rng = np.random.default_rng(5)
-    ys, xs = np.mgrid[0:N, 0:N]
-    ang = np.arctan2(ys - N / 2, xs - N / 2)
-    wobble = 0.08 * np.sin(ang * 5 + 1) + 0.05 * np.sin(ang * 9 + 2)
-    r = disc() / (0.9 + wobble)
-    body = np.clip((1 - r) / 0.12, 0, 1)
-    heat = fbm(rng, 4, 3)
-    base = mix(np.broadcast_to(hexrgb('#2a1608'), (N, N, 3)).copy(), np.broadcast_to(hexrgb('#e8641a'), (N, N, 3)).copy(), np.clip(heat * 1.4 - 0.2, 0, 1))
-    rim = np.clip(1 - np.abs(r - 0.92) / 0.1, 0, 1)
-    rgb = mix(base, np.broadcast_to(hexrgb('#ffb02a'), (N, N, 3)).copy(), rim * 0.8)
-    return rgb, body * 0.9
-
-
-def fx_strike():
-    r = disc()
-    ys, xs = np.mgrid[0:N, 0:N]
-    cx, cy = np.abs(xs - N / 2), np.abs(ys - N / 2)
-    cross = ((cx < 4) | (cy < 4)) & (r > 0.12) & (r < 1.0) & ~((r > 0.3) & (r < 0.6))
-    alpha = np.clip(band(r, 0.9, 0.99, 0.02) + band(r, 0.5, 0.54, 0.02) * 0.8 + cross * 0.7 + np.clip(1 - r, 0, 1) * 0.14, 0, 1) * (r < 1)
-    return np.broadcast_to(hexrgb('#ff4d4d'), (N, N, 3)).copy(), alpha
-
-def fx_slash():
-    """A crescent that opens to the left, so it sweeps out in front of whoever faces right."""
-    ys, xs = np.mgrid[0:N, 0:N]
-    x = (xs - N / 2) / (N / 2)
-    y = (ys - N / 2) / (N / 2)
-    outer = np.hypot(x, y)
-    inner = np.hypot(x + 0.42, y)
-    body = (outer < 0.96) & (inner > 0.92)
-    # Brightest on the outer edge and fading towards the thin tips
-    edge = np.clip((outer - 0.55) / 0.4, 0, 1)
-    alpha = body * np.clip(0.35 + edge * 0.75, 0, 1)
-    soft = np.clip((0.96 - outer) / 0.06, 0, 1) * np.clip((inner - 0.92) / 0.06, 0, 1)
-    rgb = mix(np.broadcast_to(hexrgb('#8fd0ff'), (N, N, 3)).copy(), np.broadcast_to(hexrgb('#ffffff'), (N, N, 3)).copy(), edge)
-    return rgb, alpha * soft
+    return blob('#b8460f', '#2a1006', '#e8641a', '#ffb02a', 1.0)
 
 
 def fx_poison():
-    rng = np.random.default_rng(9)
-    ys, xs = np.mgrid[0:N, 0:N]
-    ang = np.arctan2(ys - N / 2, xs - N / 2)
-    wobble = 0.08 * np.sin(ang * 6 + 2) + 0.05 * np.sin(ang * 11 + 1)
-    r = disc() / (0.9 + wobble)
-    body = np.clip((1 - r) / 0.14, 0, 1)
-    swirl = fbm(rng, 4, 3)
-    base = mix(np.broadcast_to(hexrgb('#10240a'), (N, N, 3)).copy(), np.broadcast_to(hexrgb('#5fe03a'), (N, N, 3)).copy(), np.clip(swirl * 1.5 - 0.25, 0, 1))
-    rim = np.clip(1 - np.abs(r - 0.92) / 0.1, 0, 1)
-    rgb = mix(base, np.broadcast_to(hexrgb('#d2ff7a'), (N, N, 3)).copy(), rim * 0.7)
-    return rgb, body * 0.85
+    return blob('#2f8a1c', '#0c2406', '#5fe03a', '#d2ff7a', 2.0)
+
+
+def fx_strike():
+    x, y, r, ang = polar()
+    cross = ((np.abs(x) < 0.025) | (np.abs(y) < 0.025)) & (r > 0.16) & (r < 0.92)
+    return layers(
+        (circle(r, 0.99), '#ffffff', 0.12),
+        (ring_mask(r, 0.9, 0.99), '#ffffff'),
+        (ring_mask(r, 0.9, 0.94), '#b0b0b0'),
+        (ring_mask(r, 0.5, 0.57), '#ffffff', 0.9),
+        (wedges(ang, r, 8, 0.6, 0.9, 0.5), '#ffffff', 0.9),
+        (cross.astype(np.float32), '#ffffff', 0.8),
+        (circle(r, 0.1), '#ffffff'),
+    )
+
+
+def fx_slash():
+    """A crescent that opens to the left, so it sweeps out in front of whoever faces right."""
+    x, y, outer, ang = polar()
+    inner = np.hypot(x + 0.42, y)
+    body = edge(0.96 - outer) * edge(inner - 0.92)
+    return layers(
+        (body, '#9a9a9a'),
+        (body * edge(outer - 0.7), '#e8e8e8'),
+        (body * edge(outer - 0.86), '#ffffff'),
+    )
 
 
 def fx_trap():
-    """A ring of iron with spikes pointing up out of it."""
-    ys, xs = np.mgrid[0:N, 0:N]
-    x = (xs - N / 2) / (N / 2)
-    y = (ys - N / 2) / (N / 2)
-    r = np.hypot(x, y)
-    ang = np.arctan2(y, x)
-    ring = band(r, 0.82, 0.94, 0.02)
-    spikes = np.zeros((N, N), dtype=np.float32)
-    for k in range(10):
-        a = k * 2 * np.pi / 10
-        da = np.abs(((ang - a + np.pi) % (2 * np.pi)) - np.pi)
-        spikes = np.maximum(spikes, ((da < 0.16 * (1 - (r - 0.25) / 0.6)) & (r > 0.25) & (r < 0.85)).astype(np.float32))
-    centre = np.clip(1 - r / 0.18, 0, 1)
-    alpha = np.clip(ring + spikes * 0.9 + centre * 0.8 + np.clip(0.6 - r, 0, 1) * 0.15, 0, 1) * (r < 0.98)
-    rgb = mix(np.broadcast_to(hexrgb('#6a6f78'), (N, N, 3)).copy(), np.broadcast_to(hexrgb('#d8dde4'), (N, N, 3)).copy(), np.clip(spikes + ring * 0.4, 0, 1))
-    return rgb, alpha
+    """A ring of iron with spikes pointing in from it."""
+    x, y, r, ang = polar()
+    return layers(
+        (circle(r, 0.98), '#ffffff', 0.12),
+        (ring_mask(r, 0.82, 0.96), '#9a9a9a'),
+        (ring_mask(r, 0.82, 0.88), '#d8d8d8'),
+        (wedges(ang, r, 10, 0.22, 0.84, 0.42), '#f2f2f2'),
+        (circle(r, 0.16), '#ffffff'),
+        (ring_mask(r, 0.16, 0.2), '#8a8a8a'),
+    )
 
 
 def toon(rgb, levels=7, softness=0.3, boost=1.14):
