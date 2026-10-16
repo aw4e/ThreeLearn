@@ -47,10 +47,13 @@ part names such as `swing|p|82|0|-1|3`, and reads colors from vertices.
   `blender -b -P tools/blender/sprites.py -- --glb public/models` exports models, `--out public/sprites`
   renders icons. `tools/blender/tiles.py` makes the ground and effect textures.
 - `tools/blender/convert_kaykit.py` converts [KayKit](https://kaylousberg.itch.io) characters (CC0) into game
-  models: `blender -b -P tools/blender/convert_kaykit.py -- Knight.glb Rig_Medium_General.glb public/models/knight.glb 1.9`.
+  models: `blender -b -P tools/blender/convert_kaykit.py -- Knight.glb Rig_Medium_General.glb public/models/knight.glb 1.9 [r,g,b]`; the optional color multiplies every
+  vertex color, which is how the bosses are recolored from the hero characters.
   Used for `knight`, `wizard`, `archer`, `cultist`, `brute`, `runner`, `grunt`, `elite`, `ghoul` and `wraith`.
   Do not run `sprites.py --glb` over these without `--only`, it would replace them.
 - `tools/blender/convert_prop.py` converts static KayKit and Quaternius models (props, gems, chests, creatures) the same
   way: `blender -b -P tools/blender/convert_prop.py -- tree.gltf public/models/prop-meadow-tree.glb 2.35 [r,g,b] [turn]`.
   Used for most `prop-*`, `gem-*`, `chest`, `crate`, `slime`, `bat`, `frog`, `whelp`, `boss-dragon` and `swarmer`.
+- `tools/blender/make_props.py` builds the props no free pack has (snowman, mushroom, haystack, spikes, braziers) in the
+  same flat low poly style: `blender -b -P tools/blender/make_props.py -- public/models`.
 - `tools/blender/portrait.py` renders a hero portrait from a model into `public/sprites`.

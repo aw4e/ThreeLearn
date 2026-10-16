@@ -143,5 +143,5 @@ export const FIRES: Record<string, FireSpec> = {
   'prop-grave-lantern': { color: '#b8ffd8', height: 1.25, glow: 2.2, sparks: 1 },
   'prop-snow-crystal': { color: '#9fe8ff', height: 1.0, glow: 2.2, sparks: 1 },
   'prop-ember-lavarock': { color: '#ff5a1a', height: 0.35, glow: 2.4, sparks: 2 },
-  'prop-swamp-mushroom': { color: '#9aff8a', height: 0.4, glow: 1.8, sparks: 1 },
+  'prop-swamp-mushroom': { color: '#9aff8a', height: 0.85, glow: 1.8, sparks: 1 },
 }
