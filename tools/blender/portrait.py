@@ -2,9 +2,9 @@
 Renders a hero portrait from a game model.
 
 Run (from the project root):
-    blender -b -P tools/blender/portrait.py -- <model.glb> <out.png> [size]
+    blender -b -P tools/blender/portrait.py -- <model.glb> <out.png> [size] [elevation] [turn]
 
-The character is drawn from the front on a transparent background, with the vertex colors
+The character is drawn from the front (or turned by the given degrees) on a transparent background, with the vertex colors
 the game uses and a dark outline.
 """
 import bpy
@@ -16,11 +16,15 @@ from mathutils import Vector
 argv = sys.argv[sys.argv.index('--') + 1:]
 MODEL, OUT = (os.path.abspath(path) for path in argv[:2])
 SIZE = int(argv[2]) if len(argv) > 2 else 256
-ELEVATION = 12
+ELEVATION = float(argv[3]) if len(argv) > 3 else 12
+TURN = math.radians(float(argv[4])) if len(argv) > 4 else 0.0
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=MODEL)
 meshes = [obj for obj in bpy.data.objects if obj.type == 'MESH']
+for obj in meshes:
+    obj.rotation_euler.z += TURN
+bpy.context.view_layer.update()
 
 corners = [obj.matrix_world @ Vector(corner) for obj in meshes for corner in obj.bound_box]
 low = Vector((min(c.x for c in corners), min(c.y for c in corners), min(c.z for c in corners)))
