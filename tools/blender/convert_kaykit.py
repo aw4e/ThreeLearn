@@ -132,7 +132,7 @@ for index, (obj, mesh) in enumerate(meshes):
         height = round(pivot.z * 100)
         depth = round(pivot.y * 100)
         if kind == 'arm':
-            name = '%s|%s|%d|0|%d|%d' % ('hold' if right else 'swing', 'p' if right else 'm', height, depth, index)
+            name = 'swing|%s|%d|0|%d|%d' % ('p' if right else 'm', height, depth, index)
         else:
             name = 'swing|%s|%d|0|%d|%d' % ('m' if right else 'p', height, depth, index)
     made = bpy.data.objects.new(name, mesh)

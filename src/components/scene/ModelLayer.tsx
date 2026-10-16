@@ -7,8 +7,9 @@ import { sfx } from '../../platform/audio'
 import { CAMERA_TILT, FEEL } from '../../config/game'
 import { flash } from '../../game/enemyfire'
 import { drawX, drawZ, world } from '../../game/world'
-import type { Body, Look, ModelLayerProps } from '../../types'
+import type { Body, GaitProfile, Look, ModelLayerProps } from '../../types'
 import { ATTACK_PITCH, CASTS } from './casts'
+import { DEFAULT_GAIT, GAITS } from './gaits'
 import { buildModel, inView } from './modelGeometry'
 import { lamp, modelPatch, shadowPatch } from './modelShaders'
 import { FLASH, modelUrl } from './shared'
@@ -82,15 +83,23 @@ function poseFlying(
   dummy.updateMatrix()
 }
 
-function updateGait(b: Body, x: number, z: number, delta: number, gait: GaitArray, slot: number) {
+function updateGait(
+  b: Body,
+  x: number,
+  z: number,
+  delta: number,
+  gait: GaitArray,
+  slot: number,
+  profile: GaitProfile,
+) {
   const moved = b.fx === undefined ? 0 : Math.hypot(x - b.fx, z - (b.fz ?? z))
   b.fx = x
   b.fz = z
   const target = delta > 0 && moved / delta > 0.4 ? 1 : 0
   b.gait = (b.gait ?? 0) + (target - (b.gait ?? 0)) * Math.min(1, delta * 14)
-  b.walk = (b.walk ?? 0) + (moved / (b.radius * STRIDE)) * TAU
+  b.walk = (b.walk ?? 0) + (moved / (b.radius * STRIDE * profile.stride)) * TAU
   gait[slot] = b.walk
-  gait[slot + 1] = b.gait
+  gait[slot + 1] = b.gait * profile.swing
   gait[slot + 2] = -1
 }
 
@@ -104,6 +113,7 @@ function poseWalking(
   name: string,
   gait: GaitArray,
   slot: number,
+  profile: GaitProfile,
 ) {
   const cast = b.cast && CASTS[b.cast.kind]
   if (b.cast && cast) {
@@ -121,7 +131,7 @@ function poseWalking(
 
   const stride = b.gait ?? 0
   const scale = (b.radius * 2 * size) / model.unit
-  let bob = Math.abs(Math.sin(b.walk ?? 0)) * b.radius * 0.09 * stride
+  let bob = Math.abs(Math.sin(b.walk ?? 0)) * b.radius * 0.09 * profile.bob * stride
   let shoveX = 0
   let shoveZ = 0
   let pitch = 0
@@ -147,7 +157,11 @@ function poseWalking(
   }
   dummy.rotation.order = 'XYZ'
   dummy.position.set(x + shoveX, bob - model.floor * scale, z + shoveZ)
-  dummy.rotation.set(LEAN + pitch, Math.atan2(Math.cos(heading), Math.sin(heading)), 0)
+  dummy.rotation.set(
+    LEAN * profile.lean + pitch,
+    Math.atan2(Math.cos(heading), Math.sin(heading)),
+    profile.sway * Math.sin(b.walk ?? 0) * stride,
+  )
   dummy.scale.set(scale * wide, scale * tall, scale * wide)
   dummy.updateMatrix()
 }
@@ -169,6 +183,7 @@ export function ModelLayer({
   const shade = useRef<InstancedMesh>(null!)
   const gaitAttribute = useRef<InstancedBufferAttribute>(null!)
   const gait = useMemo(() => new Float32Array(max * 3), [max])
+  const profile = GAITS[name] ?? DEFAULT_GAIT
 
   useFrame(({ camera }, delta) => {
     const bodies = source()
@@ -197,11 +212,11 @@ export function ModelLayer({
         slot = seen++
       } else {
         const gaitArray = gaitAttribute.current.array
-        updateGait(b, x, z, delta, gaitArray, i * 3)
+        updateGait(b, x, z, delta, gaitArray, i * 3, profile)
         if (attacker && !b.cast && reachesPlayer(b)) {
           startAttack(b)
         }
-        poseWalking(b, x, z, delta, size, model, name, gaitArray, i * 3)
+        poseWalking(b, x, z, delta, size, model, name, gaitArray, i * 3, profile)
       }
 
       body.current.setMatrixAt(slot, dummy.matrix)

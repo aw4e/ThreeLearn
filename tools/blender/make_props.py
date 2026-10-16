@@ -1,11 +1,12 @@
 """
-Builds the few props that no free pack has: snowman, glowing mushroom, haystack, obsidian
-spikes and two braziers.
+Builds the models that no free pack has: snowman, glowing mushroom, haystack, obsidian
+spikes, two braziers, wolves, bull, gargoyle, imp and wisp.
 
 Run (from the project root):
     blender -b -P tools/blender/make_props.py -- <out_dir>
 
-Every prop is made of flat shaded low poly shapes with one vertex color each, the same look as
+Creatures keep each leg, arm and wing as its own part named `swing|side|pivot|0|depth|index`
+so the game can animate them. Every model is made of flat shaded low poly shapes with one vertex color each, the same look as
 the KayKit models, and is exported with the settings the game expects.
 """
 import bpy
@@ -29,10 +30,17 @@ def rgb(hex_color):
 
 class Builder:
     def __init__(self):
-        self.mesh = bmesh.new()
-        self.layer = self.mesh.loops.layers.float_color.new('Col')
+        self.groups = {}
+        self.limbs = 0
 
-    def add(self, shape, hex_color, move=(0, 0, 0), scale=(1, 1, 1), tilt=(0, 0, 0), **options):
+    def target(self, group):
+        if group not in self.groups:
+            mesh = bmesh.new()
+            mesh.loops.layers.float_color.new('Col')
+            self.groups[group] = mesh
+        return self.groups[group]
+
+    def add(self, shape, hex_color, move=(0, 0, 0), scale=(1, 1, 1), tilt=(0, 0, 0), group='body', **options):
         part = bmesh.new()
         if shape == 'sphere':
             bmesh.ops.create_icosphere(part, subdivisions=options.get('detail', 2), radius=1)
@@ -62,10 +70,12 @@ class Builder:
         temp = bpy.data.meshes.new('part')
         part.to_mesh(temp)
         part.free()
-        self.mesh.from_mesh(temp)
+        self.target(group).from_mesh(temp)
         bpy.data.meshes.remove(temp)
 
-    def pillar(self, hex_color, base, height, radius, top=None, sides=8, tilt=(0, 0, 0), sink=0.0):
+    def pillar(
+        self, hex_color, base, height, radius, top=None, sides=8, tilt=(0, 0, 0), sink=0.0, group='body'
+    ):
         self.add(
             'cone',
             hex_color,
@@ -75,21 +85,36 @@ class Builder:
             bottom=radius,
             top=radius if top is None else top,
             sides=sides,
+            group=group,
         )
 
-    def export(self, name, height):
-        bmesh.ops.recalc_face_normals(self.mesh, faces=self.mesh.faces)
-        mesh = bpy.data.meshes.new(name)
-        self.mesh.to_mesh(mesh)
-        self.mesh.free()
-        obj = bpy.data.objects.new(name, mesh)
-        bpy.context.scene.collection.objects.link(obj)
-        low = min(v.co.z for v in mesh.vertices)
-        high = max(v.co.z for v in mesh.vertices)
-        mesh.transform(Matrix.Scale(height / (high - low), 4) @ Matrix.Translation((0, 0, -low)))
+    def limb(self, x, y, pivot, opposite=False):
+        side = 'm' if (x < 0) != opposite else 'p'
+        self.limbs += 1
+        return 'swing|%s|%d|0|%d|%d' % (side, round(pivot * 100), round(y * 100), self.limbs)
+
+    def export(self, name, height=None, lift=0.0):
+        meshes = {}
+        for group, part in self.groups.items():
+            bmesh.ops.recalc_face_normals(part, faces=part.faces)
+            mesh = bpy.data.meshes.new(group)
+            part.to_mesh(mesh)
+            part.free()
+            meshes[group] = mesh
+        zs = [v.co.z for mesh in meshes.values() for v in mesh.vertices]
+        low, high = min(zs), max(zs)
+        scale = 1.0 if height is None else height / (high - low)
+        fit = Matrix.Translation((0, 0, lift)) @ Matrix.Scale(scale, 4) @ Matrix.Translation((0, 0, -low))
+        objects = []
+        for group, mesh in meshes.items():
+            mesh.transform(fit)
+            obj = bpy.data.objects.new(group, mesh)
+            bpy.context.scene.collection.objects.link(obj)
+            objects.append(obj)
         bpy.ops.object.select_all(action='DESELECT')
-        obj.select_set(True)
-        bpy.context.view_layer.objects.active = obj
+        for obj in objects:
+            obj.select_set(True)
+        bpy.context.view_layer.objects.active = objects[0]
         path = os.path.join(OUT_DIR, name + '.glb')
         bpy.ops.export_scene.gltf(
             filepath=path,
@@ -103,7 +128,8 @@ class Builder:
             export_texcoords=False,
             export_yup=True,
         )
-        bpy.data.objects.remove(obj, do_unlink=True)
+        for obj in objects:
+            bpy.data.objects.remove(obj, do_unlink=True)
         print('EXPORTED', path)
 
 
@@ -180,6 +206,131 @@ def spikes():
     build.export('prop-ember-spike', 1.8)
 
 
+def legs(build, pivot, color, paw, radius, spread, reach):
+    for x in (-spread, spread):
+        for y in reach:
+            group = build.limb(x, y, pivot, opposite=y > 0)
+            build.pillar(color, (x, y, 0.04), pivot - 0.04, radius, top=radius * 1.5, sides=6, group=group)
+            build.add(
+                'sphere', paw, (x, y - 0.03, 0.05), (radius * 1.3, radius * 1.8, 0.06), detail=1, group=group
+            )
+
+
+def wolf(name, coat, dark, belly, eye):
+    build = Builder()
+    build.add('sphere', coat, (0, 0.05, 0.8), (0.3, 0.62, 0.3))
+    build.add('sphere', belly, (0, 0, 0.7), (0.25, 0.5, 0.2))
+    build.add('sphere', dark, (0, -0.4, 0.88), (0.34, 0.33, 0.34))
+    build.add('sphere', coat, (0, -0.8, 1.0), (0.24, 0.27, 0.23))
+    build.add('cone', belly, (0, -1.05, 0.94), (0.13, 0.13, 0.2), (90, 0, 0), bottom=1, top=0.5, sides=6)
+    build.add('sphere', '#1b1c24', (0, -1.26, 0.95), (0.05, 0.05, 0.05), detail=1)
+    for x in (-0.13, 0.13):
+        build.add('cone', dark, (x, -0.74, 1.24), (0.08, 0.05, 0.15), bottom=1, top=0, sides=4)
+        build.add('sphere', eye, (x * 0.85, -0.97, 1.05), (0.04, 0.04, 0.04), detail=1)
+    build.add('cone', dark, (0, 0.98, 0.92), (0.1, 0.1, 0.32), (-50, 0, 0), bottom=1, top=0.4, sides=5)
+    legs(build, 0.66, coat, dark, 0.06, 0.2, (-0.42, 0.46))
+    build.export(name)
+
+
+def bull(name):
+    build = Builder()
+    coat, dark, belly, horn = '#a24e2a', '#6e301d', '#d08a56', '#efe6cf'
+    build.add('sphere', coat, (0, 0.05, 0.74), (0.5, 0.8, 0.42))
+    build.add('sphere', belly, (0, 0, 0.58), (0.4, 0.6, 0.2))
+    build.add('sphere', dark, (0, -0.45, 0.95), (0.46, 0.4, 0.38))
+    build.add('sphere', coat, (0, -1.0, 0.8), (0.3, 0.32, 0.3))
+    build.add('sphere', belly, (0, -1.28, 0.7), (0.22, 0.15, 0.17))
+    build.add('sphere', '#f2c14e', (0, -1.42, 0.66), (0.06, 0.03, 0.06), detail=1)
+    for x in (-1, 1):
+        build.add(
+            'cone', horn, (x * 0.44, -1.0, 1.08), (0.07, 0.07, 0.3), (0, x * 55, 0), bottom=1, top=0, sides=5
+        )
+        build.add('sphere', '#ffd84a', (x * 0.14, -1.28, 0.9), (0.04, 0.04, 0.04), detail=1)
+        build.add(
+            'cone', dark, (x * 0.36, -0.85, 0.9), (0.14, 0.04, 0.08), (0, x * 80, 0), bottom=1, top=0, sides=4
+        )
+    build.add('cone', dark, (0, 0.92, 0.55), (0.04, 0.04, 0.38), (160, 0, 0), bottom=1, top=0.7, sides=5)
+    build.add('sphere', dark, (0, 0.98, 0.2), (0.08, 0.08, 0.12), detail=1)
+    legs(build, 0.58, coat, '#2b2230', 0.1, 0.3, (-0.5, 0.55))
+    build.export(name)
+
+
+def gargoyle():
+    build = Builder()
+    stone, dark, eye = '#8d909e', '#5a5d6b', '#ff4a3a'
+    build.add('sphere', stone, (0, 0, 1.0), (0.38, 0.28, 0.5))
+    build.add('sphere', dark, (0, 0.02, 0.62), (0.3, 0.24, 0.2))
+    build.add('sphere', stone, (0, -0.08, 1.64), (0.27, 0.25, 0.25))
+    build.add('cone', dark, (0, -0.3, 1.57), (0.1, 0.1, 0.12), (90, 0, 0), bottom=1, top=0.6, sides=5)
+    for x in (-1, 1):
+        build.add(
+            'cone', dark, (x * 0.17, -0.05, 1.93), (0.06, 0.06, 0.2), (0, x * 25, 0), bottom=1, top=0, sides=5
+        )
+        build.add('sphere', eye, (x * 0.1, -0.29, 1.68), (0.045, 0.03, 0.045), detail=1)
+    build.add('cone', dark, (0, 0.5, 0.5), (0.09, 0.09, 0.45), (-130, 0, 0), bottom=1, top=0, sides=5)
+    for x in (-0.5, 0.5):
+        group = build.limb(x, 0, 1.3, opposite=True)
+        build.pillar(stone, (x, 0, 0.6), 0.7, 0.1, top=0.13, sides=6, group=group)
+        build.add('sphere', dark, (x, -0.02, 0.58), (0.12, 0.13, 0.1), detail=1, group=group)
+        group = build.limb(x * 0.4, 0, 0.62)
+        build.pillar(stone, (x * 0.4, 0, 0.04), 0.58, 0.1, top=0.14, sides=6, group=group)
+        build.add('sphere', dark, (x * 0.4, -0.06, 0.05), (0.13, 0.2, 0.06), detail=1, group=group)
+    for x in (-1, 1):
+        group = build.limb(x * 0.3, 0.2, 1.3, opposite=True)
+        build.add('sphere', dark, (x * 1.0, 0.25, 1.5), (0.75, 0.04, 0.5), (0, 0, x * -12), group=group)
+        build.add('sphere', stone, (x * 1.1, 0.26, 1.75), (0.5, 0.045, 0.2), (0, 0, x * -12), group=group)
+        build.add(
+            'cone', stone, (x * 0.75, 0.2, 1.85), (0.05, 0.05, 0.7), (0, x * 90, 0),
+            bottom=1, top=0.6, sides=5, group=group,
+        )
+    build.export('gargoyle')
+
+
+def imp():
+    build = Builder()
+    red, dark, belly, horn, eye = '#c9372c', '#8a1f26', '#f08a55', '#2b2024', '#ffd84a'
+    build.add('sphere', red, (0, 0, 0.78), (0.28, 0.24, 0.36))
+    build.add('sphere', belly, (0, -0.1, 0.76), (0.2, 0.14, 0.28))
+    build.add('sphere', red, (0, -0.02, 1.28), (0.28, 0.25, 0.25))
+    for x in (-1, 1):
+        build.add(
+            'cone', horn, (x * 0.14, -0.02, 1.58), (0.05, 0.05, 0.2), (0, x * 15, 0), bottom=1, top=0, sides=5
+        )
+        build.add('cone', dark, (x * 0.34, 0, 1.3), (0.06, 0.04, 0.16), (0, x * 80, 0), bottom=1, top=0, sides=4)
+        build.add('sphere', eye, (x * 0.1, -0.24, 1.32), (0.05, 0.03, 0.05), detail=1)
+    build.add('cone', dark, (0, 0.42, 0.52), (0.05, 0.05, 0.42), (-125, 0, 0), bottom=1, top=0.6, sides=5)
+    build.add('cone', red, (0, 0.72, 0.28), (0.1, 0.03, 0.12), (-125, 0, 0), bottom=1, top=0, sides=4)
+    for x in (-0.32, 0.32):
+        group = build.limb(x, 0, 0.98, opposite=True)
+        build.pillar(red, (x, 0, 0.5), 0.5, 0.06, top=0.07, sides=5, group=group)
+        build.add('sphere', dark, (x, -0.02, 0.48), (0.08, 0.09, 0.08), detail=1, group=group)
+        group = build.limb(x * 0.45, 0, 0.5)
+        build.pillar(red, (x * 0.45, 0, 0.04), 0.46, 0.07, top=0.09, sides=5, group=group)
+        build.add('sphere', dark, (x * 0.45, -0.05, 0.05), (0.1, 0.15, 0.05), detail=1, group=group)
+    for x in (-1, 1):
+        group = build.limb(x * 0.2, 0.12, 1.0, opposite=True)
+        build.add('sphere', dark, (x * 0.6, 0.18, 1.12), (0.5, 0.03, 0.36), (0, 0, x * -15), group=group)
+        build.add(
+            'cone', horn, (x * 0.4, 0.15, 1.3), (0.04, 0.04, 0.45), (0, x * 90, 0),
+            bottom=1, top=0.5, sides=5, group=group,
+        )
+    build.export('imp')
+
+
+def wisp():
+    build = Builder()
+    build.add('sphere', '#46d9aa', (0, 0, 0.5), (0.34, 0.34, 0.36))
+    build.add('sphere', '#d6fff2', (0, -0.1, 0.5), (0.24, 0.2, 0.26))
+    build.add('cone', '#7af0c8', (0, 0.05, 1.0), (0.22, 0.22, 0.45), bottom=1, top=0, sides=6)
+    build.add('cone', '#46d9aa', (0.18, 0.1, 0.92), (0.1, 0.1, 0.3), (0, 20, 0), bottom=1, top=0, sides=5)
+    build.add('cone', '#46d9aa', (-0.16, 0.1, 0.88), (0.09, 0.09, 0.26), (0, -20, 0), bottom=1, top=0, sides=5)
+    for x in (-0.11, 0.11):
+        build.add('sphere', '#10343a', (x, -0.3, 0.54), (0.055, 0.04, 0.085), detail=1)
+    for x, y, z in ((0.5, 0.05, 0.4), (-0.48, 0.1, 0.62), (0.1, 0.5, 0.3)):
+        build.add('sphere', '#e8fff4', (x, y, z), (0.07, 0.07, 0.07), detail=1)
+    build.export('wisp', 0.97, lift=0.38)
+
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
 haystack()
 spikes()
@@ -187,3 +338,9 @@ snowman()
 mushroom()
 brazier('prop-ember-brazier', False)
 brazier('prop-keep-brazier', True)
+wolf('wolf', '#8a8d99', '#5c5f6c', '#c4c7d0', '#ffd24a')
+wolf('frostwolf', '#c8e4f4', '#8fb6d4', '#f2fbff', '#6ae0ff')
+bull('bull')
+gargoyle()
+imp()
+wisp()

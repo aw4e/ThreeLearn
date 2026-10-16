@@ -59,7 +59,7 @@ export const modelPatch =
           'bool carried = abs(aSwing.x) <= 0.1 && aSwing.x != 0.0;',
           'float arm = carried ? sign(aSwing.x) : aSwing.x;',
           `float swung = arm * sin(aGait.x) * aGait.y * ${SWING.toFixed(2)};`,
-          'if (aSwing.y >= 0.8 && aGait.z >= 0.0) {',
+          'if (aSwing.y >= 0.7 && aGait.z >= 0.0) {',
           '  float mode = floor(aGait.z);',
           '  float t = aGait.z - mode;',
           '  if (mode < 0.5) swung = -2.5 * smoothstep(0.0, 0.45, t) + 2.2 * smoothstep(0.45, 0.6, t) + 0.3 * smoothstep(0.6, 1.0, t);',

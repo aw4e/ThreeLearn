@@ -578,6 +578,14 @@ export interface MenuMote {
 
 export type ScreenPanel = 'heroes' | 'hall' | 'chain' | 'options'
 
+export interface GaitProfile {
+  stride: number
+  swing: number
+  bob: number
+  sway: number
+  lean: number
+}
+
 export interface CastSpec {
   duration: number
   face: boolean
