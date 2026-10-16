@@ -167,11 +167,13 @@ def icon_boots(s):
 
 def icon_chain(s):
     b = Builder()
-    for i, (x, z, turn) in enumerate(((-0.4, -0.22, 0), (0, 0, 90), (0.4, 0.22, 0))):
-        b.add('torus', STEEL if i != 1 else DARK_STEEL, (x, 0, z), (0.42, 0.26, 0.26), (0, turn, 0), tube=0.22, steps=18)
-    b.add('cone', ICE, (-0.1, 0, 0.82), (0.08, 0.05, 0.3), (0, 30, 0), bottom=1, top=0, sides=4)
-    b.add('cone', ICE_LIGHT, (0.2, 0, 0.7), (0.06, 0.04, 0.2), (0, -40, 0), bottom=1, top=0, sides=4)
-    s.shape(b)
+    for i, z in enumerate((-0.45, -0.15, 0.15, 0.45)):
+        edge_on = i % 2 == 1
+        b.add(
+            'torus', STEEL if i % 2 == 0 else DARK_STEEL, (0, 0, z), (0.25, 0.25, 0.36),
+            (0, 0, 90 if edge_on else 0), tube=0.32, steps=18, around=8,
+        )
+    s.shape(b, turn=38)
 
 
 def icon_frost(s):
@@ -210,27 +212,53 @@ def icon_heart(s):
 
 def icon_herb(s):
     b = Builder()
-    b.add('cone', '#4f8a3a', (0, 0, 0.45), (0.04, 0.04, 0.5), (0, 8, 0), bottom=1, top=0.8, sides=5)
-    for x, z, turn, color in ((-0.38, 0.55, -50, '#4fae4a'), (0.38, 0.6, 50, '#5ec55a'), (-0.2, 0.95, -22, '#6ed568'), (0.22, 1.0, 24, '#4fae4a'), (0, 1.2, 0, '#7be074')):
-        b.add('sphere', color, (x, 0, z), (0.3, 0.06, 0.16), (0, turn - 90 if x else 0, 0))
+    b.add('cone', '#3f7a32', (0, 0, 0.55), (0.05, 0.05, 0.62), bottom=1.3, top=0.8, sides=6)
+    b.add('cone', '#6b4a2a', (0, 0, -0.02), (0.3, 0.2, 0.06), bottom=1, top=0.8, sides=10)
+    for z, angle, size in ((0.32, 38, 0.3), (0.62, 42, 0.28), (0.92, 48, 0.24)):
+        for side in (-1, 1):
+            reach = radians(angle)
+            direction = (side * math.cos(reach), math.sin(reach))
+            for shade, shrink, lift in (('#4fae4a', 1.0, 0.0), ('#7be074', 0.45, 0.02)):
+                b.add(
+                    'sphere', shade,
+                    (direction[0] * size * 0.78, -lift, z + direction[1] * size * 0.78),
+                    (size * shrink, 0.045, size * 0.5 * shrink),
+                    (0, side * -angle if side > 0 else angle, 0),
+                )
+    b.add('sphere', '#5ec55a', (0, 0, 1.28), (0.14, 0.05, 0.3), (0, 0, 0))
+    b.add('sphere', '#7be074', (0, -0.03, 1.28), (0.06, 0.05, 0.2), (0, 0, 0))
+    for x, z in ((-0.14, 0.2), (0.12, 0.1)):
+        b.add('sphere', '#e8384f', (x, -0.1, z), (0.09, 0.09, 0.09), detail=1)
     s.shape(b)
 
 
 def icon_magnet(s):
     b = Builder()
-    b.add('torus', '#d8333a', (0, 0, 0.1), (0.55, 0.55, 0.55), arc=180, tube=0.17, steps=20, around=10)
-    for x in (-0.55, 0.55):
-        b.add('box', DARK_STEEL, (x, 0, -0.26), (0.19, 0.19, 0.2))
-        b.add('box', '#d8333a', (x, 0, -0.05), (0.17, 0.17, 0.12))
+    red = '#d8333a'
+    b.add('torus', red, (0, 0, 0.12), (0.5, 0.5, 0.5), arc=180, tube=0.4, steps=22, around=10)
+    for x in (-0.5, 0.5):
+        b.pillar(red, (x, 0, -0.18), 0.3, 0.2, sides=10)
+        b.pillar('#ffffff', (x, 0, -0.2), 0.05, 0.215, sides=10)
+        b.pillar(STEEL, (x, 0, -0.5), 0.3, 0.2, sides=10)
+        b.pillar('#e8edf5', (x, 0, -0.5), 0.05, 0.205, sides=10)
+    for x, z, turn in ((-0.08, 0.1, 25), (0.1, 0.0, -25)):
+        b.add('cone', '#ffe14a', (x, 0, z), (0.05, 0.04, 0.2), (0, turn, 0), bottom=1, top=0, sides=4)
+    sparkle(b, [(-0.2, -0.62), (0.05, -0.7), (0.24, -0.6)], GOLD, 0.07)
     s.shape(b)
 
 
 def icon_meteor(s):
-    s.part('Rock_3_K', (0.2, 0, -0.1), height=0.8)
+    s.part('Rock_3_K', (0.3, 0, -0.3), height=0.75)
     b = Builder()
-    for dx, dz, size, color in ((-0.2, 0.35, 0.5, FIRE_LIGHT), (-0.5, 0.55, 0.45, FIRE), (-0.75, 0.2, 0.35, '#ff4a1a'), (-0.35, 0.05, 0.3, FIRE)):
-        b.add('cone', color, (dx, 0, dz), (size * 0.3, size * 0.2, size), (0, -55, 0), bottom=1, top=0, sides=6)
-    sparkle(b, [(-0.8, 0.8), (-0.9, 0.5)], FIRE_LIGHT, 0.06)
+    heading = math.radians(-52)
+    direction = (math.sin(heading), math.cos(heading))
+    for index, (length, radius, color) in enumerate(((1.35, 0.4, '#e8431a'), (1.05, 0.3, FIRE), (0.7, 0.2, FIRE_LIGHT))):
+        reach = length * 0.5
+        b.add(
+            'cone', color, (0.3 + direction[0] * reach, -0.12 * index, -0.15 + direction[1] * reach),
+            (radius, radius * 0.8, length / 2), (0, -52, 0), bottom=1, top=0, sides=7,
+        )
+    sparkle(b, [(-0.55, 0.62), (-0.25, 0.85), (-0.8, 0.3)], FIRE_LIGHT, 0.07)
     s.shape(b)
 
 

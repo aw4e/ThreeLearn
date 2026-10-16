@@ -66,9 +66,10 @@ def orb():
 
 def pulse():
     scene, build = Scene(), Builder()
-    scene.part('diamond_blue', (0.15, 0, 0.5), height=0.8, turn=90)
-    for x, size, color in ((-0.35, 0.5, ICE), (-0.62, 0.34, ICE_LIGHT)):
-        build.add('cone', color, (x, 0, 0.5), (size * 0.5, size * 0.4, size), (0, -90, 0), bottom=1, top=0, sides=6)
+    build.add('cone', ICE, (0.38, 0, 0.5), (0.3, 0.3, 0.32), (0, 90, 0), bottom=1, top=0, sides=6)
+    build.add('cone', '#2f8fd8', (0.0, 0, 0.5), (0.3, 0.3, 0.26), (0, -90, 0), bottom=1, top=0, sides=6)
+    for x, size, color in ((-0.42, 0.2, ICE), (-0.66, 0.15, ICE_LIGHT), (-0.86, 0.1, ICE)):
+        build.add('sphere', color, (x, 0, 0.5), (size, size * 0.9, size * 0.9), detail=1)
     scene.shape(build)
     export(scene, 'fx-pulse')
 
