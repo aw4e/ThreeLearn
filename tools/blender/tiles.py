@@ -94,10 +94,11 @@ def meadow():
     img = base.copy()
     dirt = np.clip((fbm(rng, 3) - 0.58) * 6, 0, 1)
     img = mix(img, mix(hexrgb('#6a5236'), hexrgb('#7a6040'), fbm(rng, 8)), dirt)
-    strokes(img, rng, 1800, hexrgb('#4c8a3c'), 5, 1)
-    strokes(img, rng, 900, hexrgb('#24481f'), 4, 1)
-    for color in ('#f2f0e0', '#f2d24a', '#c58fe8'):
-        dots(img, rng, 14, hexrgb(color), 3)
+    strokes(img, rng, 520, hexrgb('#58a046'), 9, 2)
+    strokes(img, rng, 260, hexrgb('#2a5524'), 7, 2)
+    for color in ('#f6f3e4', '#f6d84a', '#c58fe8'):
+        dots(img, rng, 10, hexrgb(color), 5)
+        dots(img, rng, 10, hexrgb('#e8a63a'), 2)
     return img
 
 
@@ -301,7 +302,21 @@ def fx_trap():
     return rgb, alpha
 
 
+def toon(rgb, levels=7, softness=0.3, boost=1.14):
+    """Flattens the shading into soft bands, the way the 3D models are painted."""
+    value = rgb.max(axis=2)
+    steps = value * levels
+    base = np.floor(steps)
+    t = np.clip((steps - base - (0.5 - softness / 2)) / softness, 0, 1)
+    banded = (base + t * t * (3 - 2 * t)) / levels
+    out = rgb * (banded / np.maximum(value, 1e-4))[..., None]
+    gray = out.mean(axis=2, keepdims=True)
+    return np.clip(gray + (out - gray) * boost, 0, 1)
+
+
 def save(name, rgb, alpha=None):
+    if name.startswith('ground-'):
+        rgb = toon(rgb)
     img = bpy.data.images.new(name, N, N, alpha=True)
     px = np.ones((N, N, 4), dtype=np.float32)
     if alpha is not None:
@@ -314,14 +329,23 @@ def save(name, rgb, alpha=None):
     print('saved', name)
 
 
-if ONLY is None:
-    save('ground-meadow', meadow())
-    save('ground-courtyard', courtyard())
-    save('ground-graveyard', graveyard())
-    save('ground-snow', snow())
-    save('ground-ember', ember())
-    save('ground-swamp', swamp())
-    save('ground-keep', keep())
-for name, build in (('fx-wave', fx_wave), ('fx-oil', fx_oil), ('fx-strike', fx_strike), ('fx-slash', fx_slash), ('fx-poison', fx_poison), ('fx-trap', fx_trap), ('fx-glow', fx_glow)):
+TILES = (
+    ('ground-meadow', meadow),
+    ('ground-courtyard', courtyard),
+    ('ground-graveyard', graveyard),
+    ('ground-snow', snow),
+    ('ground-ember', ember),
+    ('ground-swamp', swamp),
+    ('ground-keep', keep),
+    ('fx-wave', fx_wave),
+    ('fx-oil', fx_oil),
+    ('fx-strike', fx_strike),
+    ('fx-slash', fx_slash),
+    ('fx-poison', fx_poison),
+    ('fx-trap', fx_trap),
+    ('fx-glow', fx_glow),
+)
+for name, build in TILES:
     if ONLY is None or name in ONLY:
-        save(name, *build())
+        made = build()
+        save(name, *(made if isinstance(made, tuple) else (made,)))

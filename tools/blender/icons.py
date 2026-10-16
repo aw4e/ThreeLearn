@@ -1,0 +1,352 @@
+"""
+Renders the card icons from the same low poly models the game uses.
+
+Run (from the project root):
+    blender -b -P tools/blender/icons.py -- --out public/sprites [--only icon-heal,icon-wave] [--size 256]
+
+Each icon is a small scene made of KayKit parts (tools/blender/parts, already baked to vertex
+colors by convert_prop.py) and shapes built with shapes.py. The scene is joined into one mesh and
+drawn with the flat shading and dark outline of the 3D characters on a transparent background.
+"""
+import bpy
+import math
+import os
+import sys
+from math import radians
+from mathutils import Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from compose import Scene
+from shapes import Builder
+
+argv = sys.argv[sys.argv.index('--') + 1:]
+
+
+def option(name, default=None):
+    return argv[argv.index(name) + 1] if name in argv else default
+
+
+OUT = os.path.abspath(option('--out', 'public/sprites'))
+SIZE = int(option('--size', 256))
+ONLY = set(option('--only', '').split(',')) - {''}
+ELEVATION = 20
+
+STEEL, DARK_STEEL, GOLD, WOOD, DARK_WOOD, LEATHER = '#b9c0cc', '#6f7787', '#f2c14e', '#9b6532', '#5e3a1c', '#8a5430'
+FIRE, FIRE_LIGHT, ICE, ICE_LIGHT, GLOW = '#ff7a2a', '#ffd04a', '#58b8f0', '#d8f4ff', '#fff4c0'
+
+
+def draw(obj, path):
+    scene = bpy.context.scene
+    corners = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
+    low = Vector([min(c[i] for c in corners) for i in range(3)])
+    high = Vector([max(c[i] for c in corners) for i in range(3)])
+    center = (low + high) / 2
+    lean = math.sin(math.radians(ELEVATION)) * (high.y - low.y)
+    extent = max(high.z - low.z + lean, high.x - low.x) * 1.06
+    data = bpy.data.cameras.new('camera')
+    data.type = 'ORTHO'
+    data.ortho_scale = extent
+    camera = bpy.data.objects.new('camera', data)
+    scene.collection.objects.link(camera)
+    tilt = math.radians(ELEVATION)
+    camera.location = center + Vector((0, -10 * math.cos(tilt), 10 * math.sin(tilt)))
+    camera.rotation_euler = (math.radians(90 - ELEVATION), 0, 0)
+    scene.camera = camera
+    scene.render.engine = 'BLENDER_WORKBENCH'
+    scene.render.film_transparent = True
+    scene.render.resolution_x = scene.render.resolution_y = SIZE
+    scene.render.image_settings.file_format = 'PNG'
+    scene.render.image_settings.color_mode = 'RGBA'
+    scene.render.filepath = path
+    scene.view_settings.view_transform = 'Standard'
+    shading = scene.display.shading
+    shading.light = 'STUDIO'
+    shading.color_type = 'VERTEX'
+    shading.show_object_outline = True
+    shading.object_outline_color = (0.04, 0.02, 0.03)
+    shading.show_cavity = False
+    scene.display.render_aa = '8'
+    bpy.ops.render.render(write_still=True)
+    print('RENDERED', path)
+
+
+def arrow(build, x=0.0, z=0.0, length=1.0, down=False):
+    sign = -1 if down else 1
+    shaft = length * 0.78
+    build.add(
+        'cone', WOOD, (x, 0, z + sign * (length * 0.1 + shaft / 2)), (0.035, 0.035, shaft / 2),
+        bottom=1, top=1, sides=6,
+    )
+    build.add(
+        'cone', STEEL, (x, 0, z + sign * length * 0.9), (0.1, 0.06, length * 0.11),
+        (0, 180 if down else 0, 0), bottom=1, top=0, sides=4,
+    )
+    for tint, step in (('#d8453a', 0.02), ('#f1ece0', 0.1)):
+        build.add('box', tint, (x, 0, z + sign * length * (0.1 + step)), (0.1, 0.014, length * 0.07))
+
+
+def sparkle(build, points, color=GLOW, size=0.04):
+    for x, z in points:
+        build.add('sphere', color, (x, 0, z), (size, size, size), detail=1)
+
+
+def flames(build, base, scale=1.0):
+    x, y, z = base
+    for dx, height, color in ((0, 1.0, FIRE_LIGHT), (-0.25, 0.7, FIRE), (0.25, 0.75, FIRE), (-0.1, 0.5, '#ff4a1a'), (0.12, 0.55, FIRE_LIGHT)):
+        build.add('cone', color, (x + dx * scale, y, z + height * scale / 2), (0.2 * scale, 0.12 * scale, height * scale / 2), bottom=1, top=0, sides=6)
+
+
+def potion(build, liquid, glass='#d4e8f0'):
+    build.add('sphere', liquid, (0, 0, 0.5), (0.5, 0.5, 0.5))
+    build.add('sphere', glass, (0, -0.1, 0.62), (0.34, 0.3, 0.12))
+    build.add('cone', glass, (0, 0, 1.0), (0.17, 0.17, 0.25), bottom=1.2, top=1, sides=10)
+    build.add('cone', '#8a5a2b', (0, 0, 1.3), (0.15, 0.15, 0.1), bottom=1, top=1.15, sides=8)
+    build.add('sphere', '#ffffff', (-0.24, -0.4, 0.45), (0.07, 0.04, 0.14), detail=1)
+
+
+def icon_aegis(s):
+    s.part('shield_round_color', height=1.2)
+
+
+def icon_area(s):
+    s.part('staff', (0, 0, 0.2), height=1.7, turn=0)
+    b = Builder()
+    for scale, color in ((0.6, GOLD), (0.42, '#ffe69a')):
+        b.add('torus', color, (0, 0, -0.62), (scale, scale, scale), (90, 0, 0), tube=0.07, steps=24)
+    s.shape(b)
+
+
+def icon_armor(s):
+    s.part('shield_badge_color', height=1.3)
+    b = Builder()
+    b.add('sphere', GOLD, (0, -0.3, 0.45), (0.1, 0.05, 0.1), detail=1)
+    s.shape(b)
+
+
+def icon_arrow(s):
+    b = Builder()
+    arrow(b, 0, -0.5, 1.0)
+    s.shape(b, turn=40)
+
+
+def icon_banner(s):
+    s.part('banner', (0, 0, 0.0), height=1.3)
+    b = Builder()
+    b.add('cone', GOLD, (0, 0.02, 0.6), (0.06, 0.06, 0.06), bottom=1, top=1, sides=8)
+    s.shape(b)
+
+
+def icon_barrage(s):
+    s.part('arrow_bow_bundle', height=1.3)
+
+
+def icon_bash(s):
+    s.part('hammer_rare', height=1.3, turn=38)
+    b = Builder()
+    sparkle(b, [(-0.5, -0.4), (-0.35, -0.55), (0.55, -0.5)], '#ffe69a')
+    s.shape(b)
+
+
+def icon_blades(s):
+    s.part('sword_2handed_color', (-0.12, 0, 0), height=1.4, turn=-38)
+    s.part('sword_2handed_color', (0.12, 0, 0), height=1.4, turn=38)
+
+
+def icon_boots(s):
+    b = Builder()
+    b.add('box', '#3a2a22', (0.15, 0, 0.07), (0.62, 0.3, 0.07))
+    b.add('sphere', LEATHER, (0.42, 0, 0.3), (0.34, 0.27, 0.26))
+    b.add('cone', LEATHER, (-0.12, 0, 0.78), (0.28, 0.27, 0.62), bottom=1.05, top=0.95, sides=10)
+    b.add('sphere', LEATHER, (0.05, 0, 0.32), (0.4, 0.28, 0.24))
+    b.add('cone', '#b0763e', (-0.12, 0, 1.4), (0.33, 0.32, 0.08), bottom=1, top=1, sides=10)
+    b.add('box', GOLD, (0.2, -0.28, 0.4), (0.1, 0.02, 0.07))
+    b.add('box', '#3a2a22', (-0.34, 0, 0.14), (0.18, 0.28, 0.14))
+    s.shape(b)
+
+
+def icon_chain(s):
+    b = Builder()
+    for i, (x, z, turn) in enumerate(((-0.4, -0.22, 0), (0, 0, 90), (0.4, 0.22, 0))):
+        b.add('torus', STEEL if i != 1 else DARK_STEEL, (x, 0, z), (0.42, 0.26, 0.26), (0, turn, 0), tube=0.22, steps=18)
+    b.add('cone', ICE, (-0.1, 0, 0.82), (0.08, 0.05, 0.3), (0, 30, 0), bottom=1, top=0, sides=4)
+    b.add('cone', ICE_LIGHT, (0.2, 0, 0.7), (0.06, 0.04, 0.2), (0, -40, 0), bottom=1, top=0, sides=4)
+    s.shape(b)
+
+
+def icon_frost(s):
+    b = Builder()
+    for angle in range(0, 360, 60):
+        reach = radians(angle)
+        b.add('cone', ICE_LIGHT, (math.sin(reach) * 0.5, 0, math.cos(reach) * 0.5), (0.1, 0.07, 0.5), (0, angle, 0), bottom=0.6, top=0, sides=5)
+    b.add('sphere', ICE, (0, 0, 0), (0.24, 0.2, 0.24))
+    b.add('sphere', ICE_LIGHT, (0, -0.1, 0.02), (0.12, 0.08, 0.12), detail=1)
+    s.shape(b)
+
+
+def icon_haste(s):
+    b = Builder()
+    b.add('cone', GOLD, (0, 0, -0.55), (0.45, 0.45, 0.05), bottom=1, top=1, sides=12)
+    b.add('cone', GOLD, (0, 0, 0.55), (0.45, 0.45, 0.05), bottom=1, top=1, sides=12)
+    b.add('cone', '#d8f0ff', (0, 0, 0.25), (0.34, 0.34, 0.3), bottom=0.2, top=1, sides=12)
+    b.add('cone', '#d8f0ff', (0, 0, -0.25), (0.34, 0.34, 0.3), bottom=1, top=0.2, sides=12)
+    b.add('cone', '#f2c94e', (0, 0, -0.38), (0.26, 0.26, 0.17), bottom=1, top=0.35, sides=12)
+    for x in (-0.4, 0.4):
+        b.add('cone', DARK_WOOD, (x, 0, 0), (0.05, 0.05, 0.55), bottom=1, top=1, sides=6)
+    s.shape(b)
+
+
+def icon_heal(s):
+    b = Builder()
+    potion(b, '#e8384f')
+    b.add('box', '#ffffff', (0, -0.44, 0.5), (0.05, 0.02, 0.17))
+    b.add('box', '#ffffff', (0, -0.44, 0.5), (0.17, 0.02, 0.05))
+    s.shape(b)
+
+
+def icon_heart(s):
+    s.part('heart_red', height=1.1)
+
+
+def icon_herb(s):
+    b = Builder()
+    b.add('cone', '#4f8a3a', (0, 0, 0.45), (0.04, 0.04, 0.5), (0, 8, 0), bottom=1, top=0.8, sides=5)
+    for x, z, turn, color in ((-0.38, 0.55, -50, '#4fae4a'), (0.38, 0.6, 50, '#5ec55a'), (-0.2, 0.95, -22, '#6ed568'), (0.22, 1.0, 24, '#4fae4a'), (0, 1.2, 0, '#7be074')):
+        b.add('sphere', color, (x, 0, z), (0.3, 0.06, 0.16), (0, turn - 90 if x else 0, 0))
+    s.shape(b)
+
+
+def icon_magnet(s):
+    b = Builder()
+    b.add('torus', '#d8333a', (0, 0, 0.1), (0.55, 0.55, 0.55), arc=180, tube=0.17, steps=20, around=10)
+    for x in (-0.55, 0.55):
+        b.add('box', DARK_STEEL, (x, 0, -0.26), (0.19, 0.19, 0.2))
+        b.add('box', '#d8333a', (x, 0, -0.05), (0.17, 0.17, 0.12))
+    s.shape(b)
+
+
+def icon_meteor(s):
+    s.part('Rock_3_K', (0.2, 0, -0.1), height=0.8)
+    b = Builder()
+    for dx, dz, size, color in ((-0.2, 0.35, 0.5, FIRE_LIGHT), (-0.5, 0.55, 0.45, FIRE), (-0.75, 0.2, 0.35, '#ff4a1a'), (-0.35, 0.05, 0.3, FIRE)):
+        b.add('cone', color, (dx, 0, dz), (size * 0.3, size * 0.2, size), (0, -55, 0), bottom=1, top=0, sides=6)
+    sparkle(b, [(-0.8, 0.8), (-0.9, 0.5)], FIRE_LIGHT, 0.06)
+    s.shape(b)
+
+
+def icon_might(s):
+    s.part('axe_2handed', height=1.4, turn=30)
+
+
+def icon_orb(s):
+    s.part('Rock_3_K', (0, 0, 0), height=0.95)
+
+
+def icon_poison(s):
+    b = Builder()
+    potion(b, '#7ed957')
+    b.add('sphere', '#e8f4d0', (0.0, -0.4, 0.5), (0.12, 0.03, 0.14), detail=1)
+    for x, z, size in ((-0.35, 1.45, 0.07), (0.25, 1.65, 0.05), (0.45, 1.4, 0.06)):
+        b.add('sphere', '#9aff6a', (x, 0, z), (size, size, size), detail=1)
+    s.shape(b)
+
+
+def icon_pool(s):
+    b = Builder()
+    b.add('sphere', '#2a2630', (0, 0, 0.3), (0.62, 0.6, 0.42))
+    b.add('cone', '#3a3440', (0, 0, 0.58), (0.58, 0.56, 0.04), bottom=1, top=1, sides=14)
+    b.add('cone', FIRE, (0, 0, 0.6), (0.5, 0.48, 0.03), bottom=1, top=1, sides=14)
+    for x in (-0.38, 0.38):
+        b.add('sphere', '#2a2630', (x, 0, 0.02), (0.14, 0.14, 0.1), detail=1)
+    flames(b, (0, 0, 0.6), 0.9)
+    s.shape(b)
+
+
+def icon_pulse(s):
+    b = Builder()
+    for scale in (0.9, 0.62):
+        b.add('torus', ICE, (0, 0, 0), (scale, scale, scale), (0, 0, 0), tube=0.08, steps=28)
+    b.add('sphere', ICE, (0, 0, 0), (0.3, 0.28, 0.34))
+    b.add('sphere', ICE_LIGHT, (-0.08, -0.14, 0.06), (0.1, 0.06, 0.1), detail=1)
+    s.shape(b)
+
+
+def icon_rain(s):
+    s.part('cloud_big', (0, 0, 0.95), height=0.75)
+    b = Builder()
+    for x, z in ((-0.5, 0.1), (0, -0.05), (0.5, 0.15)):
+        arrow(b, x, z, 0.8, down=True)
+    s.shape(b)
+
+
+def icon_random(s):
+    b = Builder()
+    b.add('box', '#f6f1e6', (0, 0, 0), (0.5, 0.5, 0.5), (0, 0, 0))
+    for x, z in ((-0.26, 0.26), (0.26, 0.26), (0, 0), (-0.26, -0.26), (0.26, -0.26)):
+        b.add('sphere', '#2a2226', (x, -0.5, z), (0.08, 0.02, 0.08), detail=1)
+    for x, y in ((-0.24, -0.24), (0.24, 0.24)):
+        b.add('sphere', '#2a2226', (x, y, 0.5), (0.08, 0.08, 0.02), detail=1)
+    b.add('sphere', '#2a2226', (0, 0, 0.5), (0.08, 0.08, 0.02), detail=1)
+    for z in (-0.25, 0.25):
+        b.add('sphere', '#2a2226', (0.5, 0, z), (0.02, 0.08, 0.08), detail=1)
+    s.shape(b, spin=-30)
+
+
+def icon_ricochet(s):
+    b = Builder()
+    arrow(b, 0, -0.5, 1.0)
+    b.add('torus', GOLD, (0.55, 0, -0.4), (0.22, 0.22, 0.22), (0, 0, 0), tube=0.1, steps=14)
+    sparkle(b, [(0.35, -0.1), (0.7, -0.15), (0.6, -0.65)], FIRE_LIGHT, 0.06)
+    s.shape(b, turn=55)
+
+
+def icon_slash(s):
+    s.part('sword_2handed_color', (0.1, 0, 0), height=1.4, turn=40)
+    b = Builder()
+    b.add('torus', '#ffffff', (0, 0.2, 0), (0.85, 0.85, 0.85), (0, 0, 0), arc=95, tube=0.05, steps=18, around=6)
+    s.shape(b)
+
+
+def icon_throw(s):
+    s.part('dagger', (0.1, 0, 0), height=1.15, turn=62)
+    b = Builder()
+    sparkle(b, [(-0.55, -0.55), (-0.75, -0.4), (-0.35, -0.7)], '#ffffff', 0.06)
+    s.shape(b)
+
+
+def icon_trap(s):
+    b = Builder()
+    b.add('cone', DARK_WOOD, (0, 0, 0.05), (0.8, 0.5, 0.08), bottom=1, top=1, sides=10)
+    for x, y, height in ((0, 0, 1.0), (-0.35, 0.05, 0.75), (0.35, 0.05, 0.8), (-0.18, -0.2, 0.65), (0.2, -0.22, 0.7), (0, 0.22, 0.7)):
+        b.add('cone', STEEL, (x, y, 0.1 + height / 2), (0.1, 0.1, height / 2), bottom=1, top=0, sides=6)
+    s.shape(b)
+
+
+def icon_wave(s):
+    s.part('sword_1handed', (0, 0, 0.15), height=1.3)
+    b = Builder()
+    for scale, color in ((0.8, GOLD), (0.55, '#ffe69a')):
+        b.add('torus', color, (0, 0, -0.5), (scale, scale, scale), (90, 0, 0), tube=0.07, steps=24)
+    s.shape(b)
+
+
+def icon_wisdom(s):
+    s.part('spellbook_closed', height=1.2, spin=-65)
+    b = Builder()
+    b.add('sphere', '#e0305a', (0.0, -0.4, 0.35), (0.09, 0.05, 0.09), detail=1)
+    sparkle(b, [(-0.6, 0.5), (0.55, 0.6)], '#ffe69a', 0.06)
+    s.shape(b)
+
+
+ICONS = {
+    name[len('icon_'):]: fn for name, fn in list(globals().items()) if name.startswith('icon_') and callable(fn)
+}
+
+os.makedirs(OUT, exist_ok=True)
+for name, build in ICONS.items():
+    if ONLY and 'icon-' + name not in ONLY:
+        continue
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = Scene()
+    build(scene)
+    draw(scene.join(), os.path.join(OUT, 'icon-' + name + '.png'))

@@ -6,7 +6,7 @@ creature scripts name a part `swing|side|pivot|0|depth|index` to make it a limb 
 """
 import bpy
 import bmesh
-from math import radians
+from math import cos, pi, radians, sin
 from mathutils import Matrix, Vector
 
 
@@ -35,6 +35,26 @@ class Builder:
         part = bmesh.new()
         if shape == 'sphere':
             bmesh.ops.create_icosphere(part, subdivisions=options.get('detail', 2), radius=1)
+        elif shape == 'torus':
+            arc = radians(options.get('arc', 360))
+            steps = options.get('steps', 20)
+            around = options.get('around', 8)
+            tube = options.get('tube', 0.15)
+            closed = arc >= 2 * pi - 1e-6
+            count = steps if closed else steps + 1
+            rows = []
+            for i in range(count):
+                turn = arc * i / steps
+                row = []
+                for j in range(around):
+                    angle = 2 * pi * j / around
+                    reach = 1 + tube * cos(angle)
+                    row.append(part.verts.new((cos(turn) * reach, tube * sin(angle), sin(turn) * reach)))
+                rows.append(row)
+            for i in range(steps if closed else steps):
+                here, there = rows[i], rows[(i + 1) % count]
+                for j in range(around):
+                    part.faces.new((here[j], here[(j + 1) % around], there[(j + 1) % around], there[j]))
         elif shape == 'box':
             bmesh.ops.create_cube(part, size=2)
         elif shape == 'cone':
@@ -93,6 +113,7 @@ class Builder:
             mesh = bpy.data.meshes.new(group)
             part.to_mesh(mesh)
             part.free()
+            mesh.color_attributes.active_color = mesh.color_attributes[0]
             meshes[group] = mesh
         zs = [v.co.z for mesh in meshes.values() for v in mesh.vertices]
         low, high = min(zs), max(zs)
