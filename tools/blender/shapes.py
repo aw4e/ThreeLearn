@@ -140,7 +140,7 @@ class Builder:
         color = rgb(hex_color)
         layer = part.loops.layers.float_color.new('Col')
         for face in part.faces:
-            face.smooth = shape in ('sphere', 'flame')
+            face.smooth = options.get('smooth', shape in ('sphere', 'flame'))
             for loop in face.loops:
                 loop[layer] = color
         temp = bpy.data.meshes.new('part')

@@ -77,7 +77,7 @@ def pulse():
 def meteor():
     scene, build = Scene(), Builder()
     scene.part('Rock_3_K', (0, 0, 0.45), height=0.9)
-    fire(build, (0.0, 0.8), 0, 1.8, 0.5)
+    fire(build, (0.0, 0.8), -27, 1.8, 0.5)
     scene.shape(build)
     export(scene, 'icon-meteor')
 

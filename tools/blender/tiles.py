@@ -244,11 +244,12 @@ def polar():
     return x, y, np.hypot(x, y), np.arctan2(y, x)
 
 
-def wedges(ang, r, count, low, high, width):
-    """Triangles around a ring that narrow towards its outer edge."""
-    spread = np.abs(((ang * count / (2 * np.pi)) % 1.0) - 0.5) * 2
-    shrink = np.clip((high - r) / (high - low), 0, 1)
-    return edge(width * shrink - (1 - spread) * width) * edge(r - low) * edge(high - r) * (shrink > 0)
+def wedges(ang, r, count, low, high, half):
+    """Triangles around a ring that point in towards its center."""
+    step = 2 * np.pi / count
+    off = np.abs(((ang / step) + 0.5) % 1.0 - 0.5) * step
+    reach = half * np.clip((r - low) / (high - low), 0, 1)
+    return edge(reach - off, 0.03) * edge(r - low) * edge(high - r)
 
 
 def fx_wave():
@@ -307,7 +308,7 @@ def fx_strike():
         (ring_mask(r, 0.9, 0.99), '#ffffff'),
         (ring_mask(r, 0.9, 0.94), '#b0b0b0'),
         (ring_mask(r, 0.5, 0.57), '#ffffff', 0.9),
-        (wedges(ang, r, 8, 0.6, 0.9, 0.5), '#ffffff', 0.9),
+        (wedges(ang, r, 8, 0.58, 0.9, 0.2), '#ffffff', 0.9),
         (cross.astype(np.float32), '#ffffff', 0.8),
         (circle(r, 0.1), '#ffffff'),
     )
@@ -332,7 +333,7 @@ def fx_trap():
         (circle(r, 0.98), '#ffffff', 0.12),
         (ring_mask(r, 0.82, 0.96), '#9a9a9a'),
         (ring_mask(r, 0.82, 0.88), '#d8d8d8'),
-        (wedges(ang, r, 10, 0.22, 0.84, 0.42), '#f2f2f2'),
+        (wedges(ang, r, 10, 0.24, 0.84, 0.16), '#f2f2f2'),
         (circle(r, 0.16), '#ffffff'),
         (ring_mask(r, 0.16, 0.2), '#8a8a8a'),
     )

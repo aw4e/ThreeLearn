@@ -110,9 +110,9 @@ def icon_aegis(s):
 
 
 def icon_area(s):
-    s.part('staff', (0, 0, 0.2), height=1.7, turn=0)
+    s.part('staff', (0, 0, 0.15), height=1.55, turn=0)
     b = Builder()
-    for scale, color in ((0.6, GOLD), (0.42, '#ffe69a')):
+    for scale, color in ((0.5, GOLD), (0.34, '#ffe69a')):
         b.add('torus', color, (0, 0, -0.62), (scale, scale, scale), (90, 0, 0), tube=0.07, steps=24)
     s.shape(b)
 
@@ -155,13 +155,16 @@ def icon_blades(s):
 
 def icon_boots(s):
     b = Builder()
-    b.add('box', '#3a2a22', (0.15, 0, 0.07), (0.62, 0.3, 0.07))
-    b.add('sphere', LEATHER, (0.42, 0, 0.3), (0.34, 0.27, 0.26))
-    b.add('cone', LEATHER, (-0.12, 0, 0.78), (0.28, 0.27, 0.62), bottom=1.05, top=0.95, sides=10)
-    b.add('sphere', LEATHER, (0.05, 0, 0.32), (0.4, 0.28, 0.24))
-    b.add('cone', '#b0763e', (-0.12, 0, 1.4), (0.33, 0.32, 0.08), bottom=1, top=1, sides=10)
-    b.add('box', GOLD, (0.2, -0.28, 0.4), (0.1, 0.02, 0.07))
-    b.add('box', '#3a2a22', (-0.34, 0, 0.14), (0.18, 0.28, 0.14))
+    dark, lighter = '#3a2a22', '#b0763e'
+    b.add('box', dark, (0.18, 0, 0.06), (0.72, 0.3, 0.06))
+    b.add('sphere', LEATHER, (0.2, 0, 0.3), (0.58, 0.29, 0.27))
+    b.add('sphere', lighter, (0.62, 0, 0.25), (0.22, 0.24, 0.2))
+    b.add('box', dark, (-0.3, 0, 0.14), (0.2, 0.27, 0.14))
+    b.add('cone', LEATHER, (-0.1, 0, 0.8), (0.29, 0.28, 0.5), bottom=1.05, top=0.95, sides=12)
+    b.add('cone', dark, (-0.1, 0, 0.6), (0.3, 0.29, 0.05), bottom=1, top=1, sides=12)
+    b.add('cone', lighter, (-0.1, 0, 1.3), (0.35, 0.34, 0.1), bottom=1, top=1, sides=12)
+    b.add('box', GOLD, (0.02, -0.29, 0.6), (0.1, 0.03, 0.08))
+    sparkle(b, [(0.78, 0.7), (0.95, 0.95)], '#ffffff', 0.06)
     s.shape(b)
 
 
@@ -180,9 +183,17 @@ def icon_frost(s):
     b = Builder()
     for angle in range(0, 360, 60):
         reach = radians(angle)
-        b.add('cone', ICE_LIGHT, (math.sin(reach) * 0.5, 0, math.cos(reach) * 0.5), (0.1, 0.07, 0.5), (0, angle, 0), bottom=0.6, top=0, sides=5)
-    b.add('sphere', ICE, (0, 0, 0), (0.24, 0.2, 0.24))
-    b.add('sphere', ICE_LIGHT, (0, -0.1, 0.02), (0.12, 0.08, 0.12), detail=1)
+        direction = (math.sin(reach), math.cos(reach))
+        b.add(
+            'cone', ICE_LIGHT, (direction[0] * 0.5, 0, direction[1] * 0.5), (0.17, 0.12, 0.5),
+            (0, angle, 0), bottom=1, top=0, sides=6,
+        )
+        for side in (-1, 1):
+            branch = radians(angle + side * 55)
+            tip = (direction[0] * 0.55 + math.sin(branch) * 0.15, direction[1] * 0.55 + math.cos(branch) * 0.15)
+            b.add('cone', ICE, (tip[0], 0, tip[1]), (0.08, 0.06, 0.22), (0, angle + side * 55, 0), bottom=1, top=0, sides=5)
+    b.add('cone', ICE, (0, 0, 0), (0.32, 0.14, 0.32), (90, 0, 0), bottom=1, top=1, sides=6)
+    b.add('sphere', '#ffffff', (-0.08, -0.14, 0.06), (0.1, 0.05, 0.1), detail=1)
     s.shape(b)
 
 
@@ -279,16 +290,17 @@ def icon_pool(s):
     b.add('cone', FIRE, (0, 0, 0.6), (0.5, 0.48, 0.03), bottom=1, top=1, sides=14)
     for x in (-0.38, 0.38):
         b.add('sphere', '#2a2630', (x, 0, 0.02), (0.14, 0.14, 0.1), detail=1)
-    flames(b, (0, 0, 0.6), 0.9)
+    fire(b, (0, 0.55), 0, 1.0, 0.3)
     s.shape(b)
 
 
 def icon_pulse(s):
     b = Builder()
-    for scale in (0.9, 0.62):
-        b.add('torus', ICE, (0, 0, 0), (scale, scale, scale), (0, 0, 0), tube=0.08, steps=28)
-    b.add('sphere', ICE, (0, 0, 0), (0.3, 0.28, 0.34))
-    b.add('sphere', ICE_LIGHT, (-0.08, -0.14, 0.06), (0.1, 0.06, 0.1), detail=1)
+    b.add('sphere', ICE, (0, 0, 0.25), (0.36, 0.36, 0.7), detail=1, smooth=False)
+    b.add('sphere', ICE_LIGHT, (-0.12, -0.2, 0.4), (0.08, 0.05, 0.22), detail=1, smooth=False)
+    for scale, color in ((0.95, ICE), (0.68, ICE_LIGHT)):
+        b.add('torus', color, (0, 0, -0.25), (scale, scale, scale), (90, 0, 0), tube=0.07, steps=28)
+    sparkle(b, [(-0.55, 0.45), (0.55, 0.6)], ICE_LIGHT, 0.07)
     s.shape(b)
 
 
