@@ -54,6 +54,7 @@ part names such as `swing|p|82|0|-1|3`, and reads colors from vertices.
   wolves, bull, gargoyle, imp, wisp) in the same low poly style: `blender -b -P tools/blender/make_props.py -- public/models`.
   Creature limbs are parts named `swing|side|pivot|0|depth|index` so the game animates them.
 - `tools/blender/projectiles.py` builds the flying arrow, sword, orb, pulse crystal and the meteor.
-- `tools/blender/icons.py` renders the card icons into `public/sprites` from `tools/blender/parts` (KayKit pieces baked
-  by `convert_prop.py`) and `shapes.py`; `tools/blender/tiles.py` makes the ground and effect textures.
+- `tools/blender/icons.py` renders the card icons from `tools/blender/parts` (KayKit pieces baked by `convert_prop.py`)
+  and `shapes.py` into a raw folder: `blender -b -P tools/blender/icons.py -- --out build/icons --size 640`. Then
+  `python tools/blender/outline.py build/icons public/sprites` (needs Pillow) crops, fills the frame and adds the thick outline; `tools/blender/tiles.py` makes the ground and effect textures.
 - `tools/blender/portrait.py` renders a hero portrait from a model into `public/sprites`.

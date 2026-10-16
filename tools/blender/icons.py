@@ -43,7 +43,7 @@ def draw(obj, path):
     high = Vector([max(c[i] for c in corners) for i in range(3)])
     center = (low + high) / 2
     lean = math.sin(math.radians(ELEVATION)) * (high.y - low.y)
-    extent = max(high.z - low.z + lean, high.x - low.x) * 1.06
+    extent = max(high.z - low.z + lean, high.x - low.x) * 1.02
     data = bpy.data.cameras.new('camera')
     data.type = 'ORTHO'
     data.ortho_scale = extent
@@ -118,9 +118,9 @@ def icon_area(s):
 
 
 def icon_armor(s):
-    s.part('shield_badge_color', height=1.3)
+    s.part('shield_square_color', height=1.3)
     b = Builder()
-    b.add('sphere', GOLD, (0, -0.3, 0.45), (0.1, 0.05, 0.1), detail=1)
+    b.add('sphere', GOLD, (0, -0.3, 0.1), (0.12, 0.05, 0.12), detail=1)
     s.shape(b)
 
 
@@ -131,9 +131,14 @@ def icon_arrow(s):
 
 
 def icon_banner(s):
-    s.part('banner', (0, 0, 0.0), height=1.3)
     b = Builder()
-    b.add('cone', GOLD, (0, 0.02, 0.6), (0.06, 0.06, 0.06), bottom=1, top=1, sides=8)
+    red, trim = '#d8453a', GOLD
+    b.pillar(DARK_WOOD, (0, 0, -0.7), 1.5, 0.045, sides=6)
+    b.add('sphere', trim, (0, 0, 0.82), (0.09, 0.09, 0.09), detail=1)
+    b.add('box', trim, (0.3, -0.02, 0.62), (0.34, 0.03, 0.04))
+    b.add('box', red, (0.3, -0.01, 0.2), (0.3, 0.02, 0.4))
+    b.add('box', '#f2c14e', (0.3, -0.03, 0.2), (0.07, 0.01, 0.17))
+    b.add('cone', red, (0.3, -0.01, -0.28), (0.3, 0.02, 0.18), (0, 0, 0), bottom=1, top=1, sides=3)
     s.shape(b)
 
 
@@ -271,7 +276,13 @@ def icon_might(s):
 
 
 def icon_orb(s):
-    s.part('Rock_3_K', (0, 0, 0), height=0.95)
+    s.part('Rock_3_K', (0, 0, -0.05), height=0.95)
+    b = Builder()
+    for x, z, height, turn in ((-0.2, 0.42, 0.5, -14), (0.12, 0.45, 0.62, 6), (0.32, 0.36, 0.42, 22)):
+        b.add('cone', '#58d8f0', (x, -0.08, z + height / 2), (0.1, 0.09, height / 2), (0, turn, 0), bottom=1, top=0, sides=5)
+        b.add('cone', '#d8fbff', (x - 0.03, -0.17, z + height / 2), (0.04, 0.03, height / 2.6), (0, turn, 0), bottom=1, top=0, sides=4)
+    sparkle(b, [(-0.62, 0.55), (0.6, 0.7)], '#bff4ff', 0.06)
+    s.shape(b)
 
 
 def icon_poison(s):
@@ -314,14 +325,14 @@ def icon_rain(s):
 
 def icon_random(s):
     b = Builder()
-    b.add('box', '#f6f1e6', (0, 0, 0), (0.5, 0.5, 0.5), (0, 0, 0))
+    pip = '#fff6e0'
+    b.add('box', '#d8453a', (0, 0, 0), (0.5, 0.5, 0.5))
     for x, z in ((-0.26, 0.26), (0.26, 0.26), (0, 0), (-0.26, -0.26), (0.26, -0.26)):
-        b.add('sphere', '#2a2226', (x, -0.5, z), (0.08, 0.02, 0.08), detail=1)
-    for x, y in ((-0.24, -0.24), (0.24, 0.24)):
-        b.add('sphere', '#2a2226', (x, y, 0.5), (0.08, 0.08, 0.02), detail=1)
-    b.add('sphere', '#2a2226', (0, 0, 0.5), (0.08, 0.08, 0.02), detail=1)
+        b.add('sphere', pip, (x, -0.5, z), (0.08, 0.02, 0.08), detail=1)
+    for x, y in ((-0.24, -0.24), (0.24, 0.24), (0, 0)):
+        b.add('sphere', pip, (x, y, 0.5), (0.08, 0.08, 0.02), detail=1)
     for z in (-0.25, 0.25):
-        b.add('sphere', '#2a2226', (0.5, 0, z), (0.02, 0.08, 0.08), detail=1)
+        b.add('sphere', pip, (0.5, 0, z), (0.02, 0.08, 0.08), detail=1)
     s.shape(b, spin=-30)
 
 
