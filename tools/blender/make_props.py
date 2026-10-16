@@ -1,6 +1,6 @@
 """
 Builds the models that no free pack has: treasure chest, snowman, glowing mushroom, haystack,
-obsidian spikes, two braziers, wolves, bull, gargoyle, imp and wisp.
+obsidian spikes, two braziers, wolves, gargoyle, imp and wisp.
 
 Run (from the project root):
     blender -b -P tools/blender/make_props.py -- <out_dir>
@@ -148,35 +148,6 @@ def wolf(name, coat, dark, belly, eye):
     build.export(path(name))
 
 
-def bull(name):
-    build = Builder()
-    coat, dark, cream, horn = '#a8532b', '#7a3820', '#e9c79a', '#f3e9d0'
-    build.add('sphere', coat, (0, 0.12, 0.64), (0.46, 0.62, 0.4))
-    build.add('sphere', cream, (0, 0.1, 0.46), (0.38, 0.5, 0.2))
-    build.add('sphere', dark, (0, -0.3, 0.88), (0.42, 0.36, 0.34))
-    build.add('sphere', coat, (0, -0.8, 0.72), (0.38, 0.36, 0.34))
-    build.add('sphere', cream, (0, -1.08, 0.6), (0.27, 0.2, 0.2))
-    build.add('sphere', cream, (0, -1.0, 0.86), (0.1, 0.13, 0.06))
-    build.add('sphere', '#f2c14e', (0, -1.27, 0.52), (0.06, 0.03, 0.08), detail=1)
-    for x in (-1, 1):
-        build.add('sphere', '#2b1a14', (x * 0.09, -1.28, 0.64), (0.04, 0.03, 0.04), detail=1)
-        build.add('sphere', '#ffffff', (x * 0.2, -1.08, 0.84), (0.08, 0.05, 0.08), detail=1)
-        build.add('sphere', '#c0301c', (x * 0.2, -1.12, 0.84), (0.045, 0.03, 0.05), detail=1)
-        build.add(
-            'cone', horn, (x * 0.4, -0.8, 0.96), (0.11, 0.11, 0.24), (0, x * 70, 0),
-            bottom=1, top=0.6, sides=7,
-        )
-        build.add(
-            'cone', horn, (x * 0.66, -0.8, 1.14), (0.09, 0.09, 0.26), (0, x * -12, 0),
-            bottom=1, top=0, sides=7,
-        )
-        build.add('cone', dark, (x * 0.4, -0.62, 0.82), (0.16, 0.05, 0.1), (0, x * 80, 0), bottom=1, top=0, sides=5)
-    build.add('cone', dark, (0, 0.8, 0.56), (0.05, 0.05, 0.4), (160, 0, 0), bottom=1, top=0.7, sides=6)
-    build.add('sphere', dark, (0, 0.86, 0.22), (0.1, 0.1, 0.14))
-    legs(build, 0.42, coat, '#2b2230', 0.13, 0.28, (-0.32, 0.52))
-    build.export(path(name))
-
-
 def gargoyle():
     build = Builder()
     stone, dark, light, eye = '#9a9db0', '#6b6e82', '#c0c3d2', '#ff5a3a'
@@ -273,7 +244,6 @@ brazier('prop-ember-brazier', False)
 brazier('prop-keep-brazier', True)
 wolf('wolf', '#8a8d99', '#5c5f6c', '#c4c7d0', '#ffd24a')
 wolf('frostwolf', '#c8e4f4', '#8fb6d4', '#f2fbff', '#6ae0ff')
-bull('bull')
 gargoyle()
 imp()
 wisp()

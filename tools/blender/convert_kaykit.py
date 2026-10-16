@@ -2,7 +2,7 @@
 Turns a KayKit character into a model the game can animate.
 
 Run (from the project root):
-    blender -b -P tools/blender/convert_kaykit.py -- <character.glb> <animations.glb> <out.glb> [height] [r,g,b]
+    blender -b -P tools/blender/convert_kaykit.py -- <character.glb> <animations.glb> <out.glb> [height] [r,g,b] [extras]
 
 The game moves limbs in its own vertex shader, driven by part names such as
 `swing|p|87|0|0|3` (kind, side, pivot height, knee height, pivot depth, index), and it
@@ -20,6 +20,7 @@ argv = sys.argv[sys.argv.index('--') + 1:]
 CHARACTER, ANIMATIONS, OUT = (os.path.abspath(path) for path in argv[:3])
 HEIGHT = float(argv[3]) if len(argv) > 3 else 1.4
 TINT = np.array([float(v) for v in argv[4].split(',')]) if len(argv) > 4 else np.ones(3)
+EXTRAS = argv[5] if len(argv) > 5 else None
 POSE = 'Idle_A'
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -138,6 +139,23 @@ for index, (obj, mesh) in enumerate(meshes):
     made = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(made)
     exported.append(made)
+
+head = None
+for obj, mesh in meshes:
+    if obj.name.split('_')[-1] == 'Head':
+        zs = [v.co for v in mesh.vertices]
+        low = [min(c[i] for c in zs) for i in range(3)]
+        high = [max(c[i] for c in zs) for i in range(3)]
+        head = [(low[i] + high[i]) / 2 for i in range(3)] + [(high[i] - low[i]) / 2 for i in range(3)]
+
+if EXTRAS:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import extras
+    from shapes import Builder
+
+    build = Builder()
+    getattr(extras, EXTRAS)(build, head)
+    exported += build.objects(fit=False)
 
 for obj in list(bpy.data.objects):
     if obj not in exported:

@@ -50,8 +50,10 @@ part names such as `swing|p|82|0|-1|3`, and reads colors from vertices.
 - `tools/blender/convert_prop.py` converts static KayKit and Quaternius models (props, gems, chests, creatures) the same
   way: `blender -b -P tools/blender/convert_prop.py -- tree.gltf public/models/prop-meadow-tree.glb 2.35 [r,g,b] [turn]`.
   Used for most `prop-*`, `gem-*`, `chest`, `crate`, `slime`, `bat`, `frog`, `whelp`, `boss-dragon` and `swarmer`.
+- The `bull` is a KayKit Barbarian tinted brown with a bull's muzzle, horns and ears from `tools/blender/extras.py`:
+  `convert_kaykit.py -- Barbarian.glb Rig_Medium_General.glb public/models/bull.glb 1.5 0.62,0.34,0.2 bull`.
 - `tools/blender/make_props.py` builds what no free pack has (chest, snowman, mushroom, haystack, spikes, braziers,
-  wolves, bull, gargoyle, imp, wisp) in the same low poly style: `blender -b -P tools/blender/make_props.py -- public/models`.
+  wolves, gargoyle, imp, wisp) in the same low poly style: `blender -b -P tools/blender/make_props.py -- public/models`.
   Creature limbs are parts named `swing|side|pivot|0|depth|index` so the game animates them.
 - `tools/blender/projectiles.py` builds the flying arrow, sword, orb, pulse crystal and the falling meteor (`fx-*` models).
 - `tools/blender/icons.py` renders the card icons from the same low poly models and parts the game uses

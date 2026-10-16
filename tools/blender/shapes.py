@@ -169,7 +169,7 @@ class Builder:
         self.limbs += 1
         return 'swing|%s|%d|0|%d|%d' % (side, round(pivot * 100), round(y * 100), self.limbs)
 
-    def objects(self, height=None, lift=0.0):
+    def objects(self, height=None, lift=0.0, fit=True):
         meshes = {}
         for group, part in self.groups.items():
             bmesh.ops.recalc_face_normals(part, faces=part.faces)
@@ -181,10 +181,14 @@ class Builder:
         zs = [v.co.z for mesh in meshes.values() for v in mesh.vertices]
         low, high = min(zs), max(zs)
         scale = 1.0 if height is None else height / (high - low)
-        fit = Matrix.Translation((0, 0, lift)) @ Matrix.Scale(scale, 4) @ Matrix.Translation((0, 0, -low))
+        place = (
+            Matrix.Translation((0, 0, lift)) @ Matrix.Scale(scale, 4) @ Matrix.Translation((0, 0, -low))
+            if fit
+            else Matrix.Identity(4)
+        )
         objects = []
         for group, mesh in meshes.items():
-            mesh.transform(fit)
+            mesh.transform(place)
             obj = bpy.data.objects.new(group, mesh)
             bpy.context.scene.collection.objects.link(obj)
             objects.append(obj)
