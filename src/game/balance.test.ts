@@ -2,14 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { CLASSES } from '../data/classes'
 import { ENEMIES } from '../data/enemies'
 import { UPGRADES } from '../data/upgrades'
-import type { WeaponDef } from '../data/upgrades'
-import { seedRandom } from './rng'
+import { seedRandom } from '../lib/rng'
 import { useGame } from './store'
 import { startRun, step } from './systems'
 import { world } from './world'
+import type { WeaponDef } from '../types'
 
-// A crowd of grunts that cannot die, closing in on a hero that cannot die, for half a minute of
-// game time. The damage they soak up per second says how strong a weapon is against a crowd.
 const SECONDS = 30
 const CROWD = 40
 const DT = 1 / 60
@@ -42,7 +40,7 @@ function damagePerSecond(hero: string, levels: Record<string, number>) {
   }
   for (let t = 0; t < SECONDS / DT; t++) {
     step(DT)
-    // Keep the player alive and the game running whatever happens
+
     useGame.setState({ status: 'playing', offer: null, hp: 1e9 })
   }
   return world.enemies.reduce((sum, e) => sum + (e.maxHp - e.hp), 0) / SECONDS
@@ -59,8 +57,10 @@ describe('weapon balance', () => {
       it(`${id} deals damage at every stage of its growth`, () => {
         const at = [1, 4, top].map((level) => damagePerSecond(heroId, { [id]: level }))
         results[id] = at
-        rows.push(`${heroId.padEnd(7)} ${id.padEnd(11)} ${at.map((v) => v.toFixed(0).padStart(7)).join('')}`)
-        // A weapon should not get weaker as it levels, and a maxed one should clearly beat a fresh one
+        rows.push(
+          `${heroId.padEnd(7)} ${id.padEnd(11)} ${at.map((v) => v.toFixed(0).padStart(7)).join('')}`,
+        )
+
         expect(at[1]).toBeGreaterThanOrEqual(at[0] * 0.9)
         expect(at[2]).toBeGreaterThanOrEqual(at[1] * 0.9)
         expect(at[2]).toBeGreaterThan(0)
@@ -69,12 +69,15 @@ describe('weapon balance', () => {
   }
 
   it('prints the table and keeps every weapon within a sane range of the others', () => {
-    console.log(`hero    weapon       lv1    lv4   lv${'max'}   (damage per second against ${CROWD} grunts)\n${rows.join('\n')}`)
-    const maxed = Object.values(results).map((r) => r[2]).filter((v) => v > 0)
+    console.log(
+      `hero    weapon       lv1    lv4   lv${'max'}   (damage per second against ${CROWD} grunts)\n${rows.join('\n')}`,
+    )
+    const maxed = Object.values(results)
+      .map((r) => r[2])
+      .filter((v) => v > 0)
     const sorted = [...maxed].sort((a, b) => a - b)
     const median = sorted[Math.floor(sorted.length / 2)]
     for (const [id, r] of Object.entries(results)) {
-      // Utility weapons may fall behind and burst weapons may lead, but nothing should be an order of magnitude off
       expect(r[2], `${id} against the median`).toBeGreaterThan(median / 8)
       expect(r[2], `${id} against the median`).toBeLessThan(median * 8)
     }

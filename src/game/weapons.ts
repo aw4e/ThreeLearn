@@ -1,7 +1,7 @@
-import type { Behavior, WeaponStats } from '../data/upgrades'
-import { COLORS, WEAPON } from './config'
+import { COLORS, WEAPON } from '../config/game'
 import {
   addZone,
+  angleBetween,
   cast,
   credit,
   damage,
@@ -14,30 +14,21 @@ import {
   ready,
   stats,
 } from './combat'
-import type { Point } from './combat'
-import { sfx } from './audio'
-import { random } from './rng'
-import { nearest, touching } from './utils'
+import { sfx } from '../platform/audio'
+import { random } from '../lib/rng'
+import { nearest, touching } from '../lib/math'
 import { world } from './world'
-import type { Mortal } from './world'
 import { owned, weaponStats } from './upgrades'
+import type {
+  Mortal,
+  Point,
+  WeaponBehavior,
+  WeaponBehaviorKind,
+  WeaponStats,
+  WeaponStyle,
+} from '../types'
 
-type WeaponBehavior = (id: string, stats: WeaponStats, dt: number) => void
-
-// Every weapon behavior, and the loop that runs the weapons the hero owns
-// What makes each shot weapon its own: who it aims at, how its shots leave and how far they fly
-interface Style {
-  aim?: 'strongest' | 'random'
-  // Shots leave one after another in a line instead of a fan
-  volley?: boolean
-  spread?: number
-  life?: number
-  pierce?: number
-  ramp?: number
-  boomerang?: boolean
-}
-
-const STYLES: Record<string, Style> = {
+const STYLES: Record<string, WeaponStyle> = {
   pulse: { volley: true },
   orb: { aim: 'strongest' },
   arrow: { ramp: 0.8 },
@@ -46,14 +37,36 @@ const STYLES: Record<string, Style> = {
   swordthrow: { boomerang: true, life: 1.6, pierce: 99 },
 }
 
-function pickTarget(style: Style): Mortal | undefined {
+const TAU = Math.PI * 2
+const VOLLEY_GAP = 0.09
+const MELEE_ECHO_GAP = 0.22
+const CHAIN_ECHO_GAP = 0.3
+const AURA_ECHO_GAP = 0.35
+const CHAIN_FALLOFF = 0.85
+const SWING_LIFE = 0.35
+const SCATTER_DISTANCE = 3.5
+const CROWD_RADIUS = 3
+
+const slowOf = (weapon: WeaponStats) => weapon.slow || undefined
+
+const attackSound = (id: string) => sfx(id === 'bash' ? 'bash' : 'shoot')
+
+function castToward(id: string, target: Point) {
+  cast(id, angleBetween(world.player, target))
+}
+
+function pickTarget(style: WeaponStyle): Mortal | undefined {
   const near = inRange(hittable())
-  if (style.aim === 'random') return near[Math.floor(random() * near.length)]
-  if (style.aim === 'strongest') return near.reduce<Mortal | undefined>((top, t) => (!top || t.hp > top.hp ? t : top), undefined)
+  if (style.aim === 'random') {
+    return near[Math.floor(random() * near.length)]
+  }
+  if (style.aim === 'strongest') {
+    return near.reduce<Mortal | undefined>((top, t) => (!top || t.hp > top.hp ? t : top), undefined)
+  }
   return nearest(hittable(), world.player, WEAPON.range)
 }
 
-function fireBullet(id: string, weapon: WeaponStats, style: Style, angle: number) {
+function fireBullet(id: string, weapon: WeaponStats, style: WeaponStyle, angle: number) {
   const { player } = world
   const life = style.life ?? WEAPON.bulletLife
   const x = player.x + Math.cos(angle) * 0.5
@@ -82,23 +95,34 @@ function fireBullet(id: string, weapon: WeaponStats, style: Style, angle: number
 }
 
 const projectile: WeaponBehavior = (id, weapon, dt) => {
-  if (!ready(id, dt, weapon.cooldown)) return
+  if (!ready(id, dt, weapon.cooldown)) {
+    return
+  }
 
   const { player } = world
   const style = STYLES[id] ?? {}
   const target = pickTarget(style)
-  if (!target) return
+  if (!target) {
+    return
+  }
   sfx('shoot')
 
-  const aim = Math.atan2(target.z - player.z, target.x - player.x)
+  const aim = angleBetween(player, target)
   cast(id, aim)
   for (let i = 0; i < weapon.count; i++) {
     if (style.volley) {
-      // The first leaves now, the rest follow a breath apart along the same line
-      if (i === 0) fireBullet(id, weapon, style, aim)
-      else later(0.09 * i, () => fireBullet(id, weapon, style, aim))
+      if (i === 0) {
+        fireBullet(id, weapon, style, aim)
+      } else {
+        later(VOLLEY_GAP * i, () => fireBullet(id, weapon, style, aim))
+      }
     } else {
-      fireBullet(id, weapon, style, aim + (i - (weapon.count - 1) / 2) * (style.spread ?? WEAPON.spread))
+      fireBullet(
+        id,
+        weapon,
+        style,
+        aim + (i - (weapon.count - 1) / 2) * (style.spread ?? WEAPON.spread),
+      )
     }
   }
 }
@@ -106,7 +130,7 @@ const projectile: WeaponBehavior = (id, weapon, dt) => {
 const orbit: WeaponBehavior = (id, weapon, dt) => {
   const ring = (count: number, reach: number, turn: number) =>
     Array.from({ length: count }, (_, i) => {
-      const angle = turn * world.time * weapon.speed + (i * Math.PI * 2) / count
+      const angle = turn * world.time * weapon.speed + (i * TAU) / count
       return {
         x: world.player.x + Math.cos(angle) * reach,
         z: world.player.z + Math.sin(angle) * reach,
@@ -115,18 +139,17 @@ const orbit: WeaponBehavior = (id, weapon, dt) => {
       }
     })
   const reach = WEAPON.orbitRadius * stats().area
-  // An outer ring turns the other way
+
   const blades = [...ring(weapon.count, reach, 1), ...ring(weapon.echo, reach * 1.7, -1)]
   world.blades.push(...blades)
 
-  if (!ready(id, dt, weapon.cooldown)) return
-  const hit = hittable().filter((target) =>
-    blades.some((blade) => touching(blade, target)),
-  )
+  if (!ready(id, dt, weapon.cooldown)) {
+    return
+  }
+  const hit = hittable().filter((target) => blades.some((blade) => touching(blade, target)))
   hurtEnemies(hit, weapon.damage)
 }
 
-// What color a weapon's zones have, which decides how they are drawn
 const ZONE_COLORS: Record<string, string> = {
   wave: COLORS.pulse,
   pool: COLORS.pool,
@@ -140,7 +163,6 @@ const ZONE_COLORS: Record<string, string> = {
   trap: COLORS.trap,
 }
 
-// One swing: a zone in front of the hero, one behind it with a second count, and slash waves
 function swing(id: string, weapon: WeaponStats, aim: number) {
   const { player } = world
   const reach = weapon.size * (id === 'bash' ? 0.6 : 0.55)
@@ -149,11 +171,10 @@ function swing(id: string, weapon: WeaponStats, aim: number) {
     addZone(player.x + Math.cos(angle) * reach, player.z + Math.sin(angle) * reach, {
       radius: weapon.size,
       damage: weapon.damage,
-      life: 0.35,
+      life: SWING_LIFE,
       color: ZONE_COLORS[id],
       angle,
-      // A bash daze holds enemies still, a slash only cuts
-      slow: id === 'bash' ? undefined : weapon.slow || undefined,
+      slow: id === 'bash' ? undefined : slowOf(weapon),
       stun: id === 'bash' ? weapon.slow * 0.7 : undefined,
     })
   }
@@ -178,26 +199,28 @@ function swing(id: string, weapon: WeaponStats, aim: number) {
   }
 }
 
-// A sweep of the sword in front of the hero
 const melee: WeaponBehavior = (id, weapon, dt) => {
-  if (!ready(id, dt, weapon.cooldown)) return
+  if (!ready(id, dt, weapon.cooldown)) {
+    return
+  }
 
   const { player } = world
   const target = nearest(hittable(), player, weapon.size + 2)
-  if (!target) return
-  const aim = Math.atan2(target.z - player.z, target.x - player.x)
+  if (!target) {
+    return
+  }
+  const aim = angleBetween(player, target)
   cast(id, aim)
-  sfx(id === 'bash' ? 'bash' : 'shoot')
+  attackSound(id)
   swing(id, weapon, aim)
   for (let k = 1; k <= weapon.echo; k++) {
-    later(0.22 * k, () => {
-      sfx(id === 'bash' ? 'bash' : 'shoot')
+    later(MELEE_ECHO_GAP * k, () => {
+      attackSound(id)
       swing(id, weapon, aim)
     })
   }
 }
 
-// Lightning from the hero to the nearest enemy, then on to whoever is closest to that one
 function zap(weapon: WeaponStats, first: Mortal) {
   const hit = new Set<Mortal>()
   const points = [{ x: world.player.x, z: world.player.z }]
@@ -208,33 +231,44 @@ function zap(weapon: WeaponStats, first: Mortal) {
     hit.add(target)
     damage(target, amount, from)
     points.push({ x: target.x, z: target.z })
-    amount *= 0.85
+    amount *= CHAIN_FALLOFF
     from = target
-    target = nearest(hittable().filter((t) => !hit.has(t)), target, weapon.size)
+    target = nearest(
+      hittable().filter((t) => !hit.has(t)),
+      target,
+      weapon.size,
+    )
   }
   world.beams.push({ points, life: 0.28, maxLife: 0.28 })
   sfx('zap')
 }
 
 const chain: WeaponBehavior = (id, weapon, dt) => {
-  if (!ready(id, dt, weapon.cooldown)) return
+  if (!ready(id, dt, weapon.cooldown)) {
+    return
+  }
 
   const { player } = world
   const first = nearest(hittable(), player, weapon.size + 2)
-  if (!first) return
-  cast(id, Math.atan2(first.z - player.z, first.x - player.x))
+  if (!first) {
+    return
+  }
+  castToward(id, first)
   zap(weapon, first)
   for (let k = 1; k <= weapon.echo; k++) {
-    later(0.3 * k, () => {
+    later(CHAIN_ECHO_GAP * k, () => {
       const next = nearest(hittable(), world.player, weapon.size + 2)
-      if (next) zap(weapon, next)
+      if (next) {
+        zap(weapon, next)
+      }
     })
   }
 }
 
-// A banner at the hero's feet, or spikes strewn behind it
 const plant: WeaponBehavior = (id, weapon, dt) => {
-  if (!ready(id, dt, weapon.cooldown)) return
+  if (!ready(id, dt, weapon.cooldown)) {
+    return
+  }
 
   const { player } = world
   cast(id, player.angle ?? 0)
@@ -248,9 +282,9 @@ const plant: WeaponBehavior = (id, weapon, dt) => {
       x += Math.cos(angle) * far
       z += Math.sin(angle) * far
     } else if (i > 0) {
-      const angle = random() * Math.PI * 2
-      x += Math.cos(angle) * 3.5
-      z += Math.sin(angle) * 3.5
+      const angle = random() * TAU
+      x += Math.cos(angle) * SCATTER_DISTANCE
+      z += Math.sin(angle) * SCATTER_DISTANCE
     }
     addZone(x, z, {
       radius: weapon.size,
@@ -258,47 +292,60 @@ const plant: WeaponBehavior = (id, weapon, dt) => {
       life: weapon.duration,
       tick: id === 'trap' ? 0.6 : WEAPON.zoneTick,
       color: ZONE_COLORS[id],
-      slow: weapon.slow || undefined,
+      slow: slowOf(weapon),
     })
   }
 }
 
 const aura: WeaponBehavior = (id, weapon, dt) => {
-  if (!ready(id, dt, weapon.cooldown)) return
+  if (!ready(id, dt, weapon.cooldown)) {
+    return
+  }
 
   cast(id, world.player.angle ?? 0)
   const ring = (grow: number) => {
-    if (id === 'frost') sfx('frost')
+    if (id === 'frost') {
+      sfx('frost')
+    }
     addZone(world.player.x, world.player.z, {
       radius: weapon.size * grow,
       damage: weapon.damage,
       life: WEAPON.pulseLife,
       color: ZONE_COLORS[id],
-      slow: weapon.slow || undefined,
+      slow: slowOf(weapon),
     })
   }
   ring(1)
-  for (let k = 1; k <= weapon.echo; k++) later(0.35 * k, () => ring(1 + 0.2 * k))
+  for (let k = 1; k <= weapon.echo; k++) {
+    later(AURA_ECHO_GAP * k, () => ring(1 + 0.2 * k))
+  }
 }
 
-// The enemies with the most others around them, each a little way from the ones already picked
 function crowded(count: number): Mortal[] {
   const near = inRange(hittable())
-  const score = (t: Mortal) => near.filter((o) => Math.hypot(o.x - t.x, o.z - t.z) < 3).length
+  const score = (t: Mortal) =>
+    near.filter((o) => Math.hypot(o.x - t.x, o.z - t.z) < CROWD_RADIUS).length
   const picked: Mortal[] = []
   for (const t of [...near].sort((a, b) => score(b) - score(a))) {
-    if (picked.length >= count) break
-    if (picked.every((p) => Math.hypot(p.x - t.x, p.z - t.z) > 3)) picked.push(t)
+    if (picked.length >= count) {
+      break
+    }
+    if (picked.every((p) => Math.hypot(p.x - t.x, p.z - t.z) > CROWD_RADIUS)) {
+      picked.push(t)
+    }
   }
   return picked
 }
 
 const pool: WeaponBehavior = (id, weapon, dt) => {
-  if (!ready(id, dt, weapon.cooldown)) return
+  if (!ready(id, dt, weapon.cooldown)) {
+    return
+  }
 
-  // Poison settles where enemies are packed, fire lands on whoever the dice pick
   const targets = id === 'poison' ? crowded(weapon.count) : randomTargets(weapon.count)
-  if (targets.length) cast(id, Math.atan2(targets[0].z - world.player.z, targets[0].x - world.player.x))
+  if (targets.length) {
+    castToward(id, targets[0])
+  }
   targets.forEach(({ x, z }) => {
     const options = {
       radius: weapon.size,
@@ -306,12 +353,12 @@ const pool: WeaponBehavior = (id, weapon, dt) => {
       life: weapon.duration,
       tick: WEAPON.zoneTick,
       color: ZONE_COLORS[id],
-      slow: weapon.slow || undefined,
+      slow: slowOf(weapon),
     }
     addZone(x, z, options)
-    // Small fires start up around the main one
+
     for (let k = 0; k < weapon.cluster; k++) {
-      const angle = random() * Math.PI * 2
+      const angle = random() * TAU
       const far = weapon.size * (1 + random())
       addZone(x + Math.cos(angle) * far, z + Math.sin(angle) * far, {
         ...options,
@@ -324,11 +371,13 @@ const pool: WeaponBehavior = (id, weapon, dt) => {
 }
 
 const strike: WeaponBehavior = (id, weapon, dt) => {
-  if (!ready(id, dt, weapon.cooldown)) return
+  if (!ready(id, dt, weapon.cooldown)) {
+    return
+  }
 
   const targets = randomTargets(weapon.count)
   if (targets.length) {
-    cast(id, Math.atan2(targets[0].z - world.player.z, targets[0].x - world.player.x))
+    castToward(id, targets[0])
     sfx('whistle')
   }
   targets.forEach(({ x, z }) => {
@@ -340,9 +389,9 @@ const strike: WeaponBehavior = (id, weapon, dt) => {
       color: ZONE_COLORS[id],
     }
     addZone(x, z, options)
-    // Fragments land around it a little later
+
     for (let k = 0; k < weapon.cluster; k++) {
-      const angle = random() * Math.PI * 2
+      const angle = random() * TAU
       const far = weapon.size * (0.9 + random() * 1.2)
       addZone(x + Math.cos(angle) * far, z + Math.sin(angle) * far, {
         ...options,
@@ -356,7 +405,7 @@ const strike: WeaponBehavior = (id, weapon, dt) => {
   })
 }
 
-const BEHAVIORS: Record<Behavior, WeaponBehavior> = {
+const BEHAVIORS: Record<WeaponBehaviorKind, WeaponBehavior> = {
   projectile,
   orbit,
   aura,

@@ -3,42 +3,54 @@
 A medieval 2.5D survivor game in the browser: three heroes (knight, wizard, archer), 18 weapons with
 perks and awakenings, three stages with bosses. Built with React, react-three-fiber and three.js.
 
-- `npm run dev` runs the game, `npm test` runs the unit tests and the weapon balance simulation.
-- Move with WASD or the arrow keys, Esc pauses, M mutes, F3 shows the performance overlay
-  (fps, slowest frame, draw calls, triangles) for measuring on a real device.
-- Art is made in Blender: `blender -b -P tools/blender/sprites.py -- --glb public/models` exports the
-  3D models, `--out public/sprites` renders icons, and `tools/blender/tiles.py` makes the ground
-  and effect textures.
+## Scripts
 
-# React + TypeScript + Vite
+- `npm run dev` starts the game.
+- `npm run build` type-checks and builds for production.
+- `npm test` runs the unit tests and the weapon balance simulation.
+- `npm run typecheck`, `npm run lint`, `npm run format` / `npm run format:check`.
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+## Controls
 
-Currently, two official plugins are available:
+Move with WASD or the arrow keys, Esc pauses, M mutes, F3 shows the performance overlay
+(fps, slowest frame, draw calls, triangles).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Structure
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```
+src/
+  main.tsx          entry point
+  types.ts          every shared type and interface
+  app/              root component and input/pause wiring
+  config/           tuning constants
+  data/             classes, enemies, stages, upgrades tables
+  game/             store, world state, combat, systems, weapons, upgrades (+ tests)
+  platform/         audio, music, input, gamepad, quality, perf, preload
+  lib/              math, rng, motion presets, screen projection, asset urls
+  components/
+    scene/          react-three-fiber layers (models, ground, ambient, effects)
+    hud/            in-run overlays
+    screens/        menu, cards, settings
+    ui/             shared widgets
+  web3/             wagmi config (Monad Testnet), provider, contract ABI and address
+  styles/           CSS split by feature, imported from index.css
+smartcontract/      Foundry project: on-chain leaderboard contract, tests, deploy script
+tools/blender/      scripts that export the 3D models and sprites
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Art
+
+Models are loaded as GLB from `public/models`. The game animates limbs in its own vertex shader from
+part names such as `swing|p|82|0|-1|3`, and reads colors from vertices.
+
+- `tools/blender/sprites.py` builds the procedural models and sprites:
+  `blender -b -P tools/blender/sprites.py -- --glb public/models` exports models, `--out public/sprites`
+  renders icons. `tools/blender/tiles.py` makes the ground and effect textures.
+- `tools/blender/convert_kaykit.py` converts [KayKit](https://kaylousberg.itch.io) characters (CC0) into game
+  models: `blender -b -P tools/blender/convert_kaykit.py -- Knight.glb Rig_Medium_General.glb public/models/knight.glb 1.9`.
+  Used for `knight`, `wizard`, `archer`, `cultist`, `brute`, `runner`, `grunt`, `elite`, `ghoul` and `wraith`.
+  Do not run `sprites.py --glb` over these without `--only`, it would replace them.
+- `tools/blender/convert_prop.py` converts static KayKit and Quaternius models (props, gems, chests, creatures) the same
+  way: `blender -b -P tools/blender/convert_prop.py -- tree.gltf public/models/prop-meadow-tree.glb 2.35 [r,g,b] [turn]`.
+  Used for most `prop-*`, `gem-*`, `chest`, `crate`, `slime`, `bat`, `frog`, `whelp`, `boss-dragon` and `swarmer`.
+- `tools/blender/portrait.py` renders a hero portrait from a model into `public/sprites`.

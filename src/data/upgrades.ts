@@ -1,70 +1,19 @@
-export interface WeaponStats {
-  damage: number
-  cooldown: number
-  count: number
-  size: number
-  speed: number
-  duration: number
-  pierce: number
-  // Perks: how many times a shot bounces, how hard it steers, how wide it bursts, how many
-  // times a blast repeats, how many waves a slash sends out, how many extra strikes land
-  // around a target, and for how long a hit enemy is slowed
-  bounce: number
-  homing: number
-  splash: number
-  echo: number
-  wave: number
-  cluster: number
-  slow: number
-}
-
-export type StatKey =
-  | 'damage'
-  | 'cooldown'
-  | 'speed'
-  | 'magnet'
-  | 'maxHp'
-  | 'xpGain'
-  | 'area'
-  | 'armor'
-  | 'regen'
-  | 'shield'
-
-export type Behavior = 'projectile' | 'orbit' | 'aura' | 'pool' | 'strike' | 'melee' | 'chain' | 'plant'
-
-interface BaseDef {
-  name: string
-  icon: string
-  description: string
-}
-
-type CoreStats = Pick<WeaponStats, 'damage' | 'cooldown' | 'count' | 'size'>
-
-// Each upgrade adds its values on top of base, so max level is upgrades.length + 1
-// A note replaces the list of changes on the card, for upgrades that change how a weapon works
-export type Upgrade = Partial<WeaponStats> & { note?: string }
-
-export interface WeaponDef extends BaseDef {
-  kind: 'weapon'
-  behavior: Behavior
-  base: WeaponStats
-  upgrades: Upgrade[]
-  // The item that, held together with a maxed weapon, awakens it for one more level
-  evolve: string
-}
-
-// Every level adds perLevel to a player stat. Most stats are multipliers that start
-// at 1, shield is flat points that start at 0.
-export interface ItemDef extends BaseDef {
-  kind: 'item'
-  stat: StatKey
-  perLevel: number
-  maxLevel: number
-}
-
-export type UpgradeDef = WeaponDef | ItemDef
+import type { CoreStats, ItemDef, UpgradeDef, WeaponDef, WeaponStats } from '../types'
 
 const ITEM_MAX_LEVEL = 5
+
+const EXTRA_STATS: Omit<WeaponStats, keyof CoreStats> = {
+  speed: 0,
+  duration: 0,
+  pierce: 0,
+  bounce: 0,
+  homing: 0,
+  splash: 0,
+  echo: 0,
+  wave: 0,
+  cluster: 0,
+  slow: 0,
+}
 
 const weapon = (
   def: Omit<WeaponDef, 'kind' | 'base'> & {
@@ -73,7 +22,7 @@ const weapon = (
 ): WeaponDef => ({
   ...def,
   kind: 'weapon',
-  base: { speed: 0, duration: 0, pierce: 0, bounce: 0, homing: 0, splash: 0, echo: 0, wave: 0, cluster: 0, slow: 0, ...def.base },
+  base: { ...EXTRA_STATS, ...def.base },
 })
 
 const item = (def: Omit<ItemDef, 'kind' | 'maxLevel'>): ItemDef => ({
@@ -83,9 +32,8 @@ const item = (def: Omit<ItemDef, 'kind' | 'maxLevel'>): ItemDef => ({
 })
 
 export const UPGRADES: Record<string, UpgradeDef> = {
-  // ---------------------------------------------------------------- wizard
   pulse: weapon({
-    name: "Arcane Bolt",
+    name: 'Arcane Bolt',
     icon: 'icon-pulse',
     description: 'Fires a quick volley of bolts, one after another, at the nearest enemy.',
     behavior: 'projectile',
@@ -103,9 +51,10 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   orb: weapon({
-    name: "Rune Boulder",
+    name: 'Rune Boulder',
     icon: 'icon-orb',
-    description: 'Heaves a slow boulder at the toughest enemy in range. It shatters on impact and hurts the crowd around it.',
+    description:
+      'Heaves a slow boulder at the toughest enemy in range. It shatters on impact and hurts the crowd around it.',
     behavior: 'projectile',
     evolve: 'area',
     base: { damage: 5, cooldown: 1.6, count: 1, size: 0.35, speed: 7, splash: 1.3 },
@@ -121,7 +70,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   chain: weapon({
-    name: "Chain Lightning",
+    name: 'Chain Lightning',
     icon: 'icon-chain',
     description: 'Lightning leaps from enemy to enemy.',
     behavior: 'chain',
@@ -139,7 +88,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   frost: weapon({
-    name: "Frost Nova",
+    name: 'Frost Nova',
     icon: 'icon-frost',
     description: 'A ring of ice that hurts and slows everything around you.',
     behavior: 'aura',
@@ -157,7 +106,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   pool: weapon({
-    name: "Flame Pool",
+    name: 'Flame Pool',
     icon: 'icon-pool',
     description: 'Magic fire pools under enemies and burns them over time.',
     behavior: 'pool',
@@ -175,7 +124,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   meteor: weapon({
-    name: "Meteor",
+    name: 'Meteor',
     icon: 'icon-meteor',
     description: 'Calls meteors down on random enemies after a short delay.',
     behavior: 'strike',
@@ -192,9 +141,8 @@ export const UPGRADES: Record<string, UpgradeDef> = {
     ],
   }),
 
-  // ---------------------------------------------------------------- knight
   slash: weapon({
-    name: "Sword Slash",
+    name: 'Sword Slash',
     icon: 'icon-slash',
     description: 'Cuts a wide arc through enemies close to you.',
     behavior: 'melee',
@@ -212,7 +160,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   bash: weapon({
-    name: "Shield Bash",
+    name: 'Shield Bash',
     icon: 'icon-bash',
     description: 'Smashes the nearest enemies back and leaves them dazed, unable to move.',
     behavior: 'melee',
@@ -230,7 +178,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   blades: weapon({
-    name: "Whirling Swords",
+    name: 'Whirling Swords',
     icon: 'icon-blades',
     description: 'Swords orbit around you and cut anything close.',
     behavior: 'orbit',
@@ -248,7 +196,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   wave: weapon({
-    name: "Earthsplitter",
+    name: 'Earthsplitter',
     icon: 'icon-wave',
     description: 'Slams the sword into the ground and blasts everything around you.',
     behavior: 'aura',
@@ -266,9 +214,10 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   swordthrow: weapon({
-    name: "Thrown Sword",
+    name: 'Thrown Sword',
     icon: 'icon-throw',
-    description: 'Hurls a spinning sword that cuts through enemies, then flies back to you and cuts them again.',
+    description:
+      'Hurls a spinning sword that cuts through enemies, then flies back to you and cuts them again.',
     behavior: 'projectile',
     evolve: 'boots',
     base: { damage: 4, cooldown: 1.3, count: 1, size: 0.35, speed: 15, pierce: 3 },
@@ -284,7 +233,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   banner: weapon({
-    name: "War Banner",
+    name: 'War Banner',
     icon: 'icon-banner',
     description: 'Plants a banner that burns enemies standing near it.',
     behavior: 'plant',
@@ -301,11 +250,11 @@ export const UPGRADES: Record<string, UpgradeDef> = {
     ],
   }),
 
-  // ---------------------------------------------------------------- archer
   arrow: weapon({
-    name: "Arrow Shot",
+    name: 'Arrow Shot',
     icon: 'icon-arrow',
-    description: 'Looses a fast arrow at the nearest enemy. The farther it flies, the harder it hits.',
+    description:
+      'Looses a fast arrow at the nearest enemy. The farther it flies, the harder it hits.',
     behavior: 'projectile',
     evolve: 'boots',
     base: { damage: 2.2, cooldown: 0.55, count: 1, size: 0.2, speed: 22, pierce: 0 },
@@ -321,7 +270,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   ricochet: weapon({
-    name: "Ricochet Arrow",
+    name: 'Ricochet Arrow',
     icon: 'icon-ricochet',
     description: 'Aims at a random enemy in range, then bounces from enemy to enemy.',
     behavior: 'projectile',
@@ -339,7 +288,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   barrage: weapon({
-    name: "Arrow Barrage",
+    name: 'Arrow Barrage',
     icon: 'icon-barrage',
     description: 'A close range shotgun fan of arrows. Deadly up close, short lived at range.',
     behavior: 'projectile',
@@ -357,7 +306,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   poison: weapon({
-    name: "Poison Cloud",
+    name: 'Poison Cloud',
     icon: 'icon-poison',
     description: 'A cloud of poison settles on the thickest crowd and hurts over time.',
     behavior: 'pool',
@@ -375,7 +324,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   trap: weapon({
-    name: "Spike Trap",
+    name: 'Spike Trap',
     icon: 'icon-trap',
     description: 'Lays spikes behind you that cut anyone who runs over them.',
     behavior: 'plant',
@@ -393,7 +342,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   rain: weapon({
-    name: "Arrow Rain",
+    name: 'Arrow Rain',
     icon: 'icon-rain',
     description: 'Arrows fall on random enemies after a short delay.',
     behavior: 'strike',
@@ -419,7 +368,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   haste: item({
-    name: "Hourglass",
+    name: 'Hourglass',
     icon: 'icon-haste',
     description: 'Weapons fire more often.',
     stat: 'cooldown',
@@ -427,7 +376,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   area: item({
-    name: "Wide Lens",
+    name: 'Wide Lens',
     icon: 'icon-area',
     description: 'Bigger weapon area, blades reach further.',
     stat: 'area',
@@ -435,7 +384,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   boots: item({
-    name: "Swift Boots",
+    name: 'Swift Boots',
     icon: 'icon-boots',
     description: 'Move faster.',
     stat: 'speed',
@@ -443,7 +392,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   magnet: item({
-    name: "Loadstone",
+    name: 'Loadstone',
     icon: 'icon-magnet',
     description: 'Pulls gems from further away.',
     stat: 'magnet',
@@ -451,7 +400,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   heart: item({
-    name: "Heart of Oak",
+    name: 'Heart of Oak',
     icon: 'icon-heart',
     description: 'More max HP, healed on pickup.',
     stat: 'maxHp',
@@ -459,7 +408,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   armor: item({
-    name: "Iron Plate",
+    name: 'Iron Plate',
     icon: 'icon-armor',
     description: 'Take less damage.',
     stat: 'armor',
@@ -467,7 +416,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   herb: item({
-    name: "Healing Herb",
+    name: 'Healing Herb',
     icon: 'icon-herb',
     description: 'Recover HP faster.',
     stat: 'regen',
@@ -475,7 +424,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   aegis: item({
-    name: "Aegis",
+    name: 'Aegis',
     icon: 'icon-aegis',
     description: 'A blue shield soaks damage first and recharges when you stay unhit.',
     stat: 'shield',
@@ -483,7 +432,7 @@ export const UPGRADES: Record<string, UpgradeDef> = {
   }),
 
   wisdom: item({
-    name: "Old Tome",
+    name: 'Old Tome',
     icon: 'icon-wisdom',
     description: 'Gain more XP from gems.',
     stat: 'xpGain',

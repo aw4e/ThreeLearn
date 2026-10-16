@@ -1,0 +1,71 @@
+.build-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2rem;
+  text-align: left;
+}
+
+.build-grid ul,
+.damage-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0;
+  list-style: none;
+}
+
+.build-grid li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.build-grid li small {
+  display: block;
+  opacity: 0.75;
+}
+
+.build-grid .icon {
+  font-size: 1.4rem;
+}
+
+.build dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.2rem 1.2rem;
+}
+
+.build dl div {
+  display: contents;
+}
+
+.build dd {
+  text-align: right;
+  color: var(--gold-hi);
+}
+
+.damage-rows li {
+  display: grid;
+  grid-template-columns: 1.6rem 9rem 12rem 7rem;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: left;
+}
+
+.damage-rows .icon {
+  font-size: 1.2rem;
+}
+
+.damage-bar {
+  height: 0.6rem;
+  overflow: hidden;
+  background: #00000080;
+  border-radius: 3px;
+}
+
+.damage-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold-dim), var(--gold-hi));
+}

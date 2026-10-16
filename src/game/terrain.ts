@@ -1,15 +1,4 @@
-import type { Body } from './utils'
-
-// Every cell of a layer may hold one decoration, placed by hashing the cell
-// coordinates. The same cell always gives the same result, so terrain is
-// endless and stays put without storing anything.
-export interface TerrainLayer {
-  cell: number
-  chance: number
-  minRadius: number
-  maxRadius: number
-  seed: number
-}
+import type { Body, TerrainLayer } from '../types'
 
 export const PROPS: TerrainLayer = {
   cell: 7,
@@ -21,7 +10,6 @@ export const PROPS: TerrainLayer = {
 
 const VIEW_REACH = 35
 
-// How much of a prop's size blocks movement, which is its trunk or base and not its crown
 const SOLID: Record<string, number> = {
   'prop-meadow-tree': 0.25,
   'prop-meadow-fence': 0.45,
@@ -53,7 +41,6 @@ const SOLID: Record<string, number> = {
   'prop-keep-brazier': 0.3,
 }
 
-// The circles around the player that bodies cannot walk into
 export function obstacles(palette: string[], center: Body) {
   return scatter(PROPS, palette, center).map((prop) => ({
     x: prop.x,
@@ -62,16 +49,12 @@ export function obstacles(palette: string[], center: Body) {
   }))
 }
 
-// Integer hash mapped to [0, 1)
 function hash(x: number, z: number, seed: number) {
   let h = Math.imul(x, 374761393) ^ Math.imul(z, 668265263) ^ Math.imul(seed, 1442695041)
   h = Math.imul(h ^ (h >>> 13), 1274126177)
   return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32
 }
 
-// What scatter last built for each layer and palette. The result only changes when the player
-// crosses into another cell, so every other frame reuses it instead of hashing and allocating
-// every prop in view again.
 const scattered = new WeakMap<TerrainLayer, WeakMap<string[], { key: string; bodies: Body[] }>>()
 
 export function scatter(layer: TerrainLayer, palette: string[], center: Body) {
@@ -81,9 +64,13 @@ export function scatter(layer: TerrainLayer, palette: string[], center: Body) {
 
   const key = `${first(center.x)},${last(center.x)},${first(center.z)},${last(center.z)}`
   let byPalette = scattered.get(layer)
-  if (!byPalette) scattered.set(layer, (byPalette = new WeakMap()))
+  if (!byPalette) {
+    scattered.set(layer, (byPalette = new WeakMap()))
+  }
   const kept = byPalette.get(palette)
-  if (kept?.key === key) return kept.bodies
+  if (kept?.key === key) {
+    return kept.bodies
+  }
 
   const bodies: Body[] = []
   byPalette.set(palette, { key, bodies })
@@ -91,7 +78,9 @@ export function scatter(layer: TerrainLayer, palette: string[], center: Body) {
   for (let cx = first(center.x); cx <= last(center.x); cx++) {
     for (let cz = first(center.z); cz <= last(center.z); cz++) {
       const roll = (n: number) => hash(cx, cz, seed * 10 + n)
-      if (roll(0) > chance) continue
+      if (roll(0) > chance) {
+        continue
+      }
 
       bodies.push({
         x: (cx + roll(1)) * cell,

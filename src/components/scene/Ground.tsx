@@ -1,17 +1,17 @@
 import { useFrame, useLoader } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
-import { Color, RepeatWrapping, SRGBColorSpace, TextureLoader } from 'three'
+import { Color, RepeatWrapping, TextureLoader } from 'three'
 import type { Mesh, ShaderMaterial } from 'three'
-import { STAGES } from '../data/stages'
-import { FOG, TRANSITION } from '../game/config'
-import { useGame } from '../game/store'
-import { drawX, drawZ, world } from '../game/world'
+import { STAGES } from '../../data/stages'
+import { FOG, TRANSITION } from '../../config/game'
+import { useGame } from '../../game/store'
+import { drawX, drawZ, world } from '../../game/world'
+import { cloneSrgbTexture, glsl, spriteUrl } from './shared'
 
-// How many world units one texture tile covers, and how far the plane reaches
 const TILE = 14
 const REACH = 400
 
-const VERTEX = [
+const VERTEX = glsl(
   'varying vec2 vWorld;',
   'varying vec3 vView;',
   'void main() {',
@@ -20,11 +20,9 @@ const VERTEX = [
   '  vView = (viewMatrix * world).xyz;',
   '  gl_Position = projectionMatrix * viewMatrix * world;',
   '}',
-].join(String.fromCharCode(10))
+)
 
-// The new ground is seen inside the circle of the wave and the old ground outside it, with a
-// bright rim where they meet
-const FRAGMENT = [
+const FRAGMENT = glsl(
   'uniform sampler2D uOld;',
   'uniform sampler2D uNew;',
   'uniform vec2 uCenter;',
@@ -55,23 +53,19 @@ const FRAGMENT = [
   '  #include <tonemapping_fragment>',
   '  #include <colorspace_fragment>',
   '}',
-].join(String.fromCharCode(10))
+)
 
-// One big plane that follows the player and draws the ground from where it is in the world,
-// so the ground looks fixed and never ends. A stage change spreads as a wave over it.
 export function Ground() {
   const loaded = useLoader(
     TextureLoader,
-    STAGES.map((stage) => `${import.meta.env.BASE_URL}sprites/${stage.ground}.png`),
+    STAGES.map((stage) => spriteUrl(stage.ground)),
   )
   const textures = useMemo(
     () =>
       loaded.map((source) => {
-        const copy = source.clone()
-        copy.colorSpace = SRGBColorSpace
+        const copy = cloneSrgbTexture(source)
         copy.wrapS = copy.wrapT = RepeatWrapping
         copy.anisotropy = 8
-        copy.needsUpdate = true
         return copy
       }),
     [loaded],
@@ -94,7 +88,9 @@ export function Ground() {
   )
 
   useFrame(({ scene }) => {
-    if (scene.fog) material.current.uniforms.uFogColor.value.copy(scene.fog.color)
+    if (scene.fog) {
+      material.current.uniforms.uFogColor.value.copy(scene.fog.color)
+    }
     mesh.current.position.set(drawX(world.player), 0, drawZ(world.player))
     const { uniforms: live } = material.current
     const t = world.transition
@@ -107,7 +103,12 @@ export function Ground() {
   return (
     <mesh ref={mesh} rotation-x={-Math.PI / 2} frustumCulled={false}>
       <planeGeometry args={[REACH, REACH]} />
-      <shaderMaterial ref={material} uniforms={uniforms} vertexShader={VERTEX} fragmentShader={FRAGMENT} />
+      <shaderMaterial
+        ref={material}
+        uniforms={uniforms}
+        vertexShader={VERTEX}
+        fragmentShader={FRAGMENT}
+      />
     </mesh>
   )
 }

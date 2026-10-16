@@ -2,23 +2,21 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { AdditiveBlending, Color, Object3D } from 'three'
 import type { InstancedMesh } from 'three'
-import { useGame } from '../game/store'
-import { world } from '../game/world'
+import { useGame } from '../../game/store'
+import { world } from '../../game/world'
 
 const MAX_SEGMENTS = 400
-// How many bends a bolt has between two points, and how far they stray
+
 const BENDS = 4
 const JITTER = 0.35
 const HEIGHT = 0.9
 const dummy = new Object3D()
 const tint = new Color()
 
-// Lightning: every beam is drawn as a crooked chain of thin glowing bars that crackle each frame
 export function BeamLayer() {
   const mesh = useRef<InstancedMesh>(null!)
 
   useFrame(() => {
-    // Reduced effects: a steady line instead of a crackling one
     const calm = useGame.getState().reduceEffects
     let count = 0
     for (const beam of world.beams) {
@@ -30,11 +28,13 @@ export function BeamLayer() {
         let pz = a.z
         for (let k = 1; k <= BENDS; k++) {
           const t = k / BENDS
-          // The last bend sits exactly on the target, the others wander
+
           const wander = k === BENDS || calm ? 0 : JITTER
           const nx = a.x + (b.x - a.x) * t + (Math.random() - 0.5) * wander * 2
           const nz = a.z + (b.z - a.z) * t + (Math.random() - 0.5) * wander * 2
-          if (count >= MAX_SEGMENTS) break
+          if (count >= MAX_SEGMENTS) {
+            break
+          }
           const dx = nx - px
           const dz = nz - pz
           dummy.position.set((px + nx) / 2, HEIGHT, (pz + nz) / 2)
@@ -50,7 +50,9 @@ export function BeamLayer() {
       }
     }
     mesh.current.count = count
-    if (!count) return
+    if (!count) {
+      return
+    }
     mesh.current.instanceMatrix.needsUpdate = true
     mesh.current.instanceColor!.needsUpdate = true
   })
@@ -58,7 +60,12 @@ export function BeamLayer() {
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, MAX_SEGMENTS]} frustumCulled={false}>
       <boxGeometry args={[1, 1, 1]} />
-      <meshBasicMaterial blending={AdditiveBlending} transparent depthWrite={false} toneMapped={false} />
+      <meshBasicMaterial
+        blending={AdditiveBlending}
+        transparent
+        depthWrite={false}
+        toneMapped={false}
+      />
     </instancedMesh>
   )
 }

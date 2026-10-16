@@ -1,60 +1,48 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { motion } from 'framer-motion'
-import { CLASSES } from '../data/classes'
-import { STAGES } from '../data/stages'
-import { xpToNext } from '../game/config'
-import { isTouch } from '../game/input'
-import { useGame } from '../game/store'
-import { maxHpOf, maxShieldOf, owned, slotInfo } from '../game/upgrades'
-import { formatTime } from '../game/utils'
-import { Icon } from './Icon'
+import { CLASSES } from '../../data/classes'
+import { STAGES } from '../../data/stages'
+import { xpToNext } from '../../config/game'
+import { isTouch } from '../../platform/input'
+import { useGame } from '../../game/store'
+import { maxHpOf, maxShieldOf, owned, slotInfo } from '../../game/upgrades'
+import { formatTime } from '../../lib/math'
+import { Icon } from '../ui/Icon'
+import { spriteUrl } from '../../lib/sprite'
+import type { BarProps, BarVariant, SlotsProps } from '../../types'
 
 const FROM_LEFT = { originX: 0 }
 
-// A shield value paints a blue layer over the fill, as wide as the shield is big
-function Bar({
-  value,
-  variant,
-  shield,
-}: {
-  value: number
-  variant: 'hp' | 'xp' | 'boss'
-  shield?: number
-}) {
-  const label = { hp: 'Health', xp: 'Experience', boss: 'Boss health' }[variant]
+const BAR_LABELS: Record<BarVariant, string> = {
+  hp: 'Health',
+  xp: 'Experience',
+  boss: 'Boss health',
+}
+
+function Bar({ value, variant, shield }: BarProps) {
   return (
     <div
       className="bar"
       role="progressbar"
-      aria-label={label}
+      aria-label={BAR_LABELS[variant]}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(Math.max(0, Math.min(1, value)) * 100)}
     >
-      <motion.div
-        className={`bar-fill ${variant}`}
-        style={FROM_LEFT}
-        animate={{ scaleX: value }}
-      />
+      <motion.div className={`bar-fill ${variant}`} style={FROM_LEFT} animate={{ scaleX: value }} />
       {shield !== undefined && (
-        <motion.div
-          className="bar-fill shield"
-          style={FROM_LEFT}
-          animate={{ scaleX: shield }}
-        />
+        <motion.div className="bar-fill shield" style={FROM_LEFT} animate={{ scaleX: shield }} />
       )}
     </div>
   )
 }
 
-// Every piece below subscribes to just what it shows. Health changes every frame while
-// regenerating, and that should not redraw the timer, the slots and everything else.
 function Portrait() {
   const model = CLASSES[useGame((s) => s.classId)].model
   return (
     <div className="portrait-frame">
-      <img src={`${import.meta.env.BASE_URL}sprites/portrait-${model}.png`} alt="" draggable={false} />
+      <img src={spriteUrl(`portrait-${model}`)} alt="" draggable={false} />
     </div>
   )
 }
@@ -66,7 +54,7 @@ function HealthBar() {
   const max = maxHpOf(levels)
 
   return (
-    <div className="bar-row hp-row">
+    <div className="hp-row">
       <span className="bar-tag">HP</span>
       <div className="bar-wrap">
         <Bar
@@ -101,14 +89,19 @@ function LevelTag() {
   )
 }
 
-function Slots({ kind }: { kind: 'weapon' | 'item' }) {
+function Slots({ kind }: SlotsProps) {
   const levels = useGame((s) => s.levels)
   return (
     <div className="slots">
       {owned(levels, kind).map(({ id, def, level }) => {
         const info = slotInfo(def, level, levels)
         return (
-          <div key={id} className="slot" tabIndex={0} aria-label={`${info.name}, ${info.level}. ${info.description}`}>
+          <div
+            key={id}
+            className="slot"
+            tabIndex={0}
+            aria-label={`${info.name}, ${info.level}. ${info.description}`}
+          >
             <Icon icon={def.icon} />
             <small>LV {level}</small>
             <div className="tip" role="tooltip">
@@ -135,7 +128,8 @@ function Corner() {
   const muted = useGame((s) => s.muted)
   return (
     <span className="kills">
-      <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span> <span aria-hidden="true">💀</span> {kills}
+      <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span> <span aria-hidden="true">💀</span>{' '}
+      {kills}
     </span>
   )
 }
@@ -156,7 +150,9 @@ function Clock() {
 function BossBar() {
   const boss = useGame((s) => s.boss)
   const stage = useGame((s) => s.stage)
-  if (boss === null) return null
+  if (boss === null) {
+    return null
+  }
 
   return (
     <div className="boss-hud">
@@ -167,7 +163,6 @@ function BossBar() {
   )
 }
 
-// Red edge flash when health drops, at most five times a second
 function HurtFlash() {
   const hp = useGame((s) => s.hp + s.shield)
   const calm = useGame((s) => s.reduceEffects)
@@ -183,7 +178,9 @@ function HurtFlash() {
     last.current.hp = hp
   }, [hp])
 
-  if (!pulse || calm) return null
+  if (!pulse || calm) {
+    return null
+  }
   return (
     <motion.div
       key={pulse}
@@ -198,7 +195,9 @@ function HurtFlash() {
 function PauseButton() {
   const playing = useGame((s) => s.status === 'playing')
   const togglePause = useGame((s) => s.togglePause)
-  if (!isTouch || !playing) return null
+  if (!isTouch || !playing) {
+    return null
+  }
 
   return (
     <button className="pause-btn" onClick={togglePause}>
@@ -210,7 +209,9 @@ function PauseButton() {
 export function Hud() {
   const inMenu = useGame((s) => s.status === 'menu')
   const scale = useGame((s) => s.hudScale)
-  if (inMenu) return null
+  if (inMenu) {
+    return null
+  }
 
   return (
     <div className="hud" style={{ '--hud-scale': scale } as CSSProperties}>

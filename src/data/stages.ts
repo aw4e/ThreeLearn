@@ -1,32 +1,5 @@
-// How a wave puts its enemies on the field:
-// scatter - one enemy at a random angle
-// swarm   - count enemies bunched around one spot
-// ring    - count enemies spread evenly all around the player
-// line    - count enemies in a row marching straight across the field
-export type Pattern = 'scatter' | 'swarm' | 'ring' | 'line'
+import type { StageDef } from '../types'
 
-// A wave fires every interval seconds once the stage has run for from seconds
-export interface Wave {
-  from: number
-  enemy: string
-  interval: number
-  pattern?: Pattern
-  count?: number
-}
-
-export interface StageDef {
-  name: string
-  icon: string
-  background: string
-  // Ground texture and scenery sprites, file names in public/sprites
-  ground: string
-  props: string[]
-  hpScale: number
-  waves: Wave[]
-}
-
-// A stage only ends when its boss dies, so the boss wave fires once. The last
-// stage has no next one, so its boss keeps coming back.
 const ONCE = 9999
 const BOSS_REPEAT = 90
 

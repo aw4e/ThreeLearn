@@ -11,7 +11,11 @@ export default defineConfig({
         advancedChunks: {
           groups: [
             { name: 'three', test: /node_modules[/](three|@react-three)[/]/ },
-            { name: 'vendor', test: /node_modules[/](react|react-dom|framer-motion|zustand|scheduler)[/]/ },
+            { name: 'web3', test: /node_modules[/](wagmi|viem|@wagmi|@tanstack|abitype|ox)[/]/ },
+            {
+              name: 'vendor',
+              test: /node_modules[/](react|react-dom|framer-motion|zustand|scheduler)[/]/,
+            },
           ],
         },
       },

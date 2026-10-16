@@ -1,19 +1,16 @@
-import type { Keys } from './config'
 import { padAxis } from './gamepad'
-import { useGame } from './store'
+import { useGame } from '../game/store'
+import type { AxisPair, Keys } from '../types'
 
-type Direction = [number, number]
-
-const ARROWS: Record<string, Direction> = {
+const ARROWS: Record<string, AxisPair> = {
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
 }
 
-// The movement table is rebuilt only when the player changes a key
 let builtFrom: Keys | null = null
-let directions: Record<string, Direction> = ARROWS
+let directions: Record<string, AxisPair> = ARROWS
 
 function directionsFor(keys: Keys) {
   if (keys !== builtFrom) {
@@ -33,7 +30,6 @@ const pressed = new Set<string>()
 
 export const isTouch = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0
 
-// The on-screen stick, already scaled to a length of at most 1 with a dead zone applied
 const stick = { x: 0, z: 0 }
 
 export function setStick(x: number, z: number) {
@@ -44,7 +40,6 @@ export function setStick(x: number, z: number) {
 const onKeyDown = (event: KeyboardEvent) => pressed.add(event.code)
 const onKeyUp = (event: KeyboardEvent) => pressed.delete(event.code)
 
-// Key releases are missed while the window is unfocused, so forget every held key
 const releaseAll = () => pressed.clear()
 
 export function bindInput() {
@@ -60,11 +55,14 @@ export function bindInput() {
   }
 }
 
-// Unit-length movement direction so diagonals are not faster
 export function readAxis() {
-  if (stick.x || stick.z) return { x: stick.x, z: stick.z }
+  if (stick.x || stick.z) {
+    return { x: stick.x, z: stick.z }
+  }
   const pad = padAxis()
-  if (pad.x || pad.z) return { x: pad.x, z: pad.z }
+  if (pad.x || pad.z) {
+    return { x: pad.x, z: pad.z }
+  }
 
   const table = directionsFor(useGame.getState().keys)
   let x = 0

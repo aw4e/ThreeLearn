@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
-import { perf } from '../game/perf'
+import { perf } from '../../platform/perf'
 
-// F3 shows frame rate, slowest frame, draw calls and triangles. It is for measuring on a real
-// device: play a busy moment, then read the numbers.
 export function PerfOverlay() {
   const [shown, setShown] = useState(false)
   const [text, setText] = useState('')
@@ -19,7 +17,9 @@ export function PerfOverlay() {
   }, [])
 
   useEffect(() => {
-    if (!shown) return
+    if (!shown) {
+      return
+    }
     const timer = window.setInterval(() => {
       const worst = perf.windowWorst
       perf.windowWorst = 0
@@ -34,7 +34,9 @@ export function PerfOverlay() {
     return () => window.clearInterval(timer)
   }, [shown])
 
-  if (!shown) return null
+  if (!shown) {
+    return null
+  }
   return (
     <pre className="perf" aria-hidden="true">
       {text}

@@ -1,30 +1,18 @@
 import { UPGRADES } from '../data/upgrades'
+import { CLASSES, DEFAULT_CLASS } from '../data/classes'
+import { CRATE, MYSTERY_CHANCE, PLAYER, SLOTS } from '../config/game'
+import { random } from '../lib/rng'
+import { shuffle } from '../lib/math'
 import type {
+  Card,
+  DefOf,
+  Levels,
+  SlotInfo,
   StatKey,
   UpgradeDef,
   WeaponDef,
   WeaponStats,
-} from '../data/upgrades'
-import { CLASSES, DEFAULT_CLASS } from '../data/classes'
-import { CRATE, MYSTERY_CHANCE, PLAYER, SLOTS } from './config'
-import { random } from './rng'
-import { shuffle } from './utils'
-
-export type Levels = Record<string, number>
-
-export interface Card {
-  id: string
-  kind: UpgradeDef['kind'] | 'heal' | 'random'
-  name: string
-  icon: string
-  level: number
-  description: string
-  // What this pick changes in numbers, like Damage 5.0 → 6.5, and what it pairs with
-  changes?: string[]
-  synergy?: string
-}
-
-type DefOf<K extends UpgradeDef['kind']> = Extract<UpgradeDef, { kind: K }>
+} from '../types'
 
 const LABEL: Record<string, string> = {
   damage: 'Damage',
@@ -50,7 +38,6 @@ const LABEL: Record<string, string> = {
   slow: 'Slow (s)',
 }
 
-// A weapon has its base level, one level per upgrade and a last level that awakens it
 const maxLevel = (def: UpgradeDef) =>
   def.kind === 'weapon' ? def.upgrades.length + 2 : def.maxLevel
 
@@ -60,8 +47,7 @@ export function owned<K extends UpgradeDef['kind']>(levels: Levels, kind: K) {
   return Object.entries(levels)
     .map(([id, level]) => ({ id, level, def: UPGRADES[id] }))
     .filter(
-      (entry): entry is { id: string; level: number; def: DefOf<K> } =>
-        entry.def.kind === kind,
+      (entry): entry is { id: string; level: number; def: DefOf<K> } => entry.def.kind === kind,
     )
 }
 
@@ -72,7 +58,7 @@ export function weaponStats(def: WeaponDef, level: number): WeaponStats {
       stats[key] += upgrade[key] ?? 0
     }
   }
-  // Awakened: hits harder, reaches further, comes faster and sends one more
+
   if (isAwakened(def, level)) {
     stats.damage *= 1.6
     stats.size *= 1.25
@@ -82,36 +68,36 @@ export function weaponStats(def: WeaponDef, level: number): WeaponStats {
   return stats
 }
 
-// The hero of the current run, whose traits count in every stat. Kept here, since stats are read from
-// everywhere and the store is what picks the hero.
 let hero = DEFAULT_CLASS
 export const setHero = (classId: string) => {
   hero = classId
 }
 
-// Every stat is a multiplier that starts at 1 and grows with owned items
+const BASE_PLAYER_STATS: Record<StatKey, number> = {
+  damage: 1,
+  cooldown: 1,
+  speed: 1,
+  magnet: 1,
+  maxHp: 1,
+  xpGain: 1,
+  area: 1,
+  armor: 1,
+  regen: 1,
+  shield: 0,
+}
+
 export function playerStats(levels: Levels) {
-  const stats: Record<StatKey, number> = {
-    damage: 1,
-    cooldown: 1,
-    speed: 1,
-    magnet: 1,
-    maxHp: 1,
-    xpGain: 1,
-    area: 1,
-    armor: 1,
-    regen: 1,
-    shield: 0,
+  const stats = { ...BASE_PLAYER_STATS }
+  for (const [stat, value] of Object.entries(CLASSES[hero].traits)) {
+    stats[stat as StatKey] += value
   }
-  for (const [stat, value] of Object.entries(CLASSES[hero].traits)) stats[stat as StatKey] += value
   for (const { def, level } of owned(levels, 'item')) {
     stats[def.stat] += def.perLevel * level
   }
   return stats
 }
 
-export const maxHpOf = (levels: Levels) =>
-  PLAYER.maxHp * playerStats(levels).maxHp
+export const maxHpOf = (levels: Levels) => PLAYER.maxHp * playerStats(levels).maxHp
 
 export const maxShieldOf = (levels: Levels) => playerStats(levels).shield
 
@@ -122,32 +108,24 @@ function formatChange(key: string, value: number, asPercent: boolean) {
 }
 
 function describe(def: UpgradeDef, level: number) {
-  if (level === 1) return def.description
+  if (level === 1) {
+    return def.description
+  }
   if (def.kind === 'weapon' && isAwakened(def, level)) {
     return `Awakened: +60% damage, +25% reach, 15% faster, one more. Needs ${UPGRADES[def.evolve].name}.`
   }
 
   const upgrade = def.kind === 'weapon' ? def.upgrades[level - 2] : undefined
-  if (upgrade?.note) return upgrade.note
+  if (upgrade?.note) {
+    return upgrade.note
+  }
 
   const changes =
     def.kind === 'weapon' ? (upgrade as Record<string, number>) : { [def.stat]: def.perLevel }
 
   return Object.entries(changes)
-    .map(([key, value]) =>
-      formatChange(key, value, def.kind === 'item' && def.stat !== 'shield'),
-    )
+    .map(([key, value]) => formatChange(key, value, def.kind === 'item' && def.stat !== 'shield'))
     .join(', ')
-}
-
-export interface SlotInfo {
-  name: string
-  level: string
-  description: string
-  // Current numbers, perks already earned, and what the next level brings
-  lines: string[]
-  perks: string[]
-  next?: string
 }
 
 const NUMBERS: [keyof WeaponStats, string, (v: number) => string][] = [
@@ -160,7 +138,6 @@ const NUMBERS: [keyof WeaponStats, string, (v: number) => string][] = [
   ['slow', 'Slow', (v) => `${v.toFixed(1)}s`],
 ]
 
-// What the hover card of an owned skill shows
 export function slotInfo(def: UpgradeDef, level: number, levels: Levels): SlotInfo {
   if (def.kind === 'item') {
     const total = def.perLevel * level
@@ -177,10 +154,12 @@ export function slotInfo(def: UpgradeDef, level: number, levels: Levels): SlotIn
 
   const bonus = playerStats(levels)
   const stats = weaponStats(def, level)
-  const lines = NUMBERS.filter(([key]) => stats[key] > 0 || key === 'damage').map(([key, label, show]) => {
-    const value = key === 'damage' ? stats.damage * bonus.damage : key === 'cooldown' ? stats.cooldown * bonus.cooldown : stats[key]
-    return `${label} ${show(value)}`
-  })
+  const lines = NUMBERS.filter(([key]) => stats[key] > 0 || key === 'damage').map(
+    ([key, label, show]) => {
+      const value = key === 'damage' || key === 'cooldown' ? stats[key] * bonus[key] : stats[key]
+      return `${label} ${show(value)}`
+    },
+  )
   const perks = def.upgrades.slice(0, level - 1).flatMap((u) => (u.note ? [u.note] : []))
   const top = maxLevel(def)
   return {
@@ -193,12 +172,16 @@ export function slotInfo(def: UpgradeDef, level: number, levels: Levels): SlotIn
   }
 }
 
-// Numbers that differ between two levels, as 'Damage 5.0 → 6.5'
 function changesOf(def: UpgradeDef, level: number, levels: Levels) {
-  if (level < 2) return []
+  if (level < 2) {
+    return []
+  }
   const before = slotInfo(def, level - 1, levels).lines
   const after = slotInfo(def, level, levels).lines
-  const split = (line: string) => [line.slice(0, line.lastIndexOf(' ')), line.slice(line.lastIndexOf(' ') + 1)]
+  const split = (line: string) => [
+    line.slice(0, line.lastIndexOf(' ')),
+    line.slice(line.lastIndexOf(' ') + 1),
+  ]
   const old = new Map(before.map(split).map(([name, value]) => [name, value]))
   return after
     .map(split)
@@ -206,7 +189,6 @@ function changesOf(def: UpgradeDef, level: number, levels: Levels) {
     .map(([name, value]) => `${name} ${old.get(name)} → ${value}`)
 }
 
-// Weapons wake with a paired item, so a card says which one it works with
 function synergyOf(id: string, def: UpgradeDef, levels: Levels) {
   if (def.kind === 'weapon') {
     const partner = UPGRADES[def.evolve]
@@ -216,18 +198,19 @@ function synergyOf(id: string, def: UpgradeDef, levels: Levels) {
   return wakes.length ? `Awakens ${wakes.map((w) => w.def.name).join(', ')}` : undefined
 }
 
-// Upgrades that can still be offered: owned and not maxed, or new with a free slot
 function canOffer(id: string, def: UpgradeDef, levels: Levels, classId: string) {
-  // A hero is only ever offered its own weapons
-  if (def.kind === 'weapon' && !CLASSES[classId].weapons.includes(id)) return false
+  if (def.kind === 'weapon' && !CLASSES[classId].weapons.includes(id)) {
+    return false
+  }
   const level = levels[id] ?? 0
-  // Awakening needs the paired item, held at any level
-  if (def.kind === 'weapon' && level === def.upgrades.length + 1 && !levels[def.evolve]) return false
+
+  if (def.kind === 'weapon' && level === def.upgrades.length + 1 && !levels[def.evolve]) {
+    return false
+  }
   const hasSlot = owned(levels, def.kind).length < SLOTS[def.kind]
   return level < maxLevel(def) && (level > 0 || hasSlot)
 }
 
-// A card that restores health instead of upgrading anything
 export const HEAL_CARD: Card = {
   id: 'heal',
   kind: 'heal',
@@ -237,7 +220,6 @@ export const HEAL_CARD: Card = {
   description: `Restore ${CRATE.healAmount * 100}% of max HP`,
 }
 
-// Picking it levels up one random upgrade that is still on offer
 export const RANDOM_CARD: Card = {
   id: 'random',
   kind: 'random',
@@ -247,16 +229,15 @@ export const RANDOM_CARD: Card = {
   description: 'Upgrade one random skill',
 }
 
-// Sometimes swaps the last upgrade card for the mystery one
 export function withMystery(cards: Card[]) {
-  if (cards.length < 2 || random() >= MYSTERY_CHANCE) return cards
+  if (cards.length < 2 || random() >= MYSTERY_CHANCE) {
+    return cards
+  }
   return [...cards.slice(0, -1), RANDOM_CARD]
 }
 
 export function rollCards(levels: Levels, count: number, classId: string): Card[] {
-  const pool = Object.entries(UPGRADES).filter(([id, def]) =>
-    canOffer(id, def, levels, classId),
-  )
+  const pool = Object.entries(UPGRADES).filter(([id, def]) => canOffer(id, def, levels, classId))
 
   return shuffle(pool)
     .slice(0, count)

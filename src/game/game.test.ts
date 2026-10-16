@@ -1,21 +1,27 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { CLASSES } from '../data/classes'
 import { UPGRADES } from '../data/upgrades'
-import type { WeaponDef } from '../data/upgrades'
-import { seedRandom } from './rng'
+import { seedRandom } from '../lib/rng'
 import { owned, playerStats, rollCards, setHero, weaponStats } from './upgrades'
+import type { WeaponDef } from '../types'
 
-const weapons = Object.entries(UPGRADES).filter((entry): entry is [string, WeaponDef] => entry[1].kind === 'weapon')
+const weapons = Object.entries(UPGRADES).filter(
+  (entry): entry is [string, WeaponDef] => entry[1].kind === 'weapon',
+)
 
 describe('weapon data', () => {
   it('pairs every weapon with an item that exists', () => {
-    for (const [, def] of weapons) expect(UPGRADES[def.evolve]?.kind).toBe('item')
+    for (const [, def] of weapons) {
+      expect(UPGRADES[def.evolve]?.kind).toBe('item')
+    }
   })
 
   it('only lets heroes use weapons that exist, and starts them with one of their own', () => {
     for (const hero of Object.values(CLASSES)) {
       expect(hero.weapons).toContain(hero.start)
-      for (const id of hero.weapons) expect(UPGRADES[id]?.kind).toBe('weapon')
+      for (const id of hero.weapons) {
+        expect(UPGRADES[id]?.kind).toBe('weapon')
+      }
     }
   })
 
@@ -45,13 +51,16 @@ describe('awakening', () => {
 
   it('is only offered when the paired item is held', () => {
     setHero('knight')
-    const ids = (levels: Record<string, number>) => rollCards(levels, 40, 'knight').map((c) => `${c.id}:${c.level}`)
+    const ids = (levels: Record<string, number>) =>
+      rollCards(levels, 40, 'knight').map((c) => `${c.id}:${c.level}`)
     expect(ids({ slash: last })).not.toContain(`slash:${last + 1}`)
     expect(ids({ slash: last, [slash.evolve]: 1 })).toContain(`slash:${last + 1}`)
   })
 
   it('makes the weapon stronger', () => {
-    expect(weaponStats(slash, last + 1).damage).toBeGreaterThan(weaponStats(slash, last).damage * 1.5)
+    expect(weaponStats(slash, last + 1).damage).toBeGreaterThan(
+      weaponStats(slash, last).damage * 1.5,
+    )
   })
 })
 
@@ -61,14 +70,22 @@ describe('offers', () => {
   it('only offers a hero its own weapons', () => {
     for (const [id, hero] of Object.entries(CLASSES)) {
       for (const card of rollCards({ [hero.start]: 1 }, 40, id)) {
-        if (card.kind === 'weapon') expect(hero.weapons).toContain(card.id)
+        if (card.kind === 'weapon') {
+          expect(hero.weapons).toContain(card.id)
+        }
       }
     }
   })
 
   it('stops offering a maxed item', () => {
-    const maxed = Object.fromEntries(Object.entries(UPGRADES).filter(([, d]) => d.kind === 'item').map(([id]) => [id, 5]))
-    expect(rollCards({ ...maxed, slash: 1 }, 40, 'knight').some((c) => c.kind === 'item')).toBe(false)
+    const maxed = Object.fromEntries(
+      Object.entries(UPGRADES)
+        .filter(([, d]) => d.kind === 'item')
+        .map(([id]) => [id, 5]),
+    )
+    expect(rollCards({ ...maxed, slash: 1 }, 40, 'knight').some((c) => c.kind === 'item')).toBe(
+      false,
+    )
   })
 
   it('keeps the owned weapons list in step with the levels', () => {

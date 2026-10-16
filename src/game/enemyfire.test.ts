@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ENEMIES } from '../data/enemies'
-import { seedRandom } from './rng'
+import { seedRandom } from '../lib/rng'
 import { useGame } from './store'
 import { startRun, step } from './systems'
 import { world } from './world'
@@ -38,7 +38,9 @@ describe('enemy attacks', () => {
         expect(attack.damage).toBeGreaterThan(0)
       }
     }
-    expect(ENEMIES['boss-dragon'].attacks!.map((a) => a.kind)).toEqual(expect.arrayContaining(['fan', 'rain', 'ring', 'slam']))
+    expect(ENEMIES['boss-dragon'].attacks!.map((a) => a.kind)).toEqual(
+      expect.arrayContaining(['fan', 'rain', 'ring', 'slam']),
+    )
   })
 
   it('a cultist shoots when the player is in range and hurts on a hit', () => {
@@ -51,7 +53,9 @@ describe('enemy attacks', () => {
       fired = world.shots.length > 0
     }
     expect(fired).toBe(true)
-    for (let t = 0; t < 60 * 3; t++) step(1 / 60)
+    for (let t = 0; t < 60 * 3; t++) {
+      step(1 / 60)
+    }
     expect(useGame.getState().hp).toBeLessThan(start)
   })
 
@@ -72,7 +76,9 @@ describe('enemy attacks', () => {
   it('a shooter keeps its distance', () => {
     reset()
     place('wraith', 12, 0)
-    for (let t = 0; t < 60 * 8; t++) step(1 / 60)
+    for (let t = 0; t < 60 * 8; t++) {
+      step(1 / 60)
+    }
     const wraith = world.enemies[0]
     expect(Math.hypot(wraith.x - world.player.x, wraith.z - world.player.z)).toBeGreaterThan(5)
   })

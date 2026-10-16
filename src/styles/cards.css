@@ -1,0 +1,89 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: 220px;
+  padding: 1.5rem 1rem;
+  color: #2a1a0a;
+  background: var(--paper-fill);
+  border: 3px solid var(--gold-dim);
+  border-radius: 8px;
+  box-shadow:
+    inset 0 0 0 3px #8a6a2260,
+    inset 0 0 30px #8a6a2250,
+    0 10px 28px #000c;
+  will-change: transform, opacity;
+}
+
+.card:hover {
+  border-color: var(--gold);
+}
+
+.card.awakened {
+  background: linear-gradient(#fff2c0, #e0b24a);
+  border-color: #fff;
+  box-shadow:
+    inset 0 0 0 3px #fff6,
+    0 0 36px #ffd24acc,
+    0 10px 28px #000c;
+}
+
+.card .icon {
+  padding: 0.35rem;
+  font-size: 3.5rem;
+  background: radial-gradient(#3a2a1c, #1a110a);
+  border: 2px solid var(--gold-dim);
+  border-radius: 50%;
+  box-shadow: inset 0 0 8px #000;
+}
+
+.card h2 {
+  font-family: var(--caps);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--umber);
+}
+
+.card p {
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: #4a3320;
+}
+
+.tag {
+  padding: 0.1rem 0.6rem;
+  font-family: var(--caps);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--gold-hi);
+  background: linear-gradient(#7a5a22, #4a3410);
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+}
+
+.card-changes {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #2f6a1a;
+}
+
+.card-synergy {
+  display: block;
+  margin-top: 0.4rem;
+  color: #7a5410;
+}
+
+.card-key {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  font-size: 0.75rem;
+  opacity: 0.55;
+}

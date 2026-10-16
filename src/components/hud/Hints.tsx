@@ -1,13 +1,12 @@
 import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { isTouch } from '../game/input'
-import { useGame } from '../game/store'
+import { isTouch } from '../../platform/input'
+import { useGame } from '../../game/store'
 
 const MOVE = isTouch
   ? 'Drag anywhere to move. Weapons fire on their own.'
   : 'Move with WASD or the arrow keys. Weapons fire on their own.'
 
-// Each hint shows until its second, and the run ends the tutorial after the last one
 const HINTS = [
   { until: 8, text: MOVE },
   { until: 18, text: 'Collect the glowing gems to gain XP and level up.' },
@@ -23,7 +22,9 @@ export function Hints() {
 
   const last = HINTS[HINTS.length - 1].until
   useEffect(() => {
-    if (time >= last) markSeen()
+    if (time >= last) {
+      markSeen()
+    }
   }, [time, last, markSeen])
 
   const hint = HINTS.find((h) => time < h.until)

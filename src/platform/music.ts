@@ -1,17 +1,14 @@
 import { output } from './audio'
-import { useGame } from './store'
+import { useGame } from '../game/store'
 
-// A loop made on the fly: a held drone, lute-like plucks walking up and down a scale and,
-// from the second stage on, a frame drum. A boss makes it faster and heavier. Each stage
-// has its own mode and root note.
 const MODES = [
-  { root: 146.83, scale: [0, 2, 3, 5, 7, 9, 10] }, // dorian
-  { root: 164.81, scale: [0, 1, 3, 5, 7, 8, 10] }, // phrygian
-  { root: 110, scale: [0, 2, 3, 5, 7, 8, 11] }, // harmonic minor
-  { root: 130.81, scale: [0, 2, 4, 7, 9] }, // pentatonic, cold and open
-  { root: 123.47, scale: [0, 1, 4, 5, 7, 8, 10] }, // phrygian dominant, hot
-  { root: 98, scale: [0, 2, 3, 5, 6, 8, 9, 11] }, // diminished, uneasy
-  { root: 87.31, scale: [0, 1, 3, 4, 6, 7, 9, 10] }, // octatonic, grand and dark
+  { root: 146.83, scale: [0, 2, 3, 5, 7, 9, 10] },
+  { root: 164.81, scale: [0, 1, 3, 5, 7, 8, 10] },
+  { root: 110, scale: [0, 2, 3, 5, 7, 8, 11] },
+  { root: 130.81, scale: [0, 2, 4, 7, 9] },
+  { root: 123.47, scale: [0, 1, 4, 5, 7, 8, 10] },
+  { root: 98, scale: [0, 2, 3, 5, 6, 8, 9, 11] },
+  { root: 87.31, scale: [0, 1, 3, 4, 6, 7, 9, 10] },
 ]
 const TEMPO = { calm: 84, boss: 112 }
 const LEVEL = 0.5
@@ -31,7 +28,15 @@ const freq = (root: number, scale: number[], degree: number) => {
   return root * 2 ** (octave + note / 12)
 }
 
-function envelope(ctx: AudioContext, wave: OscillatorType, hz: number, at: number, length: number, volume: number, attack = 0.01) {
+function envelope(
+  ctx: AudioContext,
+  wave: OscillatorType,
+  hz: number,
+  at: number,
+  length: number,
+  volume: number,
+  attack = 0.01,
+) {
   const osc = ctx.createOscillator()
   const gain = ctx.createGain()
   osc.type = wave
@@ -65,7 +70,9 @@ function playStep(ctx: AudioContext, at: number, stepLength: number) {
     const length = stepLength * BAR
     envelope(ctx, 'sine', root / 2, at, length, tense ? 0.14 : 0.1, 0.8)
     envelope(ctx, 'triangle', root * 0.75, at, length, 0.05, 1.2)
-    if (tense) envelope(ctx, 'sawtooth', root / 4, at, length, 0.04, 0.5)
+    if (tense) {
+      envelope(ctx, 'sawtooth', root / 4, at, length, 0.04, 0.5)
+    }
   }
 
   if (Math.random() < (step % 2 === 0 ? 0.7 : 0.35)) {
@@ -74,29 +81,36 @@ function playStep(ctx: AudioContext, at: number, stepLength: number) {
     envelope(ctx, 'sine', freq(root * 4, scale, degree), at, 0.25, 0.03)
   }
 
-  if ((stage >= 1 || tense) && step % 4 === 0) thump(ctx, at, tense ? 0.32 : 0.2)
-  if (tense && step % 4 === 2) thump(ctx, at, 0.14)
+  if ((stage >= 1 || tense) && step % 4 === 0) {
+    thump(ctx, at, tense ? 0.32 : 0.2)
+  }
+  if (tense && step % 4 === 2) {
+    thump(ctx, at, 0.14)
+  }
   step++
 }
 
 function schedule() {
   const { ctx } = output()
   const stepLength = 60 / (wasBoss ? TEMPO.boss : TEMPO.calm) / 2
-  if (nextAt < ctx.currentTime) nextAt = ctx.currentTime + 0.05
+  if (nextAt < ctx.currentTime) {
+    nextAt = ctx.currentTime + 0.05
+  }
   while (nextAt < ctx.currentTime + LOOKAHEAD) {
     playStep(ctx, nextAt, stepLength)
     nextAt += stepLength
   }
 }
 
-// Plays while a run is going, softer behind the cards, silent in menus and when muted
 function sync() {
   const { status, muted, boss } = useGame.getState()
   const active = !muted && (status === 'playing' || status === 'choosing')
   wasBoss = boss !== null
 
   if (!active) {
-    if (music) music.gain.setTargetAtTime(0, music.context.currentTime, 0.2)
+    if (music) {
+      music.gain.setTargetAtTime(0, music.context.currentTime, 0.2)
+    }
     clearInterval(timer)
     timer = 0
     return
@@ -109,14 +123,18 @@ function sync() {
     music.connect(master)
   }
   music.gain.setTargetAtTime(status === 'choosing' ? LEVEL * 0.4 : LEVEL, ctx.currentTime, 0.3)
-  if (!timer) timer = window.setInterval(schedule, 80)
+  if (!timer) {
+    timer = window.setInterval(schedule, 80)
+  }
 }
 
 export function bindMusic() {
   let last = ''
   const unsubscribe = useGame.subscribe((s) => {
     const key = `${s.status}|${s.stage}|${s.boss !== null}|${s.muted}|${s.volume}`
-    if (key === last) return
+    if (key === last) {
+      return
+    }
     last = key
     sync()
   })

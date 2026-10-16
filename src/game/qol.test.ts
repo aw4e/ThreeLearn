@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ENEMIES } from '../data/enemies'
-import { seedRandom } from './rng'
-import { tierIndex } from './quality'
+import { seedRandom } from '../lib/rng'
+import { tierIndex } from '../platform/quality'
 import { useGame } from './store'
 import { resumeRun, startRun, step } from './systems'
 import { rollCards } from './upgrades'
@@ -16,7 +16,19 @@ function field(hero: string, levels: Record<string, number>, enemies: [string, n
   world.enemies.length = 0
   for (const [id, dx, dz] of enemies) {
     const def = ENEMIES[id]
-    world.enemies.push({ x: dx, z: dz, radius: def.radius, hp: 1e9, maxHp: 1e9, flash: 0, def: { ...def, speed: 0 }, vx: 0, vz: 0, timer: 0, dash: false })
+    world.enemies.push({
+      x: dx,
+      z: dz,
+      radius: def.radius,
+      hp: 1e9,
+      maxHp: 1e9,
+      flash: 0,
+      def: { ...def, speed: 0 },
+      vx: 0,
+      vz: 0,
+      timer: 0,
+      dash: false,
+    })
   }
 }
 
@@ -37,7 +49,9 @@ describe('quality of life', () => {
     for (let t = 0; t < 60 * 3; t++) {
       step(1 / 60)
       useGame.setState({ status: 'playing', offer: null, hp: 1e9 })
-      if (world.numbers.length) seen = true
+      if (world.numbers.length) {
+        seen = true
+      }
     }
     expect(seen).toBe(true)
     world.enemies.length = 0
@@ -79,7 +93,9 @@ describe('quality of life', () => {
   })
 
   it('a card for a skill already held says what changes in numbers', () => {
-    const cards = rollCards({ pulse: 2, magnet: 1 }, 40, 'wizard').filter((card) => card.id === 'pulse')
+    const cards = rollCards({ pulse: 2, magnet: 1 }, 40, 'wizard').filter(
+      (card) => card.id === 'pulse',
+    )
     expect(cards[0].changes?.length).toBeGreaterThan(0)
     expect(cards[0].changes![0]).toContain('→')
   })

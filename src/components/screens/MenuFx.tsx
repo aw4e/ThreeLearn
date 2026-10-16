@@ -1,32 +1,20 @@
 import { useEffect, useRef } from 'react'
-import { useGame } from '../game/store'
-
-interface Mote {
-  x: number
-  y: number
-  vx: number
-  vy: number
-  size: number
-  age: number
-  life: number
-  phase: number
-  spark: boolean
-}
+import { useGame } from '../../game/store'
+import type { MenuFxProps, MenuMote } from '../../types'
 
 const EMBERS = 40
-// Drawn at half size and 30 frames a second: soft light needs neither, and the menu must stay cheap
+
 const SCALE = 0.5
 const FRAME_MS = 1000 / 30
 const SPARKS_PER_BURST = 9
-// Torches on the hall walls, as a share of the screen width and height
+
 const TORCHES: [number, number][] = [
   [0.04, 0.72],
   [0.96, 0.72],
 ]
-// Largest step, so a stalled tab does not fling every ember at once
+
 const MAX_STEP = 0.05
 
-// A soft round light drawn once, then stamped for every ember and flame
 function sprite(size: number, core: string, edge: string) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = size
@@ -40,9 +28,7 @@ function sprite(size: number, core: string, edge: string) {
   return canvas
 }
 
-// Living light for the home menu: embers drifting up on the draft, sparks thrown off the
-// torches and flames that never burn steady. One canvas, no per-frame allocations.
-export function MenuFx({ paused }: { paused: boolean }) {
+export function MenuFx({ paused }: MenuFxProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const calm = useGame((s) => s.reduceEffects)
 
@@ -56,7 +42,7 @@ export function MenuFx({ paused }: { paused: boolean }) {
 
     const ember = sprite(32, 'rgba(255, 220, 140, 1)', 'rgba(255, 140, 40, 0.55)')
     const flame = sprite(128, 'rgba(255, 200, 100, 0.9)', 'rgba(255, 110, 20, 0.35)')
-    const motes: Mote[] = []
+    const motes: MenuMote[] = []
     let width = 0
     let height = 0
     let burst = 0.6
@@ -74,7 +60,7 @@ export function MenuFx({ paused }: { paused: boolean }) {
     resize()
     window.addEventListener('resize', resize)
 
-    const rise = (): Mote => ({
+    const rise = (): MenuMote => ({
       x: Math.random() * width,
       y: height + 10,
       vx: (Math.random() - 0.5) * 12,
@@ -122,18 +108,23 @@ export function MenuFx({ paused }: { paused: boolean }) {
       ctx.clearRect(0, 0, width, height)
       ctx.globalCompositeOperation = 'lighter'
 
-      // A pulsing halo behind the title
       const halo = 0.7 + 0.3 * Math.sin(time * 1.8)
       const reach = Math.min(width, height) * 0.5
       ctx.globalAlpha = 0.35 * halo
       ctx.drawImage(flame, width * 0.3 - reach, height * 0.45 - reach, reach * 2, reach * 2)
 
-      // Torch flames: two sine waves out of step make a flicker that does not repeat evenly
       for (let i = 0; i < TORCHES.length; i++) {
-        const flicker = 0.75 + 0.18 * Math.sin(time * 11 + i * 2) + 0.12 * Math.sin(time * 27 + i * 5)
+        const flicker =
+          0.75 + 0.18 * Math.sin(time * 11 + i * 2) + 0.12 * Math.sin(time * 27 + i * 5)
         const radius = Math.min(width, height) * 0.34 * flicker
         ctx.globalAlpha = 0.55 * flicker
-        ctx.drawImage(flame, TORCHES[i][0] * width - radius, TORCHES[i][1] * height - radius, radius * 2, radius * 2)
+        ctx.drawImage(
+          flame,
+          TORCHES[i][0] * width - radius,
+          TORCHES[i][1] * height - radius,
+          radius * 2,
+          radius * 2,
+        )
       }
 
       burst -= dt
@@ -147,16 +138,21 @@ export function MenuFx({ paused }: { paused: boolean }) {
         const m = motes[i]
         m.age += dt
         if (m.age >= m.life) {
-          if (m.spark) continue
+          if (m.spark) {
+            continue
+          }
           motes[live++] = rise()
           continue
         }
-        if (m.spark) m.vy += 260 * dt
-        else m.x += Math.sin(time * 0.9 + m.phase) * 14 * dt
+        if (m.spark) {
+          m.vy += 260 * dt
+        } else {
+          m.x += Math.sin(time * 0.9 + m.phase) * 14 * dt
+        }
         m.x += m.vx * dt
         m.y += m.vy * dt
         const t = m.age / m.life
-        // Fade in fast, then burn out slowly; embers also flutter
+
         const fade = Math.min(1, t * 8) * (1 - t)
         ctx.globalAlpha = fade * (m.spark ? 1 : 0.55 + 0.45 * Math.sin(time * 9 + m.phase))
         const size = m.size * (m.spark ? 1 - t * 0.6 : 1 - t * 0.5)

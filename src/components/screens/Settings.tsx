@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
-import { RESERVED_KEYS } from '../game/config'
-import type { Action } from '../game/config'
-import { useGame } from '../game/store'
-import type { Quality } from '../game/store'
+import { RESERVED_KEYS } from '../../config/game'
+import { useGame } from '../../game/store'
+import type { Action, Quality, SliderProps, ToggleProps } from '../../types'
 
 const ACTIONS: { action: Action; label: string }[] = [
   { action: 'up', label: 'Up' },
@@ -19,6 +18,30 @@ const QUALITIES: { id: Quality; name: string }[] = [
 ]
 
 const label = (code: string) => code.replace(/^(Key|Digit)/, '')
+
+function Toggle({ label: text, checked, onChange }: ToggleProps) {
+  return (
+    <label>
+      <input type="checkbox" checked={checked} onChange={onChange} /> {text}
+    </label>
+  )
+}
+
+function Slider({ label: text, min, max, step, value, onChange }: SliderProps) {
+  return (
+    <label>
+      {text}{' '}
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(event) => onChange(Number(event.target.value))}
+      />
+    </label>
+  )
+}
 
 export function Settings() {
   const reduceEffects = useGame((s) => s.reduceEffects)
@@ -38,13 +61,16 @@ export function Settings() {
   const resetKeys = useGame((s) => s.resetKeys)
   const [listening, setListening] = useState<Action | null>(null)
 
-  // While waiting for a key, swallow it so it does not also pause, mute or move
   useEffect(() => {
-    if (!listening) return
+    if (!listening) {
+      return
+    }
     const onKey = (event: KeyboardEvent) => {
       event.preventDefault()
       event.stopImmediatePropagation()
-      if (!RESERVED_KEYS.includes(event.code)) setKey(listening, event.code)
+      if (!RESERVED_KEYS.includes(event.code)) {
+        setKey(listening, event.code)
+      }
       setListening(null)
     }
     window.addEventListener('keydown', onKey, true)
@@ -53,16 +79,13 @@ export function Settings() {
 
   return (
     <div className="settings">
-      <label>
-        <input type="checkbox" checked={reduceEffects} onChange={toggleReduceEffects} />{' '}
-        Reduce effects (no screen shake or flashes)
-      </label>
-      <label>
-        <input type="checkbox" checked={showNumbers} onChange={toggleNumbers} /> Damage numbers
-      </label>
-      <label>
-        <input type="checkbox" checked={shake} onChange={toggleShake} /> Screen shake
-      </label>
+      <Toggle
+        label="Reduce effects (no screen shake or flashes)"
+        checked={reduceEffects}
+        onChange={toggleReduceEffects}
+      />
+      <Toggle label="Damage numbers" checked={showNumbers} onChange={toggleNumbers} />
+      <Toggle label="Screen shake" checked={shake} onChange={toggleShake} />
       <label>
         Quality{' '}
         <select value={quality} onChange={(event) => setQuality(event.target.value as Quality)}>
@@ -73,28 +96,15 @@ export function Settings() {
           ))}
         </select>
       </label>
-      <label>
-        HUD size{' '}
-        <input
-          type="range"
-          min={0.8}
-          max={1.3}
-          step={0.1}
-          value={hudScale}
-          onChange={(event) => setHudScale(Number(event.target.value))}
-        />
-      </label>
-      <label>
-        Volume{' '}
-        <input
-          type="range"
-          min={0}
-          max={1}
-          step={0.05}
-          value={volume}
-          onChange={(event) => setVolume(Number(event.target.value))}
-        />
-      </label>
+      <Slider
+        label="HUD size"
+        min={0.8}
+        max={1.3}
+        step={0.1}
+        value={hudScale}
+        onChange={setHudScale}
+      />
+      <Slider label="Volume" min={0} max={1} step={0.05} value={volume} onChange={setVolume} />
       <div className="keybinds">
         {ACTIONS.map(({ action, label: name }) => (
           <button key={action} onClick={() => setListening(action)}>

@@ -1,10 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { STAGES } from '../data/stages'
-import { useGame } from '../game/store'
+import { STAGES } from '../../data/stages'
+import { useGame } from '../../game/store'
 
 const SHOW_FOR = 3
 
-// Announces the stage for a few seconds when a run starts and after every boss
 export function StageBanner() {
   const stage = useGame((s) => s.stage)
   const playing = useGame((s) => s.status === 'playing' || s.status === 'choosing')
@@ -22,7 +21,9 @@ export function StageBanner() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
           >
-            <small>Chapter {stage + 1} of {STAGES.length}</small>
+            <small>
+              Chapter {stage + 1} of {STAGES.length}
+            </small>
             <h2>
               <span aria-hidden="true">{icon}</span> {name}
             </h2>

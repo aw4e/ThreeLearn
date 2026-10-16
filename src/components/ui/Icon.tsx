@@ -1,10 +1,10 @@
-// Names starting with icon- are images in public/sprites, anything else is drawn as text
-export function Icon({ icon }: { icon: string }) {
-  if (!icon.startsWith('icon-')) return <span className="icon">{icon}</span>
+import type { IconProps } from '../../types'
+import { spriteUrl } from '../../lib/sprite'
 
+export function Icon({ icon }: IconProps) {
   return (
     <span className="icon">
-      <img src={`${import.meta.env.BASE_URL}sprites/${icon}.png`} alt="" draggable={false} />
+      {icon.startsWith('icon-') ? <img src={spriteUrl(icon)} alt="" draggable={false} /> : icon}
     </span>
   )
 }
