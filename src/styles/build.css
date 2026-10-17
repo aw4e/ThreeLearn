@@ -58,14 +58,19 @@
 }
 
 .damage-bar {
-  height: 0.6rem;
+  height: 0.75rem;
   overflow: hidden;
   background: #00000080;
-  border-radius: 3px;
+  box-shadow:
+    0 0 0 3px var(--ink),
+    3px 6px 0 3px #0008;
 }
 
 .damage-bar span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--gold-dim), var(--gold-hi));
+  background: var(--gold);
+  box-shadow:
+    inset 0 3px 0 var(--gold-hi),
+    inset 0 -3px 0 var(--gold-dim);
 }

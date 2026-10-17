@@ -72,8 +72,8 @@ export function Cards() {
                 initial={{ y: 60, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: i * 0.1 }}
-                whileHover={{ y: -10, scale: 1.05 }}
-                whileTap={{ scale: 0.97 }}
+                whileHover={{ y: -12 }}
+                whileTap={{ y: -4 }}
                 onClick={() => pick(card)}
               >
                 <Icon icon={card.icon} />

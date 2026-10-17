@@ -5,15 +5,26 @@
   --parchment: #ead9ad;
   --umber: #3a2208;
   --on-gold: #2a1a05;
-  --emboss: 0 1px 0 #ffffff60;
-  --wood-fill: linear-gradient(#5a3f2a, #2e2016);
-  --gold-fill: linear-gradient(#f2d77a, #c99a34);
-  --steel-fill: linear-gradient(#34303a, #1c1920);
-  --paper-fill: linear-gradient(#f0e2b8, #cdb887);
-  --button-shadow: inset 0 1px 0 #ffffff30, inset 0 0 0 2px #00000050, 0 4px 14px #000a;
-  --display: 'Pirata One', 'Palatino Linotype', Georgia, serif;
-  --serif: 'Alegreya', 'Palatino Linotype', Georgia, serif;
-  --caps: 'Alegreya SC', 'Alegreya', Georgia, serif;
+  --ink: #140a07;
+  --display: 'Jersey 10', 'Pixelify Sans', sans-serif;
+  --serif: 'Pixelify Sans', ui-monospace, monospace;
+  --caps: 'Pixelify Sans', ui-monospace, monospace;
+  /* hard pixel shadows instead of soft blurs */
+  --px-shadow: 2px 2px 0 var(--ink);
+  --px-drop: drop-shadow(0 6px 0 #0008);
+  /* 9-slice pixel frames from tools/ui/make_ui.py: image, slice, width */
+  --frame-panel: url('../assets/ui/panel.png') 21 21 30 fill / 21px 21px 30px repeat;
+  --frame-paper: url('../assets/ui/paper.png') 21 21 30 fill / 21px 21px 30px repeat;
+  --frame-button: url('../assets/ui/button.png') 21 21 30 fill / 21px 21px 30px repeat;
+  --frame-button-hover: url('../assets/ui/button-hover.png') 21 21 30 fill / 21px 21px 30px repeat;
+  --frame-gold: url('../assets/ui/gold.png') 21 21 30 fill / 21px 21px 30px repeat;
+  --frame-gold-hover: url('../assets/ui/gold-hover.png') 21 21 30 fill / 21px 21px 30px repeat;
+  --frame-button-down: url('../assets/ui/button-down.png') 21 21 24 fill / 21px 21px 24px repeat;
+  --frame-gold-down: url('../assets/ui/gold-down.png') 21 21 24 fill / 21px 21px 24px repeat;
+  --frame-slot: url('../assets/ui/slot.png') 12 12 18 fill / 12px 12px 18px repeat;
+  --frame-red: url('../assets/ui/red.png') 21 21 27 fill / 21px 21px 27px repeat;
+  --frame-bar: url('../assets/ui/bar.png') 12 12 15 fill / 12px 12px 15px repeat;
+  --frame-tag: url('../assets/ui/tag.png') 12 12 15 fill / 12px 12px 15px repeat;
 }
 
 * {
@@ -34,6 +45,7 @@ body {
   font-size: 17px;
   font-variant-numeric: lining-nums;
   overflow: hidden;
+  -webkit-font-smoothing: none;
 }
 
 button {
@@ -52,7 +64,147 @@ h2,
 h3 {
   font-family: var(--display);
   font-weight: 400;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
+}
+
+img {
+  image-rendering: pixelated;
+}
+
+/* Frames: each element keeps a transparent border that its 9-slice pixel image paints over */
+.panel,
+.slot .tip,
+.hint,
+.hero,
+.card,
+.logo small,
+.actions button,
+.menu-btn,
+.keybinds button,
+.pause-btn,
+.kills,
+.level-tag,
+.logo h2,
+.bar,
+.tag,
+.board li,
+.settings select {
+  border-style: solid;
+  border-color: transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  image-rendering: pixelated;
+}
+
+.panel,
+.slot .tip,
+.hero,
+.card,
+.actions button,
+.menu-btn {
+  border-width: 21px 21px 30px;
+}
+
+.logo h2,
+.hint,
+.logo small,
+.keybinds button,
+.pause-btn,
+.kills,
+.level-tag {
+  border-width: 21px 21px 27px;
+}
+
+.bar,
+.tag,
+.board li,
+.settings select {
+  border-width: 12px 12px 15px;
+}
+
+.slot,
+.portrait-frame,
+.card .icon,
+.hero-weapons {
+  border-width: 12px 12px 18px;
+}
+
+.panel,
+.slot .tip,
+.hint,
+.hero {
+  border-image: var(--frame-panel);
+}
+
+.card,
+.logo small {
+  border-image: var(--frame-paper);
+}
+
+.actions button,
+.menu-btn,
+.keybinds button,
+.pause-btn,
+.kills {
+  border-image: var(--frame-button);
+}
+
+.actions button:hover,
+.actions button:focus-visible,
+.menu-btn:hover,
+.menu-btn:focus-visible,
+.keybinds button:hover,
+.pause-btn:hover {
+  border-image: var(--frame-button-hover);
+}
+
+.actions button.primary,
+.menu-btn.primary,
+.level-tag,
+.hero.picked {
+  border-image: var(--frame-gold);
+}
+
+.actions button.primary:hover,
+.actions button.primary:focus-visible,
+.menu-btn.primary:hover,
+.menu-btn.primary:focus-visible {
+  border-image: var(--frame-gold-hover);
+}
+
+.slot,
+.portrait-frame,
+.card .icon,
+.hero-weapons {
+  border-image: var(--frame-slot);
+}
+
+.logo h2 {
+  border-image: var(--frame-red);
+}
+
+.bar,
+.settings select {
+  border-image: var(--frame-bar);
+}
+
+.tag,
+.board li {
+  border-image: var(--frame-tag);
+}
+
+/* buttons sink into their extruded side when pressed */
+.actions button:active,
+.menu-btn:active {
+  border-bottom-width: 24px;
+  border-image: var(--frame-button-down);
+  translate: 0 6px;
+}
+
+.actions button.primary:active,
+.menu-btn.primary:active {
+  border-image: var(--frame-gold-down);
 }
 
 .canvas {
@@ -69,4 +221,5 @@ h3 {
   display: block;
   width: 1em;
   height: 1em;
+  image-rendering: auto;
 }

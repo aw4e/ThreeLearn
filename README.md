@@ -36,6 +36,7 @@ src/
   styles/           CSS split by feature, imported from index.css
 smartcontract/      Foundry project: on-chain leaderboard contract, tests, deploy script
 tools/blender/      scripts that export the 3D models and ground/effect textures
+tools/ui/           draws the pixel art interface frames into src/assets/ui
 ```
 
 ## Art
@@ -60,6 +61,8 @@ part names such as `swing|p|82|0|-1|3`, and reads colors from vertices.
   (`tools/blender/parts`, `shapes.py`): `blender -b -P tools/blender/icons.py -- --out build/icons --size 1024`. Then
   `python tools/blender/outline.py build/icons public/icons 256` (needs Pillow) crops, fills the frame and adds the
   outline. `tools/blender/tiles.py` makes the ground and effect textures.
+- `tools/ui/make_ui.py` draws the pixel art 9-slice frames (panels, buttons, slots, bars, tags) the CSS paints with
+  `border-image`: `python tools/ui/make_ui.py` (needs Pillow). Fonts are Jersey 10 for titles and Pixelify Sans for text.
 - `tools/blender/audit.py` checks every model for open edges, inside out parts and degenerate faces and renders it
   from three angles: `blender -b -P tools/blender/audit.py -- public/models build/audit`.
 - `tools/blender/portrait.py` renders a hero portrait from a model into `public/sprites`.

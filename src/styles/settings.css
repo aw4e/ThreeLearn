@@ -16,11 +16,14 @@
 }
 
 .settings select {
-  padding: 0.2rem 0.4rem;
+  padding: 0 0.2rem;
+  font: inherit;
   color: var(--parchment);
+  background: none;
+}
+
+.settings select option {
   background: #170f0a;
-  border: 1px solid var(--gold-dim);
-  border-radius: 4px;
 }
 
 .keybinds {
@@ -30,9 +33,7 @@
 }
 
 .keybinds button {
-  padding: 0.3rem 0.7rem;
+  padding: 0 0.3rem;
   color: var(--parchment);
-  background: #00000060;
-  border: 1px solid var(--gold-dim);
-  border-radius: 4px;
+  text-shadow: var(--px-shadow);
 }
