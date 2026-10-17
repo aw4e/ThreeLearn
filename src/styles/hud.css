@@ -260,7 +260,7 @@
 
 .kills {
   position: absolute;
-  top: 4.3rem;
+  top: 6.6rem;
   right: 1.5rem;
   padding: 0 0.3rem;
   font-size: 1rem;
@@ -270,7 +270,7 @@
 
 .level-tag {
   position: absolute;
-  top: 18px;
+  top: 16px;
   right: 1.5rem;
   padding: 0 0.4rem;
   font-family: var(--caps);
@@ -323,7 +323,7 @@
 
 .pause-btn {
   position: absolute;
-  top: 7.2rem;
+  top: 11.8rem;
   right: 1.5rem;
   padding: 0;
   font-size: 1.2rem;

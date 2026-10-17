@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from compose import Scene
-from shapes import Builder, fire
+from shapes import Builder, fire, molten_rock
 
 OUT_DIR = os.path.abspath(sys.argv[sys.argv.index('--') + 1])
 WOOD, STEEL = '#9b6532', '#c4cad6'
@@ -76,8 +76,8 @@ def pulse():
 
 def meteor():
     scene, build = Scene(), Builder()
-    scene.part('Rock_3_K', (0, 0, 0.45), height=0.9)
-    fire(build, (0.0, 0.8), -27, 1.8, 0.5)
+    fire(build, (0.0, 0.75), -27, 1.9, 0.55, depth=0.25)
+    molten_rock(build, (0, 0, 0.5), 0.58)
     scene.shape(build)
     export(scene, 'fx-meteor')
 

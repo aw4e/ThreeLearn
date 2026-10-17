@@ -6,11 +6,15 @@ import { useGame } from '../../game/store'
 import { world } from '../../game/world'
 import { InstanceColors } from './InstanceColors'
 
-const MAX_SEGMENTS = 400
+const MAX_SEGMENTS = 800
 
-const BENDS = 4
-const JITTER = 0.35
+const BENDS = 5
+const JITTER = 0.45
 const HEIGHT = 0.9
+const LAYERS: [number, number, number, number][] = [
+  [0.34, 0.12, 0.35, 0.8],
+  [0.09, 1, 1, 1],
+]
 const dummy = new Object3D()
 const tint = new Color()
 
@@ -38,13 +42,20 @@ export function BeamLayer() {
           }
           const dx = nx - px
           const dz = nz - pz
-          dummy.position.set((px + nx) / 2, HEIGHT, (pz + nz) / 2)
-          dummy.rotation.set(0, -Math.atan2(dz, dx), 0)
-          dummy.scale.set(Math.hypot(dx, dz) + 0.06, 0.1 * fade + 0.02, 0.1 * fade + 0.02)
-          dummy.updateMatrix()
-          mesh.current.setMatrixAt(count, dummy.matrix)
-          mesh.current.setColorAt(count, tint.setRGB(0.5 * fade, 0.9 * fade, 1 * fade))
-          count++
+          // a wide blue glow with a thin white-hot core inside it
+          const length = Math.hypot(dx, dz)
+          for (const [width, r, g, b] of LAYERS) {
+            if (count >= MAX_SEGMENTS) {
+              break
+            }
+            dummy.position.set((px + nx) / 2, HEIGHT, (pz + nz) / 2)
+            dummy.rotation.set(0, -Math.atan2(dz, dx), 0)
+            dummy.scale.set(length + width, width * fade + 0.02, width * fade + 0.02)
+            dummy.updateMatrix()
+            mesh.current.setMatrixAt(count, dummy.matrix)
+            mesh.current.setColorAt(count, tint.setRGB(r * fade, g * fade, b * fade))
+            count++
+          }
           px = nx
           pz = nz
         }

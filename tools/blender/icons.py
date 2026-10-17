@@ -18,7 +18,7 @@ from mathutils import Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from compose import Scene
-from shapes import Builder, fire
+from shapes import Builder, bolt, fire, molten_rock
 
 argv = sys.argv[sys.argv.index('--') + 1:]
 
@@ -36,7 +36,7 @@ STEEL, DARK_STEEL, GOLD, WOOD, DARK_WOOD, LEATHER = '#b9c0cc', '#6f7787', '#f2c1
 FIRE, FIRE_LIGHT, ICE, ICE_LIGHT, GLOW = '#ff7a2a', '#ffd04a', '#58b8f0', '#d8f4ff', '#fff4c0'
 
 
-def draw(obj, path):
+def draw(obj, path, glow=False):
     scene = bpy.context.scene
     # smooth the curved surfaces, keep the hard edges of blades, boxes and gems
     for polygon in obj.data.polygons:
@@ -65,7 +65,8 @@ def draw(obj, path):
     scene.render.filepath = path
     scene.view_settings.view_transform = 'Standard'
     shading = scene.display.shading
-    shading.light = 'STUDIO'
+    # glowing things (the lightning bolt) show their colors unlit, so they read as light
+    shading.light = 'FLAT' if glow else 'STUDIO'
     shading.color_type = 'VERTEX'
     shading.show_object_outline = True
     shading.object_outline_color = (0.04, 0.02, 0.03)
@@ -183,13 +184,10 @@ def icon_boots(s):
 
 def icon_chain(s):
     b = Builder()
-    for i, z in enumerate((-0.45, -0.15, 0.15, 0.45)):
-        edge_on = i % 2 == 1
-        b.add(
-            'torus', STEEL if i % 2 == 0 else DARK_STEEL, (0, 0, z), (0.25, 0.25, 0.36),
-            (0, 0, 90 if edge_on else 0), tube=0.32, steps=18, around=8,
-        )
-    s.shape(b, turn=38)
+    bolt(b, (0, 0), 1.0)
+    sparkle(b, [(-0.62, 0.62), (0.7, -0.45), (0.78, 0.7)], '#fff4b0', 0.07)
+    s.shape(b)
+    s.glow = True
 
 
 def icon_frost(s):
@@ -272,11 +270,12 @@ def icon_magnet(s):
 
 
 def icon_meteor(s):
-    s.part('Rock_3_K', (0.3, 0, -0.3), height=0.75)
     b = Builder()
-    fire(b, (0.3, -0.15), -50, 1.5, 0.45)
-    sparkle(b, [(-0.72, 0.3), (-0.2, 1.05), (0.7, 0.6)], FIRE_LIGHT, 0.07)
+    fire(b, (0.2, -0.05), -50, 1.6, 0.55, depth=0.3)
+    molten_rock(b, (0.32, 0, -0.32), 0.66)
+    sparkle(b, [(-0.75, 0.35), (-0.2, 1.05), (0.85, 0.55)], FIRE_LIGHT, 0.07)
     s.shape(b)
+    s.glow = True
 
 
 def icon_might(s):
@@ -407,4 +406,4 @@ for name, build in ICONS.items():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = Scene()
     build(scene)
-    draw(scene.join(), os.path.join(OUT, 'icon-' + name + '.png'))
+    draw(scene.join(), os.path.join(OUT, 'icon-' + name + '.png'), getattr(scene, 'glow', False))

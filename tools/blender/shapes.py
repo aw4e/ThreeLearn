@@ -34,6 +34,27 @@ def fire(build, base, angle, length, radius, depth=0.0):
             )
 
 
+def bolt(build, center=(0.0, 0.0), size=1.0, depth=0.0):
+    """A zigzag lightning bolt standing in the x z plane: yellow body, white hot core."""
+    outline = [(0.05, 1.0), (0.55, 1.0), (0.2, 0.25), (0.55, 0.25), (-0.3, -1.0), (-0.05, -0.1), (-0.4, -0.1)]
+    cx, cz = center
+    for scale, color, thick, shift in ((1.0, '#ffe23a', 0.26, 0.0), (0.62, '#ffffff', 0.08, -0.12)):
+        points = [(cx + (x * scale + 0.02 * (1 - scale)) * size, cz + z * scale * size) for x, z in outline]
+        # tipped back a little so its face catches the light
+        build.add('prism', color, (0, depth + shift * size, 0), tilt=(-28, 0, 0), points=points, depth=thick * size)
+
+
+def molten_rock(build, center, size):
+    """A dark volcanic boulder with glowing cracks on the side facing the camera."""
+    x, y, z = center
+    build.add('sphere', '#5c3b30', center, (size, size * 0.92, size * 0.88), (12, 20, 8), detail=1, smooth=False)
+    build.add('sphere', '#74503f', (x - size * 0.25, y - size * 0.2, z + size * 0.3), (size * 0.55, size * 0.5, size * 0.45), detail=1, smooth=False)
+    for dx, dz, spot in ((0.3, -0.1, 0.24), (-0.25, -0.35, 0.18), (0.05, 0.35, 0.15), (-0.45, 0.15, 0.13)):
+        at = (x + dx * size, y - size * 0.82, z + dz * size)
+        build.add('sphere', '#ff5a1a', at, (spot * size, spot * size * 0.35, spot * size * 0.7), detail=1)
+        build.add('sphere', '#ffd04a', (at[0], at[1] - 0.03 * size, at[2]), (spot * size * 0.5, spot * size * 0.2, spot * size * 0.35), detail=1)
+
+
 class Builder:
     def __init__(self):
         self.groups = {}
@@ -118,6 +139,17 @@ class Builder:
                         part.faces.new((here, there[k], there[j]))
                     else:
                         part.faces.new((here[j], here[k], there))
+        elif shape == 'prism':
+            # a flat outline in the x z plane, given as (x, z) points, pushed out along y
+            outline = options['points']
+            depth = options.get('depth', 0.2)
+            front = [part.verts.new((x, -depth / 2, z)) for x, z in outline]
+            back = [part.verts.new((x, depth / 2, z)) for x, z in outline]
+            part.faces.new(front)
+            part.faces.new(list(reversed(back)))
+            for i in range(len(outline)):
+                j = (i + 1) % len(outline)
+                part.faces.new((front[i], back[i], back[j], front[j]))
         elif shape == 'box':
             bmesh.ops.create_cube(part, size=2)
         elif shape == 'cone':
