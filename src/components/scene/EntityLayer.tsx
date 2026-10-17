@@ -9,7 +9,8 @@ import type {
 import { CAMERA_TILT, FEEL } from '../../config/game'
 import { drawX, drawZ } from '../../game/world'
 import type { Body, EntityLayerProps, FxLayerProps, Look, SpriteLayerProps } from '../../types'
-import { FLASH, cloneSrgbTexture, glsl, spriteUrl } from './shared'
+import { cloneSrgbTexture, colorOf, FLASH, glsl, spriteUrl } from './shared'
+import { InstanceColors } from './InstanceColors'
 
 const SLANT = Math.sin(CAMERA_TILT)
 
@@ -79,13 +80,13 @@ export function EntityLayer({
       dummy.updateMatrix()
       mesh.current.setMatrixAt(i, dummy.matrix)
       if (!texture) {
-        tint.set(body.color ?? color)
+        tint.copy(colorOf(body.color ?? color))
       } else if (body.color === FEEL.flashColor) {
         tint.copy(FLASH)
       } else if (tinted) {
-        tint.set(body.color ?? color)
+        tint.copy(colorOf(body.color ?? color))
       } else {
-        tint.set('white')
+        tint.setRGB(1, 1, 1)
       }
       if (animate) {
         fade.current.array[i] = Math.max(0, look?.fade ?? 1)
@@ -102,6 +103,7 @@ export function EntityLayer({
 
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, max]} frustumCulled={false}>
+      <InstanceColors count={max} />
       {texture ? (
         <planeGeometry args={[1, 1]}>
           {animate && (

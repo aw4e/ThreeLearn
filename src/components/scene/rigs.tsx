@@ -93,15 +93,15 @@ export function CameraRig() {
   return null
 }
 
+const BACKGROUNDS = STAGES.map((stage) => new Color(stage.background))
+const sky = new Color()
+
 export function Sky() {
   useFrame(({ scene }) => {
-    const now = new Color(STAGES[useGame.getState().stage].background)
+    const now = sky.copy(BACKGROUNDS[useGame.getState().stage])
     const t = world.transition
     if (t) {
-      now.lerp(
-        new Color(STAGES[t.from].background),
-        1 - Math.min(1, (t.age * TRANSITION.speed) / 60),
-      )
+      now.lerp(BACKGROUNDS[t.from], 1 - Math.min(1, (t.age * TRANSITION.speed) / 60))
     }
     scene.background = now
     if (!scene.fog) {
@@ -109,6 +109,17 @@ export function Sky() {
     }
     scene.fog.color.copy(now)
   })
+  return null
+}
+
+// compiles every shader in the scene up front, so the first meteor or boss does not stall a frame
+export function Warmup() {
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+  useEffect(() => {
+    gl.compile(scene, camera)
+  }, [gl, scene, camera])
   return null
 }
 

@@ -5,6 +5,7 @@ import type { InstancedMesh } from 'three'
 import { CAMERA_TILT, CRATE, ENEMY } from '../../config/game'
 import { drawX, drawZ, world } from '../../game/world'
 import type { Mortal } from '../../types'
+import { InstanceColors } from './InstanceColors'
 
 const MAX_BARS = ENEMY.maxCount + CRATE.max + 1
 const BAR_HEIGHT = 0.14
@@ -79,6 +80,7 @@ export function HealthBars() {
         frustumCulled={false}
         renderOrder={11}
       >
+        <InstanceColors count={MAX_BARS} />
         <planeGeometry args={[1, 1]} />
         <meshBasicMaterial depthTest={false} />
       </instancedMesh>

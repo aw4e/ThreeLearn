@@ -1,9 +1,19 @@
 import { random } from './rng'
 import type { Body } from '../types'
 
-export const distance = (a: Body, b: Body) => Math.hypot(b.x - a.x, b.z - a.z)
+// sqrt of the sum is several times faster than Math.hypot, and these run for every pair each step
+export function distance(a: Body, b: Body) {
+  const dx = b.x - a.x
+  const dz = b.z - a.z
+  return Math.sqrt(dx * dx + dz * dz)
+}
 
-export const touching = (a: Body, b: Body) => distance(a, b) < a.radius + b.radius
+export function touching(a: Body, b: Body) {
+  const dx = b.x - a.x
+  const dz = b.z - a.z
+  const reach = a.radius + b.radius
+  return dx * dx + dz * dz < reach * reach
+}
 
 export function moveToward(body: Body, target: Body, speed: number, dt: number) {
   const dist = distance(body, target) || 1

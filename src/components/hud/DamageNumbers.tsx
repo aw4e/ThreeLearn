@@ -21,7 +21,10 @@ function step(items: HTMLElement[]) {
     const scale = pop * (n.big ? 1.35 : 1)
     el.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -50%) scale(${scale})`
     el.style.opacity = String(1 - t * t)
-    el.className = n.big ? 'dmg big' : 'dmg'
+    const kind = n.big ? 'dmg big' : 'dmg'
+    if (el.className !== kind) {
+      el.className = kind
+    }
     const text = String(Math.max(1, Math.round(n.amount)))
     if (el.textContent !== text) {
       el.textContent = text

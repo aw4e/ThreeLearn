@@ -25,6 +25,7 @@ export function PerfProbe() {
     perf.triangles = gl.info.render.triangles
     perf.geometries = gl.info.memory.geometries
     perf.textures = gl.info.memory.textures
+    perf.programs = gl.info.programs?.length ?? 0
     perf.enemies = world.enemies.length
 
     const game = useGame.getState()

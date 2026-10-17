@@ -177,6 +177,8 @@ export interface QualityTier {
   shadows: boolean
   mist: boolean
   dpr: number
+  // use the lighter models from public/models/lod
+  lod: boolean
 }
 
 export interface Point {

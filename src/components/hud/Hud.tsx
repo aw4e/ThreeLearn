@@ -47,9 +47,13 @@ function Portrait() {
   )
 }
 
+// health changes a little on every regeneration step; rounding what the bar reads keeps it from
+// re-rendering sixty times a second
+const step = (value: number) => Math.round(value * 4) / 4
+
 function HealthBar() {
-  const hp = useGame((s) => s.hp)
-  const shield = useGame((s) => s.shield)
+  const hp = useGame((s) => step(s.hp))
+  const shield = useGame((s) => step(s.shield))
   const levels = useGame((s) => s.levels)
   const max = maxHpOf(levels)
 
@@ -164,7 +168,7 @@ function BossBar() {
 }
 
 function HurtFlash() {
-  const hp = useGame((s) => s.hp + s.shield)
+  const hp = useGame((s) => Math.ceil(s.hp + s.shield))
   const calm = useGame((s) => s.reduceEffects)
   const last = useRef({ hp, at: 0 })
   const [pulse, setPulse] = useState(0)

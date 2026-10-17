@@ -12,7 +12,9 @@ import { ATTACK_PITCH, CASTS } from './casts'
 import { DEFAULT_GAIT, GAITS } from './gaits'
 import { buildModel, inView } from './modelGeometry'
 import { lamp, modelPatch, shadowPatch } from './modelShaders'
-import { FLASH, modelUrl } from './shared'
+import { FLASH, detailUrl } from './shared'
+import { useTier } from '../../platform/quality'
+import { InstanceColors } from './InstanceColors'
 
 type Model = ReturnType<typeof buildModel>
 type Fly = NonNullable<ModelLayerProps['fly']>
@@ -30,7 +32,7 @@ function setBodyTint(b: Body) {
   if (b.color === FEEL.flashColor) {
     tint.copy(FLASH)
   } else {
-    tint.set('white')
+    tint.setRGB(1, 1, 1)
   }
 }
 
@@ -185,7 +187,8 @@ export function ModelLayer({
   shadow,
   ghost,
 }: ModelLayerProps) {
-  const gltf = useLoader(GLTFLoader, modelUrl(name))
+  const { lod } = useTier()
+  const gltf = useLoader(GLTFLoader, detailUrl(name, lod))
   const model = useMemo(() => buildModel(gltf.scene), [gltf])
   const body = useRef<InstancedMesh>(null!)
   const shell = useRef<InstancedMesh>(null!)
@@ -257,6 +260,7 @@ export function ModelLayer({
   return (
     <>
       <instancedMesh ref={body} args={[model.geometry, undefined, max]} frustumCulled={false}>
+        <InstanceColors count={max} />
         <meshLambertMaterial
           vertexColors
           toneMapped={false}

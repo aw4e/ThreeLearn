@@ -253,14 +253,19 @@ function spawnCrates(dt: number) {
 }
 
 function pushApart(a: Body, b: Body) {
-  const dist = distance(a, b) || 1
-  const overlap = a.radius + b.radius - dist
-  if (overlap <= 0) {
+  const dx = b.x - a.x
+  const dz = b.z - a.z
+  const reach = a.radius + b.radius
+  const d2 = dx * dx + dz * dz
+  // most neighbours in the grid do not overlap, so skip them before the square root
+  if (d2 >= reach * reach) {
     return
   }
+  const dist = Math.sqrt(d2) || 1
+  const overlap = reach - dist
 
-  const shiftX = ((b.x - a.x) / dist) * (overlap / 2)
-  const shiftZ = ((b.z - a.z) / dist) * (overlap / 2)
+  const shiftX = (dx / dist) * (overlap / 2)
+  const shiftZ = (dz / dist) * (overlap / 2)
   a.x -= shiftX
   a.z -= shiftZ
   b.x += shiftX
@@ -317,34 +322,46 @@ function moveEnemy(enemy: Enemy, dt: number) {
 
 const marching = (enemy: Enemy) => enemy.def.behavior === 'march'
 
-const GRID_CELL = 4
+const MIN_CELL = 1.5
 const cellKey = (cx: number, cz: number) => (cx & 0xffff) * 65536 + (cz & 0xffff)
 
 function separate(crowd: Enemy[]) {
+  // cells as wide as the widest pair that can touch, so the 3 x 3 neighbourhood still finds every
+  // overlap while a dense horde checks far fewer pairs than with a fixed wide cell
+  let widest = 0
+  for (const enemy of crowd) {
+    widest = Math.max(widest, enemy.radius)
+  }
+  const size = Math.max(MIN_CELL, widest * 2)
   const grid = new Map<number, number[]>()
-  crowd.forEach((enemy, i) => {
-    const key = cellKey(Math.floor(enemy.x / GRID_CELL), Math.floor(enemy.z / GRID_CELL))
+  for (let i = 0; i < crowd.length; i++) {
+    const key = cellKey(Math.floor(crowd[i].x / size), Math.floor(crowd[i].z / size))
     const cell = grid.get(key)
     if (cell) {
       cell.push(i)
     } else {
       grid.set(key, [i])
     }
-  })
+  }
 
-  crowd.forEach((a, i) => {
-    const cx = Math.floor(a.x / GRID_CELL)
-    const cz = Math.floor(a.z / GRID_CELL)
+  for (let i = 0; i < crowd.length; i++) {
+    const a = crowd[i]
+    const cx = Math.floor(a.x / size)
+    const cz = Math.floor(a.z / size)
     for (let dx = -1; dx <= 1; dx++) {
       for (let dz = -1; dz <= 1; dz++) {
-        grid.get(cellKey(cx + dx, cz + dz))?.forEach((j) => {
+        const cell = grid.get(cellKey(cx + dx, cz + dz))
+        if (!cell) {
+          continue
+        }
+        for (const j of cell) {
           if (j > i) {
             pushApart(a, crowd[j])
           }
-        })
+        }
       }
     }
-  })
+  }
 }
 
 const FLOATERS = new Set([
@@ -836,10 +853,40 @@ function syncBoss() {
   }
 }
 
+const SOLID_CELL = 4
+
 function collide() {
   const solids = obstacles(STAGES[game().stage].props, world.player)
+  // bucket the props once so each body only checks the few around it
+  const buckets = new Map<number, Body[]>()
+  let widest = 0
+  for (const solid of solids) {
+    widest = Math.max(widest, solid.radius)
+    const key = cellKey(Math.floor(solid.x / SOLID_CELL), Math.floor(solid.z / SOLID_CELL))
+    const bucket = buckets.get(key)
+    if (bucket) {
+      bucket.push(solid)
+    } else {
+      buckets.set(key, [solid])
+    }
+  }
+  const reach = Math.ceil((widest + 2) / SOLID_CELL)
+  const near = (body: Body) => {
+    const found: Body[] = []
+    const cx = Math.floor(body.x / SOLID_CELL)
+    const cz = Math.floor(body.z / SOLID_CELL)
+    for (let dx = -reach; dx <= reach; dx++) {
+      for (let dz = -reach; dz <= reach; dz++) {
+        const bucket = buckets.get(cellKey(cx + dx, cz + dz))
+        if (bucket) {
+          found.push(...bucket)
+        }
+      }
+    }
+    return found
+  }
   const pushOut = (body: Body) => {
-    for (const solid of solids) {
+    for (const solid of near(body)) {
       const dx = body.x - solid.x
       const dz = body.z - solid.z
       const gap = body.radius * 0.8 + solid.radius

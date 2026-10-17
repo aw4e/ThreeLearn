@@ -9,6 +9,8 @@ import { useGame } from '../../game/store'
 import { drawX, drawZ, world } from '../../game/world'
 import type { AmbientDrift, AmbientMood } from '../../types'
 import { FIRES, MOODS } from './ambientData'
+import { InstanceColors } from './InstanceColors'
+import { colorOf } from './shared'
 
 const MAX_FIRES = 48
 const MAX_SPARKS = 3
@@ -59,7 +61,7 @@ function Motes({ spec, still, share }: { spec: AmbientDrift; still: boolean; sha
 
   useLayoutEffect(() => {
     for (let i = 0; i < total; i++) {
-      tint.set(spec.colors[Math.floor(rand(i, 9) * spec.colors.length)])
+      tint.copy(colorOf(spec.colors[Math.floor(rand(i, 9) * spec.colors.length)]))
       mesh.current.setColorAt(i, tint)
     }
     mesh.current.instanceColor!.needsUpdate = true
@@ -102,6 +104,7 @@ function Motes({ spec, still, share }: { spec: AmbientDrift; still: boolean; sha
 
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, total]} frustumCulled={false}>
+      <InstanceColors count={total} />
       <planeGeometry args={[1, 1]} />
       <meshBasicMaterial
         map={texture}
@@ -139,6 +142,7 @@ function Mist({ color, opacity, drift }: NonNullable<AmbientMood['mist']>) {
 
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, total]} frustumCulled={false}>
+      <InstanceColors count={total} />
       <planeGeometry args={[1, 1]} />
       <meshBasicMaterial
         map={texture}
@@ -171,7 +175,7 @@ function Fires() {
       const seed = prop.x * 1.7 + prop.z * 3.1
       const flicker = 0.82 + 0.12 * Math.sin(t * 13 + seed) + 0.08 * Math.sin(t * 31 + seed * 2)
       const y = fire.height * size
-      tint.set(fire.color).multiplyScalar(0.55 * flicker)
+      tint.copy(colorOf(fire.color)).multiplyScalar(0.55 * flicker)
       dummy.position.set(prop.x, y, prop.z + 0.1)
       dummy.rotation.set(-CAMERA_TILT, 0, 0)
       dummy.scale.setScalar(fire.glow * size * flicker * (prop.scale ?? 1))
@@ -181,7 +185,7 @@ function Fires() {
       for (let s = 0; s < fire.sparks; s++) {
         const life = wrap(t * (0.5 + s * 0.13) + rand(fire.sparks * 7 + s, seed), 1)
         const sway = Math.sin(life * 9 + s * 2 + seed) * 0.25 * size
-        tint.set(fire.color).multiplyScalar(1.4 * (1 - life))
+        tint.copy(colorOf(fire.color)).multiplyScalar(1.4 * (1 - life))
         dummy.position.set(prop.x + sway, y + life * 1.8 * size, prop.z + 0.1)
         dummy.scale.setScalar(0.11 * size * (1 - life * 0.6))
         dummy.updateMatrix()
@@ -198,6 +202,7 @@ function Fires() {
 
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, total]} frustumCulled={false}>
+      <InstanceColors count={total} />
       <planeGeometry args={[1, 1]} />
       <meshBasicMaterial
         map={texture}

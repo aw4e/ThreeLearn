@@ -4,6 +4,7 @@ import { AdditiveBlending, Color, Object3D } from 'three'
 import type { InstancedMesh } from 'three'
 import { useGame } from '../../game/store'
 import { world } from '../../game/world'
+import { InstanceColors } from './InstanceColors'
 
 const MAX_SEGMENTS = 400
 
@@ -59,6 +60,7 @@ export function BeamLayer() {
 
   return (
     <instancedMesh ref={mesh} args={[undefined, undefined, MAX_SEGMENTS]} frustumCulled={false}>
+      <InstanceColors count={MAX_SEGMENTS} />
       <boxGeometry args={[1, 1, 1]} />
       <meshBasicMaterial
         blending={AdditiveBlending}

@@ -118,6 +118,8 @@ export const TRANSITION = { speed: 22, duration: 3.4, edge: 4 }
 
 export const FOG = { near: 40, far: 130 }
 
-export const TIMESTEP = { dt: 1 / 120, maxSteps: 10 }
+// 60 simulation steps a second, drawn with interpolation; at 120 the horde simulation alone
+// took most of a low-end frame
+export const TIMESTEP = { dt: 1 / 60, maxSteps: 5 }
 
 export const xpToNext = (level: number) => Math.round(XP.base * XP.growth ** (level - 1))

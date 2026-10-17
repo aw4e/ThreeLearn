@@ -6,6 +6,7 @@ export const perf = {
   triangles: 0,
   geometries: 0,
   textures: 0,
+  programs: 0,
   enemies: 0,
 
   windowWorst: 0,

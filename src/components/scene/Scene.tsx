@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Canvas, useLoader } from '@react-three/fiber'
 import { TextureLoader } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -18,7 +19,7 @@ import { HealthBars } from './HealthBars'
 import { ModelLayer } from './ModelLayer'
 import { PerfProbe } from './PerfProbe'
 import { Shadows } from './Shadows'
-import { CameraRig, GameLoop, Sky, ViewSync } from './rigs'
+import { CameraRig, GameLoop, Sky, ViewSync, Warmup } from './rigs'
 import {
   arrowFall,
   bannerLook,
@@ -42,7 +43,7 @@ import {
   SPRITE_ENEMIES,
   ZONE_SPRITES,
 } from './sceneData'
-import { modelUrl, spriteUrl } from './shared'
+import { LOD_MODELS, detailUrl, modelUrl, spriteUrl } from './shared'
 
 useLoader.preload(TextureLoader, [
   ...ZONE_SPRITES.map(({ name }) => spriteUrl(name)),
@@ -70,8 +71,23 @@ function Hero() {
   return <ModelLayer key={model} name={model} size={1.3} source={() => [world.player]} max={1} />
 }
 
+// fetch the light models in the background, so dropping to low quality mid run swaps them in
+// without the scene waiting on a download
+const LOD_PRELOAD_DELAY = 4000
+
 export function Scene() {
   const tier = useTier()
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () =>
+        useLoader.preload(
+          GLTFLoader,
+          [...LOD_MODELS].map((name) => detailUrl(name, true)),
+        ),
+      LOD_PRELOAD_DELAY,
+    )
+    return () => window.clearTimeout(timer)
+  }, [])
 
   const live = useGame((s) => s.status === 'playing')
   return (
@@ -270,6 +286,7 @@ export function Scene() {
         max={1}
       />
       <HealthBars />
+      <Warmup />
     </Canvas>
   )
 }

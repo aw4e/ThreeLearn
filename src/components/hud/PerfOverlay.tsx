@@ -27,7 +27,7 @@ export function PerfOverlay() {
         [
           `${perf.fps.toFixed(0)} fps  ${perf.frameMs.toFixed(1)} ms  worst ${worst.toFixed(0)} ms`,
           `${perf.calls} draw calls  ${(perf.triangles / 1000).toFixed(0)}k triangles`,
-          `${perf.geometries} geometries  ${perf.textures} textures  ${perf.enemies} enemies`,
+          `${perf.geometries} geometries  ${perf.textures} textures  ${perf.programs} shaders  ${perf.enemies} enemies`,
         ].join('\n'),
       )
     }, 500)

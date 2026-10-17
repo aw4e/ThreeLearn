@@ -63,6 +63,19 @@ part names such as `swing|p|82|0|-1|3`, and reads colors from vertices.
   outline. `tools/blender/tiles.py` makes the ground and effect textures.
 - `tools/ui/make_ui.py` draws the pixel art 9-slice frames (panels, buttons, slots, bars, tags) the CSS paints with
   `border-image`: `python tools/ui/make_ui.py` (needs Pillow). Fonts are Jersey 10 for titles and Pixelify Sans for text.
+- `tools/blender/lod.py` writes lighter copies (about half the triangles) of the detailed character models into
+  `public/models/lod`, used on the low quality tier: `blender -b -P tools/blender/lod.py -- public/models public/models/lod`.
+  New entries need adding to `LOD_MODELS` in `src/components/scene/shared.ts`.
 - `tools/blender/audit.py` checks every model for open edges, inside out parts and degenerate faces and renders it
   from three angles: `blender -b -P tools/blender/audit.py -- public/models build/audit`.
 - `tools/blender/portrait.py` renders a hero portrait from a model into `public/sprites`.
+
+## Performance
+
+- The simulation runs 60 fixed steps a second and the renderer interpolates between them.
+- Every shader is compiled once when the scene loads (`Warmup` in `rigs.tsx`) and instanced meshes get their color
+  buffer up front, so nothing compiles mid run.
+- Crowd separation and prop collision use spatial grids; colors are parsed once and cached.
+- Quality (Options) is Auto, Low, Medium or High. Auto starts high and steps down after two seconds under 40 fps.
+  Low uses the light models from `public/models/lod`, fewer particles and ambient effects and no prop shadows.
+- F3 shows fps, worst frame, draw calls, triangles and shader count.
