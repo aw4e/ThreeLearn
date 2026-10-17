@@ -44,6 +44,7 @@ const createWorld = () => ({
   frame: 0,
   transition: null as Transition | null,
   shake: 0,
+  hitstop: 0,
 
   timers: { crate: CRATE.interval } as Record<string, number>,
   time: 0,

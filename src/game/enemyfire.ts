@@ -15,6 +15,9 @@ const SHOT_SPEED = 7
 const SHOT_SIZE = 0.35
 const FAN_SPREAD = 0.28
 const BIG_BLAST_RADIUS = 2.5
+// shooters stop and glow this long before they fire, so a shot never comes out of nowhere
+const AIM_WINDUP = 0.4
+const AIMED = new Set(['shot', 'fan', 'ring'])
 
 const power = () => 1 + game().stage * 0.12
 
@@ -118,14 +121,29 @@ function runAttacks(dt: number) {
     }
 
     enemy.atk ??= attacks.map((attack) => attack.every * (0.3 + random() * 0.7))
+    if (enemy.aiming) {
+      enemy.aiming.left -= dt
+      if (enemy.aiming.left <= 0) {
+        fire(enemy, attacks[enemy.aiming.index])
+        enemy.aiming = undefined
+      }
+      continue
+    }
     const away = distance(enemy, world.player)
     attacks.forEach((attack, i) => {
       enemy.atk![i] -= dt
-      if (enemy.atk![i] > 0 || away > attack.range || (enemy.pause ?? 0) > 0) {
+      if (enemy.aiming || enemy.atk![i] > 0 || away > attack.range || (enemy.pause ?? 0) > 0) {
         return
       }
       enemy.atk![i] = attack.every * (0.85 + random() * 0.3)
-      fire(enemy, attack)
+      if (!AIMED.has(attack.kind)) {
+        fire(enemy, attack)
+        return
+      }
+      enemy.aiming = { index: i, left: AIM_WINDUP }
+      enemy.pause = Math.max(enemy.pause ?? 0, AIM_WINDUP)
+      flash(enemy.x, enemy.z, 'ring', Math.max(0.6, enemy.radius * 1.1))
+      burst(enemy.x, enemy.z, attack.color ?? SHOT_COLOR, 5)
     })
   }
 }

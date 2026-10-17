@@ -18,6 +18,12 @@ export function GameLoop() {
     if (useGame.getState().status !== 'playing') {
       spare.current = 0
       world.alpha = 1
+      world.hitstop = 0
+      return
+    }
+
+    if (world.hitstop > 0) {
+      world.hitstop = useGame.getState().reduceEffects ? 0 : world.hitstop - frame
       return
     }
 
@@ -36,6 +42,8 @@ export function GameLoop() {
   return null
 }
 
+const lead = { x: 0, z: 0, px: 0, pz: 0 }
+
 export function CameraRig() {
   const canvas = useThree((s) => s.gl.domElement)
 
@@ -48,9 +56,23 @@ export function CameraRig() {
     return () => canvas.removeEventListener('wheel', onWheel)
   }, [canvas])
 
-  useFrame(({ camera }) => {
-    const x = drawX(world.player)
-    const z = drawZ(world.player)
+  useFrame(({ camera, clock }, delta) => {
+    const px = drawX(world.player)
+    const pz = drawZ(world.player)
+    // lean the view a little toward where the player is heading
+    const step = Math.max(delta, 1e-3)
+    const vx = (px - lead.px) / step
+    const vz = (pz - lead.pz) / step
+    lead.px = px
+    lead.pz = pz
+    const moving = Math.hypot(vx, vz) > 0.5 && Math.hypot(vx, vz) < 40
+    const wantX = moving ? (vx / Math.hypot(vx, vz)) * FEEL.lead : 0
+    const wantZ = moving ? (vz / Math.hypot(vx, vz)) * FEEL.lead : 0
+    const catchUp = Math.min(1, delta * FEEL.leadRate)
+    lead.x += (wantX - lead.x) * catchUp
+    lead.z += (wantZ - lead.z) * catchUp
+    const x = px + lead.x
+    const z = pz + lead.z
     const perspective = camera as PerspectiveCamera
     const { fov } = useGame.getState()
     if (perspective.fov !== fov) {
@@ -63,8 +85,10 @@ export function CameraRig() {
     const { reduceEffects, shake: shakes, status } = useGame.getState()
     const shake =
       reduceEffects || !shakes || status !== 'playing' ? 0 : world.shake * FEEL.shakeSize
-    camera.position.x += (Math.random() - 0.5) * 2 * shake
-    camera.position.y += (Math.random() - 0.5) * 2 * shake
+    // smooth layered waves instead of a new random offset every frame, which only jitters
+    const t = clock.elapsedTime
+    camera.position.x += (Math.sin(t * 47.3) + Math.sin(t * 29.1 + 1.3)) * 0.5 * shake
+    camera.position.y += (Math.sin(t * 41.7 + 2.1) + Math.sin(t * 23.3 + 0.4)) * 0.5 * shake
   })
   return null
 }

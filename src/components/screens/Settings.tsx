@@ -56,6 +56,8 @@ export function Settings() {
   const setQuality = useGame((s) => s.setQuality)
   const volume = useGame((s) => s.volume)
   const setVolume = useGame((s) => s.setVolume)
+  const musicVolume = useGame((s) => s.musicVolume)
+  const setMusicVolume = useGame((s) => s.setMusicVolume)
   const keys = useGame((s) => s.keys)
   const setKey = useGame((s) => s.setKey)
   const resetKeys = useGame((s) => s.resetKeys)
@@ -105,6 +107,14 @@ export function Settings() {
         onChange={setHudScale}
       />
       <Slider label="Volume" min={0} max={1} step={0.05} value={volume} onChange={setVolume} />
+      <Slider
+        label="Music"
+        min={0}
+        max={1}
+        step={0.05}
+        value={musicVolume}
+        onChange={setMusicVolume}
+      />
       <div className="keybinds">
         {ACTIONS.map(({ action, label: name }) => (
           <button key={action} onClick={() => setListening(action)}>

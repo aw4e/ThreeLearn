@@ -155,6 +155,15 @@ function poseWalking(
     tall = 1 - (cast.squash ?? 0) * land
     wide = 1 + (cast.squash ?? 0) * 0.5 * land
   }
+  // a quick squash and recoil away from the player while the hit flash lasts
+  const hit = 'flash' in b && typeof b.flash === 'number' ? Math.min(1, b.flash / FEEL.flash) : 0
+  if (hit > 0) {
+    const away = Math.atan2(z - world.player.z, x - world.player.x)
+    shoveX += Math.cos(away) * hit * b.radius * 0.18
+    shoveZ += Math.sin(away) * hit * b.radius * 0.18
+    wide *= 1 + FEEL.hitSquash * hit
+    tall *= 1 - FEEL.hitSquash * hit
+  }
   dummy.rotation.order = 'XYZ'
   dummy.position.set(x + shoveX, bob - model.floor * scale, z + shoveZ)
   dummy.rotation.set(

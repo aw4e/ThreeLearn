@@ -256,6 +256,7 @@ export interface GameStore {
   board: Score[]
   muted: boolean
   volume: number
+  musicVolume: number
   reduceEffects: boolean
   hintsSeen: boolean
   showNumbers: boolean
@@ -290,6 +291,7 @@ export interface GameStore {
   togglePause: () => void
   toggleMute: () => void
   setVolume: (volume: number) => void
+  setMusicVolume: (volume: number) => void
   toggleReduceEffects: () => void
   toggleNumbers: () => void
   toggleShake: () => void
@@ -367,6 +369,7 @@ export interface Enemy extends Mortal {
   dash: boolean
   slow?: number
   atk?: number[]
+  aiming?: { index: number; left: number }
   pause?: number
   stride?: number
   warned?: boolean

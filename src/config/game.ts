@@ -42,6 +42,12 @@ export const FEEL = {
   maxParticles: 600,
   particleSpeed: 4,
   particleLife: 0.5,
+  // short freezes on big moments only, so ordinary hits never cost responsiveness
+  hitstop: { elite: 0.06, chest: 0.07, boss: 0.14 },
+  // how far the camera leads the player's movement, and how fast it catches up
+  lead: 1.1,
+  leadRate: 3,
+  hitSquash: 0.16,
 }
 
 export const SHIELD = { delay: 4, rate: 0.25 }

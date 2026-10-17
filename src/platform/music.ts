@@ -103,7 +103,7 @@ function schedule() {
 }
 
 function sync() {
-  const { status, muted, boss } = useGame.getState()
+  const { status, muted, boss, musicVolume } = useGame.getState()
   const active = !muted && (status === 'playing' || status === 'choosing')
   wasBoss = boss !== null
 
@@ -122,7 +122,8 @@ function sync() {
     music.gain.value = 0
     music.connect(master)
   }
-  music.gain.setTargetAtTime(status === 'choosing' ? LEVEL * 0.4 : LEVEL, ctx.currentTime, 0.3)
+  const level = LEVEL * musicVolume
+  music.gain.setTargetAtTime(status === 'choosing' ? level * 0.4 : level, ctx.currentTime, 0.3)
   if (!timer) {
     timer = window.setInterval(schedule, 80)
   }
@@ -131,7 +132,7 @@ function sync() {
 export function bindMusic() {
   let last = ''
   const unsubscribe = useGame.subscribe((s) => {
-    const key = `${s.status}|${s.stage}|${s.boss !== null}|${s.muted}|${s.volume}`
+    const key = `${s.status}|${s.stage}|${s.boss !== null}|${s.muted}|${s.volume}|${s.musicVolume}`
     if (key === last) {
       return
     }

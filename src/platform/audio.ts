@@ -73,20 +73,40 @@ function noise(length: number, volume: number, cutoff: number) {
   source.stop(at + length)
 }
 
+// a little pitch and tone spread so sounds that repeat many times a second do not drone
+const vary = (value: number, spread = 0.12) => value * (1 + (Math.random() * 2 - 1) * spread)
+
+// gems picked up in quick succession climb in pitch
+let gemStreak = 0
+let lastGem = 0
+function gemPitch() {
+  const now = performance.now()
+  gemStreak = now - lastGem < 600 ? Math.min(gemStreak + 1, 14) : 0
+  lastGem = now
+  return 2 ** (gemStreak / 24)
+}
+
 const arpeggio = (notes: number[], wave: OscillatorShape, volume: number) =>
   notes.forEach((note, i) => tone(note, note, 0.14, wave, volume, i * 0.09))
 
 const SOUNDS: Record<Sound, { gap: number; play: () => void }> = {
   shoot: { gap: 70, play: () => tone(620, 320, 0.06, 'square', 0.05) },
-  hit: { gap: 45, play: () => noise(0.04, 0.08, 1800) },
+  hit: { gap: 45, play: () => noise(0.04, 0.08, vary(1800, 0.3)) },
   kill: {
     gap: 35,
     play: () => {
-      tone(300, 90, 0.1, 'triangle', 0.1)
+      const pitch = vary(1)
+      tone(300 * pitch, 90 * pitch, 0.1, 'triangle', 0.1)
       noise(0.05, 0.06, 2500)
     },
   },
-  gem: { gap: 45, play: () => tone(880, 1320, 0.05, 'sine', 0.05) },
+  gem: {
+    gap: 45,
+    play: () => {
+      const pitch = gemPitch()
+      tone(880 * pitch, 1320 * pitch, 0.05, 'sine', 0.05)
+    },
+  },
   levelUp: { gap: 0, play: () => arpeggio([523, 659, 784, 1047], 'triangle', 0.12) },
   hurt: { gap: 220, play: () => tone(140, 60, 0.18, 'sawtooth', 0.14) },
   crate: {
@@ -96,7 +116,13 @@ const SOUNDS: Record<Sound, { gap: number; play: () => void }> = {
       tone(220, 110, 0.12, 'triangle', 0.1)
     },
   },
-  chest: { gap: 0, play: () => tone(660, 990, 0.12, 'sine', 0.09) },
+  chest: {
+    gap: 0,
+    play: () => {
+      noise(0.12, 0.08, 1200)
+      arpeggio([659, 880, 1175, 1568], 'triangle', 0.1)
+    },
+  },
   select: { gap: 0, play: () => tone(520, 780, 0.09, 'sine', 0.08) },
   boss: {
     gap: 0,

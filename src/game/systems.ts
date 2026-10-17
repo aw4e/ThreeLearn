@@ -651,6 +651,9 @@ function onEnemyDeath({ x, z, def, radius, angle }: Enemy) {
   drawnUp(x, z, radius, def.color, def.boss ? 36 : def.chest ? 14 : 9)
   if (def.boss) {
     world.shake = FEEL.bossShake
+    world.hitstop = FEEL.hitstop.boss
+  } else if (def.chest) {
+    world.hitstop = Math.max(world.hitstop, FEEL.hitstop.elite)
   }
   sfx(def.boss ? 'bossDeath' : 'kill')
   dropGem(x, z, def.xp)
@@ -764,7 +767,33 @@ function openChests() {
 
   world.chests = world.chests.filter((c) => c !== chest)
   sfx('chest')
+  burst(chest.x, chest.z, COLORS.chest, 22)
+  drawnUp(chest.x, chest.z, 1.4, COLORS.chest, 18)
+  flash(chest.x, chest.z, 'ring', 2.4)
+  world.shake = Math.max(world.shake, FEEL.crateShake)
+  world.hitstop = Math.max(world.hitstop, FEEL.hitstop.chest)
   game().openChest()
+}
+
+// a slow rise of golden motes keeps unopened chests easy to spot
+function glintChests(dt: number) {
+  for (const chest of world.chests) {
+    if (!hasParticleRoom() || Math.random() > dt * 5 || distance(chest, world.player) > 24) {
+      continue
+    }
+    const angle = Math.random() * TAU
+    const mote = emitParticle(
+      chest.x + Math.cos(angle) * 0.5,
+      chest.z + Math.sin(angle) * 0.35,
+      0,
+      0,
+      0.9 + Math.random() * 0.5,
+      0.06 + Math.random() * 0.05,
+      Math.random() < 0.3 ? '#ffffff' : COLORS.chest,
+    )
+    mote.lift = 0.3 + Math.random() * 0.5
+    mote.rise = 0.6 + Math.random() * 0.6
+  }
 }
 
 function damagePlayer(dt: number) {
@@ -864,6 +893,7 @@ export function step(dt: number) {
   collectGems(dt)
   mergeFarGems(dt)
   openChests()
+  glintChests(dt)
   damagePlayer(dt)
 }
 

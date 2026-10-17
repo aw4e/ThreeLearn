@@ -178,6 +178,7 @@ export const useGame = create<GameStore>()(
       board: [],
       muted: false,
       volume: 0.8,
+      musicVolume: 0.7,
       fov: CAMERA.fov,
       keys: DEFAULT_KEYS,
       reduceEffects: prefersReducedMotion(),
@@ -230,6 +231,8 @@ export const useGame = create<GameStore>()(
       toggleMute: () => set((state) => ({ muted: !state.muted })),
 
       setVolume: (volume) => set({ volume }),
+
+      setMusicVolume: (musicVolume) => set({ musicVolume }),
 
       toggleReduceEffects: () => set((state) => ({ reduceEffects: !state.reduceEffects })),
 
@@ -355,6 +358,7 @@ export const useGame = create<GameStore>()(
         classId: state.classId,
         muted: state.muted,
         volume: state.volume,
+        musicVolume: state.musicVolume,
         fov: state.fov,
         keys: state.keys,
         reduceEffects: state.reduceEffects,
