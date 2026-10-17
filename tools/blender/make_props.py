@@ -1,6 +1,7 @@
 """
 Builds the models that no free pack has: treasure chest, snowman, glowing mushroom, haystack,
-obsidian spikes, two braziers, wolves, gargoyle, imp and wisp.
+obsidian spikes, two braziers, wolves, gargoyle, imp, wisp, the bare ember, grave and swamp trees
+and the swamp reeds.
 
 Run (from the project root):
     blender -b -P tools/blender/make_props.py -- <out_dir>
@@ -234,6 +235,61 @@ def wisp():
     build.export(path('wisp'), 0.97, lift=0.38)
 
 
+def bare_tree(name, bark, shade, height, extra=None):
+    """A gnarled tree with no leaves: flared roots, a bent trunk and forked branches."""
+    build = Builder()
+    for angle in (20, 140, 260):
+        reach = (cos(radians(angle)) * 0.5, sin(radians(angle)) * 0.5)
+        build.branch(shade, (0, 0, 0.35), (reach[0], reach[1], 0.0), 0.16, 0.06)
+    trunk = [(0, 0, 0), (0.06, 0.02, 0.8), (-0.05, 0.05, 1.45), (0.04, -0.02, 1.9)]
+    for (a, b), radius in zip(zip(trunk, trunk[1:]), (0.27, 0.21, 0.15)):
+        build.branch(bark, a, b, radius, radius * 0.78)
+    forks = (
+        ((0.0, 0.0, 1.15), (0.62, 0.1, 1.7), (0.95, -0.05, 2.05), 0.1),
+        ((0.0, 0.03, 1.5), (-0.55, 0.12, 2.0), (-0.75, 0.3, 2.35), 0.09),
+        ((0.04, -0.02, 1.85), (0.25, -0.3, 2.35), (0.2, -0.45, 2.6), 0.07),
+        ((0.0, 0.02, 0.95), (-0.3, -0.45, 1.3), (-0.45, -0.6, 1.4), 0.07),
+    )
+    for base, middle, end, radius in forks:
+        build.branch(bark, base, middle, radius, radius * 0.7)
+        build.branch(shade, middle, end, radius * 0.7, 0.012, sides=6)
+        twig = (middle[0] * 0.8 + 0.12, middle[1] + 0.15, middle[2] + 0.35)
+        build.branch(shade, middle, twig, radius * 0.45, 0.01, sides=5)
+    if extra:
+        extra(build)
+    build.export(path(name), height)
+
+
+def embers(build):
+    for x, y, z in ((0.2, -0.2, 0.45), (-0.2, -0.17, 0.9), (0.12, -0.17, 1.35), (0.5, -0.05, 1.62), (-0.48, 0.05, 1.95), (-0.24, 0.2, 0.7)):
+        build.add('sphere', '#ff5a1a', (x, y, z), (0.1, 0.07, 0.13), detail=1)
+        build.add('sphere', '#ffd04a', (x, y - 0.04, z), (0.05, 0.04, 0.07), detail=1)
+
+
+def moss(build):
+    """Moss hanging in strands from the branches."""
+    for x, y, z, size in ((0.62, 0.1, 1.7, 0.2), (-0.55, 0.12, 2.0, 0.18), (0.25, -0.3, 2.35, 0.15), (-0.3, -0.45, 1.3, 0.15), (0.0, 0.0, 1.5, 0.16)):
+        build.add('sphere', '#5a8a3e', (x, y, z), (size, size, size * 0.55), detail=1)
+        for dx, length in ((-0.6, 1.0), (0.1, 1.5), (0.6, 0.8)):
+            build.add('cone', '#4f7a3a', (x + dx * size, y, z - size * length * 0.9), (size * 0.32, size * 0.32, size * length),
+                      (180, 0, 0), bottom=1, top=0, sides=5)
+
+
+def reeds():
+    build = Builder()
+    blades = ((0, 0, 1.0, 0), (0.12, 0.08, 0.8, 14), (-0.13, 0.05, 0.85, -12), (0.06, -0.12, 0.7, 8),
+              (-0.08, -0.1, 0.9, -18), (0.18, -0.04, 0.6, 24), (-0.2, 0.0, 0.62, -26))
+    for x, y, tall, lean in blades:
+        build.add('cone', '#4f8a3a' if lean % 4 else '#6aa64a', (x + sin(radians(lean)) * tall * 0.5, y, tall * 0.5),
+                  (0.05, 0.022, tall * 0.5), (0, lean, 0), bottom=1, top=0, sides=4)
+    for x, y, tall, lean in ((0.04, 0.03, 1.4, 5), (-0.09, -0.04, 1.2, -8), (0.14, -0.02, 1.05, 12)):
+        top = (x + sin(radians(lean)) * tall, y, tall)
+        build.branch('#5a7a32', (x, y, 0), top, 0.018, 0.015, sides=5)
+        build.add('sphere', '#7a4a24', (top[0], y, top[2] - 0.14), (0.05, 0.05, 0.16), (0, lean, 0), detail=1)
+    build.add('sphere', '#3a5a2a', (0, 0, 0.02), (0.3, 0.26, 0.06), detail=1)
+    build.export(path('prop-swamp-reeds'), 1.54)
+
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
 chest()
 haystack()
@@ -247,3 +303,7 @@ wolf('frostwolf', '#c8e4f4', '#8fb6d4', '#f2fbff', '#6ae0ff')
 gargoyle()
 imp()
 wisp()
+bare_tree('prop-ember-deadtree', '#4a3530', '#33231f', 2.49, embers)
+bare_tree('prop-grave-tree', '#6a5a56', '#4e403d', 2.44)
+bare_tree('prop-swamp-tree', '#5b4a2e', '#45381f', 2.35, moss)
+reeds()

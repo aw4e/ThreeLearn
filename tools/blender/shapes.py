@@ -164,6 +164,27 @@ class Builder:
             group=group,
         )
 
+    def branch(self, hex_color, start, end, radius, tip=None, sides=7, group='body'):
+        """A tapered cone running from start to end, for trunks, branches and roots."""
+        a, b = Vector(start), Vector(end)
+        direction = b - a
+        euler = direction.to_track_quat('Z', 'Y').to_euler()
+        self.add(
+            'cone',
+            hex_color,
+            move=tuple((a + b) / 2),
+            scale=(1, 1, direction.length / 2),
+            tilt=tuple(v * 180 / pi for v in euler),
+            bottom=radius,
+            top=radius * 0.55 if tip is None else tip,
+            sides=sides,
+            group=group,
+        )
+        joint = radius * 0.55 if tip is None else tip
+        if joint > 0:
+            # a ball on the end hides the seam where the next branch starts
+            self.add('sphere', hex_color, tuple(b), (joint,) * 3, detail=1, group=group)
+
     def limb(self, x, y, pivot, opposite=False):
         side = 'm' if (x < 0) != opposite else 'p'
         self.limbs += 1

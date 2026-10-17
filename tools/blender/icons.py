@@ -71,19 +71,19 @@ def draw(obj, path):
     print('RENDERED', path)
 
 
-def arrow(build, x=0.0, z=0.0, length=1.0, down=False):
+def arrow(build, x=0.0, z=0.0, length=1.0, down=False, thick=1.0):
     sign = -1 if down else 1
     shaft = length * 0.78
     build.add(
-        'cone', WOOD, (x, 0, z + sign * (length * 0.1 + shaft / 2)), (0.035, 0.035, shaft / 2),
+        'cone', WOOD, (x, 0, z + sign * (length * 0.1 + shaft / 2)), (0.035 * thick, 0.035 * thick, shaft / 2),
         bottom=1, top=1, sides=6,
     )
     build.add(
-        'cone', STEEL, (x, 0, z + sign * length * 0.9), (0.1, 0.06, length * 0.11),
+        'cone', STEEL, (x, 0, z + sign * length * 0.9), (0.1 * thick, 0.06 * thick, length * 0.11),
         (0, 180 if down else 0, 0), bottom=1, top=0, sides=4,
     )
     for tint, step in (('#d8453a', 0.02), ('#f1ece0', 0.1)):
-        build.add('box', tint, (x, 0, z + sign * length * (0.1 + step)), (0.1, 0.014, length * 0.07))
+        build.add('box', tint, (x, 0, z + sign * length * (0.1 + step)), (0.1 * thick, 0.014 * thick, length * 0.07))
 
 
 def sparkle(build, points, color=GLOW, size=0.04):
@@ -124,7 +124,7 @@ def icon_armor(s):
 
 def icon_arrow(s):
     b = Builder()
-    arrow(b, 0, -0.5, 1.0)
+    arrow(b, 0, -0.5, 1.0, thick=1.8)
     s.shape(b, turn=40)
 
 
@@ -336,23 +336,25 @@ def icon_random(s):
 
 def icon_ricochet(s):
     b = Builder()
-    arrow(b, 0, -0.5, 1.0)
-    b.add('torus', GOLD, (0.55, 0, -0.4), (0.22, 0.22, 0.22), (0, 0, 0), tube=0.1, steps=14)
-    sparkle(b, [(0.35, -0.1), (0.7, -0.15), (0.6, -0.65)], FIRE_LIGHT, 0.06)
+    arrow(b, 0, -0.5, 1.0, thick=1.8)
+    b.add('torus', GOLD, (0.42, 0, -0.32), (0.2, 0.2, 0.2), (0, 0, 0), tube=0.22, steps=14)
+    sparkle(b, [(0.3, -0.05), (0.62, -0.1)], FIRE_LIGHT, 0.08)
     s.shape(b, turn=55)
 
 
 def icon_slash(s):
     s.part('sword_2handed_color', (0.1, 0, 0), height=1.4, turn=40)
     b = Builder()
-    b.add('torus', '#ffffff', (0, 0.2, 0), (0.85, 0.85, 0.85), (0, 0, 0), arc=95, tube=0.05, steps=18, around=6)
+    b.add('torus', '#ffffff', (0, 0.2, 0), (0.85, 0.85, 0.85), (0, 0, 0), arc=110, tube=0.14, steps=18, around=6)
+    b.add('torus', '#bfe6ff', (0, 0.22, 0), (0.85, 0.85, 0.85), (0, 0, 0), arc=70, tube=0.07, steps=14, around=6)
     s.shape(b)
 
 
 def icon_throw(s):
-    s.part('dagger', (0.1, 0, 0), height=1.15, turn=62)
+    s.part('sword_1handed', (0.12, 0, 0.1), height=1.35, turn=45)
     b = Builder()
-    sparkle(b, [(-0.55, -0.55), (-0.75, -0.4), (-0.35, -0.7)], '#ffffff', 0.06)
+    for offset, length in ((-0.16, 0.42), (0.0, 0.6), (0.16, 0.36)):
+        b.add('box', '#ffffff', (-0.42 + offset * 0.7, 0, -0.42 - offset * 0.7), (length / 2, 0.02, 0.035), (0, -45, 0))
     s.shape(b)
 
 
@@ -365,10 +367,14 @@ def icon_trap(s):
 
 
 def icon_wave(s):
-    s.part('sword_1handed', (0, 0, 0.15), height=1.3)
+    s.part('sword_1handed', (0, 0, 0.45), height=1.25, turn=180)
     b = Builder()
-    for scale, color in ((0.8, GOLD), (0.55, '#ffe69a')):
-        b.add('torus', color, (0, 0, -0.5), (scale, scale, scale), (90, 0, 0), tube=0.07, steps=24)
+    b.add('cone', '#7a5230', (0, 0, -0.18), (0.9, 0.55, 0.12), bottom=1, top=0.92, sides=9)
+    b.add('cone', '#9b6c40', (0, 0, -0.06), (0.83, 0.5, 0.02), bottom=1, top=1, sides=9)
+    for x, z, turn, size in ((-0.42, 0.0, -18, 0.32), (0.45, 0.0, 22, 0.36), (-0.15, 0.0, -6, 0.22)):
+        b.add('cone', '#8b8f9e', (x, -0.1, z + size * 0.6), (size * 0.45, size * 0.4, size), (0, turn, 0), bottom=1, top=0, sides=5)
+    for x0, x1 in ((-0.75, -0.25), (-0.25, 0.1), (0.1, 0.7)):
+        b.add('box', FIRE, ((x0 + x1) / 2, -0.52, -0.08 + (x1 - x0) * 0.08), ((x1 - x0) / 2, 0.02, 0.035), (0, (x1 - x0) * 40, 0))
     s.shape(b)
 
 
