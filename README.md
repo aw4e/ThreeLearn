@@ -53,8 +53,11 @@ part names such as `swing|p|82|0|-1|3`, and reads colors from vertices.
   Used for most `prop-*`, `gem-*`, `chest`, `crate`, `slime`, `bat`, `frog`, `whelp`, `boss-dragon` and `swarmer`.
 - The `bull` is a KayKit Barbarian painted in one brown tone (the trailing `m`) with a bull's muzzle, horns and ears from `tools/blender/extras.py`:
   `convert_kaykit.py -- Barbarian.glb Rig_Medium_General.glb public/models/bull.glb 1.5 1.7,0.95,0.55m bull`.
+- `wolf` and `frostwolf` come from the Quaternius wolf (CC0, poly.pizza/m/P1gU3Qkr9r), reshaped to the chibi look
+  (big head, thick body, short legs), smoothed and split into swinging legs by `tools/blender/convert_animal.py`:
+  `blender -b -P tools/blender/convert_animal.py -- Wolf.glb public/models/wolf.glb 2.4 wolf` (or `frostwolf`).
 - `tools/blender/make_props.py` builds what no free pack has (chest, snowman, mushroom, haystack, spikes, braziers,
-  wolves, gargoyle, imp, wisp, the bare ember, grave and swamp trees, swamp reeds) in the same low poly style: `blender -b -P tools/blender/make_props.py -- public/models`.
+  gargoyle, imp, wisp, the bare ember, grave and swamp trees, swamp reeds) in the same low poly style: `blender -b -P tools/blender/make_props.py -- public/models`.
   Creature limbs are parts named `swing|side|pivot|0|depth|index` so the game animates them.
 - `tools/blender/projectiles.py` builds the flying arrow, sword, orb, pulse crystal and the falling meteor (`fx-*` models).
 - `tools/blender/icons.py` renders the card icons from the same low poly models and parts the game uses

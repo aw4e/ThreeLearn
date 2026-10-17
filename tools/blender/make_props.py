@@ -1,6 +1,6 @@
 """
 Builds the models that no free pack has: treasure chest, snowman, glowing mushroom, haystack,
-obsidian spikes, two braziers, wolves, gargoyle, imp, wisp, the bare ember, grave and swamp trees
+obsidian spikes, two braziers, gargoyle, imp, wisp, the bare ember, grave and swamp trees
 and the swamp reeds.
 
 Run (from the project root):
@@ -127,26 +127,6 @@ def legs(build, pivot, color, paw, radius, spread, reach):
             build.add(
                 'sphere', paw, (x, y - 0.03, 0.05), (radius * 1.5, radius * 2.0, 0.08), detail=1, group=group
             )
-
-
-def wolf(name, coat, dark, belly, eye):
-    build = Builder()
-    build.add('sphere', coat, (0, 0.08, 0.62), (0.36, 0.58, 0.34))
-    build.add('sphere', belly, (0, 0.05, 0.5), (0.3, 0.45, 0.2))
-    build.add('sphere', dark, (0, -0.34, 0.68), (0.4, 0.34, 0.38))
-    build.add('sphere', coat, (0, -0.72, 0.86), (0.34, 0.32, 0.3))
-    build.add('sphere', belly, (0, -1.0, 0.76), (0.18, 0.22, 0.14))
-    build.add('sphere', '#1b1c24', (0, -1.2, 0.8), (0.07, 0.05, 0.05), detail=1)
-    for x in (-1, 1):
-        build.add('cone', dark, (x * 0.2, -0.62, 1.18), (0.12, 0.07, 0.2), (0, x * 8, 0), bottom=1, top=0, sides=4)
-        build.add('sphere', '#ffffff', (x * 0.15, -0.96, 0.94), (0.07, 0.05, 0.07), detail=1)
-        build.add('sphere', eye, (x * 0.15, -1.0, 0.94), (0.045, 0.03, 0.05), detail=1)
-        build.add('sphere', '#1b1c24', (x * 0.15, -1.03, 0.94), (0.025, 0.02, 0.03), detail=1)
-    build.add('sphere', coat, (0, 0.72, 0.72), (0.14, 0.24, 0.14), (-20, 0, 0))
-    build.add('sphere', dark, (0, 0.98, 0.8), (0.17, 0.22, 0.17), (-20, 0, 0))
-    build.add('sphere', belly, (0, 1.17, 0.85), (0.11, 0.12, 0.11), detail=1)
-    legs(build, 0.46, coat, belly, 0.1, 0.23, (-0.4, 0.46))
-    build.export(path(name))
 
 
 def gargoyle():
@@ -298,8 +278,6 @@ snowman()
 mushroom()
 brazier('prop-ember-brazier', False)
 brazier('prop-keep-brazier', True)
-wolf('wolf', '#8a8d99', '#5c5f6c', '#c4c7d0', '#ffd24a')
-wolf('frostwolf', '#c8e4f4', '#8fb6d4', '#f2fbff', '#6ae0ff')
 gargoyle()
 imp()
 wisp()
