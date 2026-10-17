@@ -6,7 +6,7 @@ Run (from the project root):
 
 Each icon is a small scene made of KayKit parts (tools/blender/parts, already baked to vertex
 colors by convert_prop.py) and shapes built with shapes.py. The scene is joined into one mesh and
-drawn with the flat shading and dark outline of the 3D characters on a transparent background.
+drawn with smooth shading (hard edges kept past 38 degrees) and dark outline of the 3D characters on a transparent background.
 """
 import bpy
 import math
@@ -38,6 +38,10 @@ FIRE, FIRE_LIGHT, ICE, ICE_LIGHT, GLOW = '#ff7a2a', '#ffd04a', '#58b8f0', '#d8f4
 
 def draw(obj, path):
     scene = bpy.context.scene
+    # smooth the curved surfaces, keep the hard edges of blades, boxes and gems
+    for polygon in obj.data.polygons:
+        polygon.use_smooth = True
+    obj.data.set_sharp_from_angle(angle=math.radians(38))
     corners = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
     low = Vector([min(c[i] for c in corners) for i in range(3)])
     high = Vector([max(c[i] for c in corners) for i in range(3)])
@@ -66,7 +70,7 @@ def draw(obj, path):
     shading.show_object_outline = True
     shading.object_outline_color = (0.04, 0.02, 0.03)
     shading.show_cavity = False
-    scene.display.render_aa = '8'
+    scene.display.render_aa = '32'
     bpy.ops.render.render(write_still=True)
     print('RENDERED', path)
 
@@ -108,10 +112,12 @@ def icon_aegis(s):
 
 
 def icon_area(s):
-    s.part('staff', (0, 0, 0.15), height=1.55, turn=0)
     b = Builder()
-    for scale, color in ((0.5, GOLD), (0.34, '#ffe69a')):
-        b.add('torus', color, (0, 0, -0.62), (scale, scale, scale), (90, 0, 0), tube=0.07, steps=24)
+    b.add('cone', '#bfe9ff', (0.12, 0.02, 0.22), (0.5, 0.5, 0.05), (90, 0, 0), bottom=1, top=1, sides=24)
+    b.add('sphere', '#ffffff', (-0.04, -0.06, 0.4), (0.14, 0.03, 0.09), (0, 35, 0), detail=1)
+    b.add('torus', GOLD, (0.12, 0, 0.22), (0.55, 0.55, 0.55), (0, 0, 0), tube=0.16, steps=28, around=10)
+    b.branch(WOOD, (-0.25, 0, -0.18), (-0.75, 0, -0.68), 0.12, 0.13, sides=10)
+    b.branch(GOLD, (-0.2, 0, -0.13), (-0.32, 0, -0.25), 0.14, 0.14, sides=10)
     s.shape(b)
 
 
@@ -141,7 +147,11 @@ def icon_banner(s):
 
 
 def icon_barrage(s):
-    s.part('arrow_bow_bundle', height=1.3)
+    b = Builder()
+    for turn, lift in ((-24, 0.0), (24, 0.0), (0, 0.08)):
+        arrows = Builder()
+        arrow(arrows, 0, -0.5 + lift, 1.1, thick=1.7)
+        s.shape(arrows, turn=turn)
 
 
 def icon_bash(s):
@@ -255,9 +265,9 @@ def icon_magnet(s):
         b.pillar('#ffffff', (x, 0, -0.2), 0.05, 0.215, sides=10)
         b.pillar(STEEL, (x, 0, -0.5), 0.3, 0.2, sides=10)
         b.pillar('#e8edf5', (x, 0, -0.5), 0.05, 0.205, sides=10)
-    for x, z, turn in ((-0.08, 0.1, 25), (0.1, 0.0, -25)):
-        b.add('cone', '#ffe14a', (x, 0, z), (0.05, 0.04, 0.2), (0, turn, 0), bottom=1, top=0, sides=4)
-    sparkle(b, [(-0.2, -0.62), (0.05, -0.7), (0.24, -0.6)], GOLD, 0.07)
+    # the gems it pulls in
+    for x, z, size in ((0.0, -0.45, 0.13), (-0.18, -0.78, 0.1), (0.2, -0.82, 0.09)):
+        b.add('sphere', '#3fd07a', (x, 0, z), (size * 0.8, size * 0.8, size), detail=1, smooth=False)
     s.shape(b)
 
 
@@ -345,8 +355,8 @@ def icon_ricochet(s):
 def icon_slash(s):
     s.part('sword_2handed_color', (0.1, 0, 0), height=1.4, turn=40)
     b = Builder()
-    b.add('torus', '#ffffff', (0, 0.2, 0), (0.85, 0.85, 0.85), (0, 0, 0), arc=110, tube=0.14, steps=18, around=6)
-    b.add('torus', '#bfe6ff', (0, 0.22, 0), (0.85, 0.85, 0.85), (0, 0, 0), arc=70, tube=0.07, steps=14, around=6)
+    b.add('torus', '#f4fbff', (0, 0.2, 0), (0.85, 0.85, 0.85), (0, 0, 0), arc=110, tube=0.14, steps=24, around=8)
+    b.add('torus', '#9fd8ff', (0, 0.12, 0), (0.85, 0.85, 0.85), (0, 0, 0), arc=70, tube=0.08, steps=18, around=8)
     s.shape(b)
 
 
@@ -367,13 +377,13 @@ def icon_trap(s):
 
 
 def icon_wave(s):
-    s.part('sword_1handed', (0, 0, 0.45), height=1.25, turn=180)
+    s.part('sword_1handed', (0, 0, 0.62), height=1.6, turn=180)
     b = Builder()
-    b.add('cone', '#7a5230', (0, 0, -0.18), (0.9, 0.55, 0.12), bottom=1, top=0.92, sides=9)
-    b.add('cone', '#9b6c40', (0, 0, -0.06), (0.83, 0.5, 0.02), bottom=1, top=1, sides=9)
-    for x, z, turn, size in ((-0.42, 0.0, -18, 0.32), (0.45, 0.0, 22, 0.36), (-0.15, 0.0, -6, 0.22)):
+    b.add('cone', '#7a5230', (0, 0, -0.18), (0.72, 0.5, 0.12), bottom=1, top=0.92, sides=9)
+    b.add('cone', '#9b6c40', (0, 0, -0.06), (0.66, 0.45, 0.02), bottom=1, top=1, sides=9)
+    for x, z, turn, size in ((-0.36, 0.0, -18, 0.36), (0.38, 0.0, 22, 0.42), (-0.15, 0.0, -6, 0.24)):
         b.add('cone', '#8b8f9e', (x, -0.1, z + size * 0.6), (size * 0.45, size * 0.4, size), (0, turn, 0), bottom=1, top=0, sides=5)
-    for x0, x1 in ((-0.75, -0.25), (-0.25, 0.1), (0.1, 0.7)):
+    for x0, x1 in ((-0.6, -0.2), (-0.2, 0.1), (0.1, 0.56)):
         b.add('box', FIRE, ((x0 + x1) / 2, -0.52, -0.08 + (x1 - x0) * 0.08), ((x1 - x0) / 2, 0.02, 0.035), (0, (x1 - x0) * 40, 0))
     s.shape(b)
 

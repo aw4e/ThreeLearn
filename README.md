@@ -57,7 +57,7 @@ part names such as `swing|p|82|0|-1|3`, and reads colors from vertices.
   Creature limbs are parts named `swing|side|pivot|0|depth|index` so the game animates them.
 - `tools/blender/projectiles.py` builds the flying arrow, sword, orb, pulse crystal and the falling meteor (`fx-*` models).
 - `tools/blender/icons.py` renders the card icons from the same low poly models and parts the game uses
-  (`tools/blender/parts`, `shapes.py`): `blender -b -P tools/blender/icons.py -- --out build/icons --size 640`. Then
+  (`tools/blender/parts`, `shapes.py`): `blender -b -P tools/blender/icons.py -- --out build/icons --size 1024`. Then
   `python tools/blender/outline.py build/icons public/icons 256` (needs Pillow) crops, fills the frame and adds the
   outline. `tools/blender/tiles.py` makes the ground and effect textures.
 - `tools/blender/audit.py` checks every model for open edges, inside out parts and degenerate faces and renders it
