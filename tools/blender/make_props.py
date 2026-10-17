@@ -119,16 +119,6 @@ def spikes():
     build.export(path('prop-ember-spike'), 1.8)
 
 
-def legs(build, pivot, color, paw, radius, spread, reach):
-    for x in (-spread, spread):
-        for y in reach:
-            group = build.limb(x, y, pivot, opposite=y > 0)
-            build.pillar(color, (x, y, 0.04), pivot - 0.04, radius, top=radius * 1.35, sides=8, group=group)
-            build.add(
-                'sphere', paw, (x, y - 0.03, 0.05), (radius * 1.5, radius * 2.0, 0.08), detail=1, group=group
-            )
-
-
 def gargoyle():
     build = Builder()
     stone, dark, light, eye = '#9a9db0', '#6b6e82', '#c0c3d2', '#ff5a3a'
