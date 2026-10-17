@@ -73,3 +73,103 @@
   font-weight: 700;
   opacity: 0.6;
 }
+
+@media (max-height: 800px) {
+  .card {
+    width: 205px;
+    gap: 0.35rem;
+  }
+
+  .card .icon {
+    font-size: 4.6rem;
+  }
+
+  .card p {
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-height: 520px) {
+  .cards {
+    gap: 0.6rem;
+  }
+
+  .card {
+    width: 170px;
+    gap: 0.2rem;
+  }
+
+  .card .icon {
+    font-size: 3.2rem;
+  }
+
+  .card h2 {
+    font-size: 1rem;
+  }
+
+  .card p,
+  .card-changes {
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+}
+
+/* portrait phones: one card per row, icon on the left */
+@media (max-width: 760px) and (min-height: 521px) {
+  .cards {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      'icon name'
+      'icon tag'
+      'icon text'
+      'icon extra'
+      'icon synergy';
+    column-gap: 0.7rem;
+    align-items: center;
+    width: min(94vw, 440px);
+    text-align: left;
+  }
+
+  .card .icon {
+    grid-area: icon;
+    font-size: 3.6rem;
+  }
+
+  .card h2 {
+    grid-area: name;
+  }
+
+  .card .tag {
+    grid-area: tag;
+    justify-self: start;
+  }
+
+  .card p {
+    grid-area: text;
+    font-size: 0.8rem;
+    line-height: 1.2;
+  }
+
+  .card-changes {
+    grid-area: extra;
+    margin: 0;
+    font-size: 0.75rem;
+  }
+
+  .card-synergy {
+    grid-area: synergy;
+    margin: 0;
+    font-size: 0.75rem;
+  }
+
+  .card-key {
+    display: none;
+  }
+}

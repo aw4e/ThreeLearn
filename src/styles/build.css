@@ -47,7 +47,7 @@
 
 .damage-rows li {
   display: grid;
-  grid-template-columns: 1.6rem 9rem 12rem 7rem;
+  grid-template-columns: 1.6rem minmax(5rem, 9rem) minmax(4rem, 12rem) auto;
   align-items: center;
   gap: 0.6rem;
   text-align: left;
@@ -73,4 +73,62 @@
   box-shadow:
     inset 0 3px 0 var(--gold-hi),
     inset 0 -3px 0 var(--gold-dim);
+}
+
+/* the build panel is a compact grid so a full build fits one screen; stats show on hover */
+.build-grid ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(9.5rem, 1fr));
+  gap: 0.2rem 0.8rem;
+}
+
+.build-grid li {
+  gap: 0.4rem;
+}
+
+.build-grid li span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  font-size: 0.95rem;
+}
+
+.build-grid li small {
+  opacity: 0.75;
+  font-size: 0.8rem;
+}
+
+.build dl {
+  align-content: start;
+  grid-template-columns: auto auto;
+  gap: 0.1rem 1rem;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 760px) {
+  .build-grid {
+    gap: 0.6rem;
+  }
+
+  .build-grid ul {
+    grid-template-columns: repeat(2, minmax(8rem, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .build dl {
+    grid-template-columns: auto auto auto auto;
+    gap: 0.1rem 0.8rem;
+    font-size: 0.85rem;
+  }
+
+  .build dl div {
+    display: contents;
+  }
+
+  .damage-rows li {
+    grid-template-columns: 1.4rem minmax(4rem, 1fr) minmax(3rem, 1fr) auto;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+  }
 }

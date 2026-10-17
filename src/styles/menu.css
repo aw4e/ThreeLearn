@@ -245,3 +245,124 @@
     grid-row: 3;
   }
 }
+
+@media (max-height: 800px) {
+  .hero {
+    width: 205px;
+  }
+
+  .hero .portrait {
+    width: 96px;
+    height: 96px;
+  }
+
+  .hero strong {
+    font-size: 1.6rem;
+  }
+
+  .heroes {
+    gap: 0.5rem;
+  }
+
+  .menu-nav {
+    gap: 0.5rem;
+  }
+
+  .logo h1 {
+    font-size: clamp(3.2rem, min(11vw, 22vh), 7rem);
+  }
+}
+
+/* landscape phones: logo and buttons side by side with no scroll */
+@media (max-height: 520px) {
+  .overlay.menu {
+    padding: 0.6rem 1rem;
+    gap: 0 1rem;
+  }
+
+  .logo h1 {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    font-size: clamp(2.2rem, 11vh, 3.6rem);
+  }
+
+  .logo small {
+    font-size: 0.7rem;
+  }
+
+  .logo h2 {
+    font-size: 0.9rem;
+    letter-spacing: 0.3em;
+  }
+
+  .menu-nav {
+    gap: 0.25rem;
+  }
+
+  .menu-btn {
+    font-size: 0.9rem;
+  }
+
+  .menu-btn.primary {
+    font-size: 1.1rem;
+  }
+
+  .overlay.menu .controls {
+    display: none;
+  }
+
+  .hero {
+    width: 150px;
+  }
+
+  .hero .portrait {
+    width: 56px;
+    height: 56px;
+  }
+
+  .hero strong {
+    font-size: 1.2rem;
+  }
+
+  .hero small {
+    font-size: 0.7rem;
+  }
+
+  .hero small:not(.trait) {
+    display: none;
+  }
+
+  .menu-modal {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 760px) and (min-height: 521px) {
+  .heroes {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 0.7rem;
+    width: min(92vw, 420px);
+    text-align: left;
+  }
+
+  .hero .portrait {
+    grid-row: 1 / span 5;
+    width: 72px;
+    height: 72px;
+  }
+
+  .hero-weapons {
+    justify-self: start;
+  }
+
+  .logo h1 {
+    font-size: clamp(2.6rem, 14vw, 4.4rem);
+  }
+}

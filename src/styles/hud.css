@@ -501,3 +501,85 @@
   border-radius: 6px;
   pointer-events: none;
 }
+
+.slots {
+  flex-wrap: wrap;
+}
+
+@media (max-height: 800px) {
+  .slot {
+    width: 46px;
+    height: 54px;
+  }
+
+  .slot .icon {
+    font-size: 1.35rem;
+  }
+
+  .portrait-frame {
+    width: 4.2rem;
+    height: 4.4rem;
+  }
+
+  .hud {
+    padding: 1.1rem 1rem 1rem;
+  }
+}
+
+/* phones: the timer sits in its own row above the player panel so nothing overlaps */
+@media (max-width: 760px), (max-height: 520px) {
+  .hud {
+    padding: 2.2rem 0.5rem 0.5rem;
+  }
+
+  .timer {
+    top: 0.8rem;
+    font-size: 1rem;
+  }
+
+  .timer strong {
+    font-size: 1.5rem;
+  }
+
+  .timer small {
+    display: none;
+  }
+
+  .hp-row .bar {
+    width: min(210px, 42vw);
+  }
+
+  .slots {
+    max-width: min(260px, 62vw);
+    row-gap: 0.9rem;
+  }
+
+  .level-tag {
+    top: 12px;
+    right: 0.5rem;
+    font-size: 0.95rem;
+  }
+
+  .kills {
+    top: 3.4rem;
+    right: 0.5rem;
+    font-size: 0.85rem;
+  }
+
+  .pause-btn {
+    top: 6rem;
+    right: 0.5rem;
+  }
+
+  .boss-hud {
+    top: 2.8rem;
+  }
+
+  .boss-hud .bar {
+    width: min(360px, 60vw);
+  }
+
+  .hint-wrap {
+    bottom: 1rem;
+  }
+}

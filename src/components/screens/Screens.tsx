@@ -200,11 +200,11 @@ function Build() {
           {[...owned(levels, 'weapon'), ...owned(levels, 'item')].map(({ id, def, level }) => {
             const info = slotInfo(def, level, levels)
             return (
-              <li key={id}>
+              <li key={id} title={info.lines.join(' · ')}>
                 <Icon icon={def.icon} />
                 <span>
-                  <strong>{info.name}</strong> <small>{info.level}</small>
-                  <small>{info.lines.join(' · ')}</small>
+                  <strong>{info.name}</strong>
+                  <small>{info.level}</small>
                 </span>
               </li>
             )
@@ -229,7 +229,7 @@ function Pause() {
   return (
     <motion.div className="overlay" {...FADE}>
       <h1 className="scroll-title">Paused</h1>
-      <p>Press Esc or P to resume.</p>
+      <p>Esc or P resumes.</p>
       <div className="pause-panels">
         <Build />
         <section className="panel">

@@ -10,21 +10,23 @@
   --serif: 'Pixelify Sans', ui-monospace, monospace;
   --caps: 'Pixelify Sans', ui-monospace, monospace;
   /* hard pixel shadows instead of soft blurs */
+  /* frame size: 1 is full, the compact value keeps whole pixel steps for small screens */
+  --f: 1;
   --px-shadow: 2px 2px 0 var(--ink);
   --px-drop: drop-shadow(0 6px 0 #0008);
   /* 9-slice pixel frames from tools/ui/make_ui.py: image, slice, width */
-  --frame-panel: url('../assets/ui/panel.png') 21 21 30 fill / 21px 21px 30px repeat;
-  --frame-paper: url('../assets/ui/paper.png') 21 21 30 fill / 21px 21px 30px repeat;
-  --frame-button: url('../assets/ui/button.png') 21 21 30 fill / 21px 21px 30px repeat;
-  --frame-button-hover: url('../assets/ui/button-hover.png') 21 21 30 fill / 21px 21px 30px repeat;
-  --frame-gold: url('../assets/ui/gold.png') 21 21 30 fill / 21px 21px 30px repeat;
-  --frame-gold-hover: url('../assets/ui/gold-hover.png') 21 21 30 fill / 21px 21px 30px repeat;
-  --frame-button-down: url('../assets/ui/button-down.png') 21 21 24 fill / 21px 21px 24px repeat;
-  --frame-gold-down: url('../assets/ui/gold-down.png') 21 21 24 fill / 21px 21px 24px repeat;
-  --frame-slot: url('../assets/ui/slot.png') 12 12 18 fill / 12px 12px 18px repeat;
-  --frame-red: url('../assets/ui/red.png') 21 21 27 fill / 21px 21px 27px repeat;
-  --frame-bar: url('../assets/ui/bar.png') 12 12 15 fill / 12px 12px 15px repeat;
-  --frame-tag: url('../assets/ui/tag.png') 12 12 15 fill / 12px 12px 15px repeat;
+  --frame-panel: url('../assets/ui/panel.png') 21 21 30 fill repeat;
+  --frame-paper: url('../assets/ui/paper.png') 21 21 30 fill repeat;
+  --frame-button: url('../assets/ui/button.png') 21 21 30 fill repeat;
+  --frame-button-hover: url('../assets/ui/button-hover.png') 21 21 30 fill repeat;
+  --frame-gold: url('../assets/ui/gold.png') 21 21 30 fill repeat;
+  --frame-gold-hover: url('../assets/ui/gold-hover.png') 21 21 30 fill repeat;
+  --frame-button-down: url('../assets/ui/button-down.png') 21 21 24 fill repeat;
+  --frame-gold-down: url('../assets/ui/gold-down.png') 21 21 24 fill repeat;
+  --frame-slot: url('../assets/ui/slot.png') 12 12 18 fill repeat;
+  --frame-red: url('../assets/ui/red.png') 21 21 27 fill repeat;
+  --frame-bar: url('../assets/ui/bar.png') 12 12 15 fill repeat;
+  --frame-tag: url('../assets/ui/tag.png') 12 12 15 fill repeat;
 }
 
 * {
@@ -103,7 +105,7 @@ img {
 .card,
 .actions button,
 .menu-btn {
-  border-width: 21px 21px 30px;
+  border-width: calc(21px * var(--f)) calc(21px * var(--f)) calc(30px * var(--f));
 }
 
 .logo h2,
@@ -113,21 +115,21 @@ img {
 .pause-btn,
 .kills,
 .level-tag {
-  border-width: 21px 21px 27px;
+  border-width: calc(21px * var(--f)) calc(21px * var(--f)) calc(27px * var(--f));
 }
 
 .bar,
 .tag,
 .board li,
 .settings select {
-  border-width: 12px 12px 15px;
+  border-width: calc(12px * var(--f)) calc(12px * var(--f)) calc(15px * var(--f));
 }
 
 .slot,
 .portrait-frame,
 .card .icon,
 .hero-weapons {
-  border-width: 12px 12px 18px;
+  border-width: calc(12px * var(--f)) calc(12px * var(--f)) calc(18px * var(--f));
 }
 
 .panel,
@@ -197,9 +199,9 @@ img {
 /* buttons sink into their extruded side when pressed */
 .actions button:active,
 .menu-btn:active {
-  border-bottom-width: 24px;
+  border-bottom-width: calc(24px * var(--f));
   border-image: var(--frame-button-down);
-  translate: 0 6px;
+  translate: 0 calc(6px * var(--f));
 }
 
 .actions button.primary:active,
@@ -222,4 +224,19 @@ img {
   width: 1em;
   height: 1em;
   image-rendering: auto;
+}
+
+/* small screens: frames and chrome shrink in whole pixel steps so panels leave room for content */
+@media (max-height: 800px), (max-width: 760px) {
+  :root {
+    --f: 0.6667;
+    font-size: 15px;
+  }
+}
+
+@media (max-height: 520px) {
+  :root {
+    --f: 0.3333;
+    font-size: 14px;
+  }
 }

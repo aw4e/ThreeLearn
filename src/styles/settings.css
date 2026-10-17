@@ -37,3 +37,26 @@
   color: var(--parchment);
   text-shadow: var(--px-shadow);
 }
+
+/* touch screens have no keyboard to rebind, and short screens need the room */
+@media (pointer: coarse), (max-height: 520px) {
+  .keybinds,
+  .settings > small {
+    display: none;
+  }
+}
+
+@media (max-height: 520px), (max-width: 760px) {
+  .settings {
+    gap: 0.3rem 1.2rem;
+    font-size: 0.85rem;
+  }
+}
+
+@media (max-height: 520px) {
+  .settings {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-items: start;
+  }
+}

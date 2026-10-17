@@ -136,3 +136,60 @@
 .submit-score a {
   color: var(--gold-hi);
 }
+
+/* shorter screens: tighter spacing and titles so the common screens fit without scrolling */
+@media (max-height: 800px) {
+  .overlay {
+    gap: 0.9rem;
+    padding: 0.6rem;
+  }
+
+  .overlay h1 {
+    font-size: clamp(2rem, 6vw, 3.4rem);
+  }
+
+  .panel {
+    gap: 0.5rem;
+  }
+
+  .panel h3 {
+    font-size: 1.45rem;
+  }
+
+  .actions button {
+    font-size: 1rem;
+  }
+}
+
+@media (max-height: 520px) {
+  .overlay {
+    gap: 0.5rem;
+  }
+
+  .overlay h1 {
+    font-size: clamp(1.6rem, 5vw, 2.4rem);
+  }
+
+  .overlay > p {
+    display: none;
+  }
+}
+
+.panel {
+  max-width: 100%;
+}
+
+.board {
+  min-width: min(380px, 78vw);
+}
+
+@media (max-height: 520px) {
+  .pause-panels {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+
+  .pause-panels .build dl {
+    display: none;
+  }
+}
